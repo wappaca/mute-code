@@ -965,7 +965,7 @@ function doGauge(v){const subs=inv().filter(id=>ST.sub[id]>=0);subs.forEach(id=>
   ST.log.push({qs:shuffle(subs.map(id=>ST.sub[id])),by:subs,v});ST.ph='talk';ST.rdy=[];setDL(60,14)}
 function doAcc(pid,i){ST.acT=ST.t;
   if(i===ST.cu){ST.acc.push({by:pid,i,ok:1});ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid||p.id===ST.mu)p.pt++})}
-  else{ST.acc.push({by:pid,i,ok:0});ST.lv[pid]--;ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else nextTurn(9)}}
+  else{ST.acc.push({by:pid,i,ok:0});ST.lv[pid]--;ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else{const el=elig();ST.rdy=ST.rdy.filter(id=>el.includes(id));if(el.every(id=>ST.rdy.includes(id)))nextTurn(9);else setDL(60,9)}}}
 function elig(){return inv().filter(id=>ST.lv[id]>0)}
 function onTimeout(){
   if(!ST||!ST.dl||Date.now()<ST.dl)return;const ph=ST.ph;ST.dl=0;
@@ -1605,15 +1605,16 @@ function pMute(){
   const rg=$('rg');if(rg){rg.oninput=()=>{UI.gauge=+rg.value;$('vl').textContent=gLabel(UI.gauge)};$('gd').onclick=()=>{$('gd').disabled=true;const v=UI.gauge;fx(()=>playAns(v));act('gauge',{v})}}}
 function pTalk(){
   const me=ME.pid,last=ST.log[ST.log.length-1],accDone=ST.acT===ST.t,canAcc=!isMute()&&ST.lv[me]>0&&!accDone,rd=ST.rdy.includes(me),nx=ST.t>=TURNS?'捜査を終える':'次のターンへ';let h='';
-  if(isMute())h+=guide(`回答を提出しました。捜査官が告発するか考えています（告発しない ${ST.rdy.length}/${elig().length}）`,{wait:1})+muteInfo();
+  if(isMute())h+=guide(`回答を提出しました。捜査官が告発するか考えています（${accDone?'次へ':'告発しない'} ${ST.rdy.length}/${elig().length}）`,{wait:1})+muteInfo();
   else if(UI.acc&&canAcc)h+=guide('犯人だと思う住民を選んでください。<em>上の写真をタップ</em>するか、下のリストから選べます。');
-    else if(!canAcc&&!rd)h+=guide(`💀 <em>ゲームオーバー</em>。このゲームは観戦です。次のゲームでライフ2で復活します。`);
-  else if(rd)h+=guide(`「告発しない」を選びました。他の捜査官を待っています（${ST.rdy.length}/${elig().length}）`,{wait:1});
+    else if(ST.lv[me]<=0)h+=guide(`💀 <em>ゲームオーバー</em>。このゲームは観戦です。次のゲームでライフ2で復活します。`);
+  else if(rd)h+=guide(`${accDone?'「次へ」':'「告発しない」'}を選びました。他の捜査官を待っています（${ST.rdy.length}/${elig().length}）`,{wait:1});
+  else if(accDone)h+=guide(`告発は<em>失敗</em>しました。このターンの告発はもうできません。話し合いが終わったら「${nx}」を押してください。全員が押すと次へ進みます。`);
   else h+=guide((last&&last.v!==null?'回答が提出されました。':'このターンは質問がありませんでした。')+'<em>告発しますか？</em> しないなら「告発しない」を押してください。全員が選ぶと次へ進みます。');
   if(last&&last.v!==null)h+=`<div class="box">${last.qs.map(q=>`<p><b class="mincho" style="color:var(--red2)">Q</b> ${esc(QS[q])}</p>`).join('')}${gaugeHtml(last.v)}<p class="big">「${gLabel(last.v)}」</p></div>`;
   if(UI.acc&&canAcc)h+=`<div class="chips">${ST.ids.map((id,i)=>`<button class="chip ${UI.accSel===i?'on':''}" data-i="${i}" ${ST.fail.includes(i)?'disabled':''} style="${MEMO.has(i)?'opacity:.55':''}"><span class="ci">${ST.fail.includes(i)?mosaicTag(id):photoTag(id)}</span><span class="cn"><span><span class="num">${i+1}</span> ${esc(CH[id].name)}</span><small>${esc(SP[CH[id].sp].jp)}・${esc(CH[id].job)}</small></span></button>`).join('')}</div>
      <button class="red w mt" id="cf" ${UI.accSel===null?'disabled':''}>${UI.accSel===null?'住民を選んでね':`No.${UI.accSel+1} ${esc(CH[ST.ids[UI.accSel]].name)} を告発する`}</button><button class="w mt" id="cx">やめる</button><p class="sub">ライフ ${lives(me)}（無罪の住民を撃つと1つ減ります）</p>`;
-  else if(!isMute())h+=`<div class="grid2"><button class="red" id="ac" ${canAcc?'':'disabled'}>告発する</button><button class="${rd?'on':''}" id="rd" ${ST.lv[me]>0?'':'disabled'}>${rd?'告発しない ✓':'告発しない'}</button></div><p class="sub">ライフ ${lives(me)}　告発は1ターンに1回まで（チーム全体で）。告発があるか、全員が「告発しない」を選ぶと次へ進みます</p>`;
+  else if(!isMute())h+=`<div class="grid2"><button class="red" id="ac" ${canAcc?'':'disabled'}>告発する</button><button class="${rd?'on':''}" id="rd" ${ST.lv[me]>0?'':'disabled'}>${accDone?(rd?nx+' ✓':nx):(rd?'告発しない ✓':'告発しない')}</button></div><p class="sub">ライフ ${lives(me)}　告発は1ターンに1回まで（チーム全体で）。${accDone?'全員が「'+nx+'」を押すと次へ進みます':'告発に成功するか、全員が「告発しない」を選ぶと次へ進みます'}</p>`;
   h+=memoHint()+accHtml()+hostForce('（ホスト）全員を待たずに進める')+logHtml();panel.innerHTML=h;
   const ac=$('ac');if(ac){ac.onclick=()=>{UI.acc=true;UI.accSel=null;render()};$('rd').onclick=()=>act('rdy',{on:!(ST.rdy||[]).includes(ME.pid)})}
   panel.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{UI.accSel=+b.dataset.i;render()});
