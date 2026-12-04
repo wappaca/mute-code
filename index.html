@@ -696,8 +696,10 @@ function init3D(){
   const ro=new ResizeObserver(size);ro.observe(stage);size();requestAnimationFrame(loop);
 }
 function size(){if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(VCAM){VCAM.aspect=w/h;VCAM.updateProjectionMatrix()}}
-function loop(t){requestAnimationFrame(loop);const dtv=Math.min(.05,t/1000-clock);clock=t/1000;
+let OPEL=null,REVEL=null;
+function loop(t){if(!OPEL){OPEL=$('op');REVEL=$('rev')}requestAnimationFrame(loop);const dtv=Math.min(.05,t/1000-clock);clock=t/1000;
   if(isTitle()&&VS){updVillage(clock,dtv);R.render(VS,VCAM);return}
+  if(OPEL.classList.contains('vis')||REVEL.classList.contains('on'))return;
   bulb.rotation.z=Math.sin(clock*.7)*.13;bulb.rotation.x=Math.sin(clock*.43)*.06;
   if(flick>0){flick--;bulbL.intensity=Math.random()<.5?.15:1.2}else{bulbL.intensity=1.6;if(Math.random()<.006)flick=8+Math.random()*14|0}
   redL.intensity=(Math.sin(clock*2.2)+1)/2*.8;
@@ -1068,7 +1070,7 @@ async function playDoor(alive){
   if(AC&&AC.state==='running'){thump(SEO())}await wait(400);if(!alive())return;
   creak();d.classList.add('open');await wait(2600);if(!alive())return;
   d.classList.add('zoom');await wait(1400)}
-async function playOP(){
+async function playOP(){if(TUT)crumb('映像：オープニング');
   const run=++opRun,alive=()=>run===opRun,op=$('op'),card=$('opCard'),blk=$('opBlk'),who=$('opWho'),txt=$('opTxt');
   const iv=inv(),a=nmOf(iv[0]),b=nmOf(iv[1]!==undefined?iv[1]:iv[0]),m=nmOf(ST.mu);
   const mate=$('opMate'),bn=iv[1]!==undefined?nmOf(iv[1]):'相棒';$('opMateN').textContent='捜査官 '+bn;mate.className='mate';
@@ -1084,7 +1086,7 @@ async function playOP(){
     for(const c of l){if(!alive())return;txt.textContent+=c;const quiet=/[、。！？\s]/.test(c);if(!quiet&&k++%2===0)blip(f);await wait(c==='、'?170:c==='。'?260:62)}
     await wait(1500)}
   if(!alive())return;mate.classList.remove('look','talk');await playDoor(alive);if(!alive())return;blk.style.opacity=1;await wait(1200);if(alive())closeOP()}
-function closeOP(){setTimeout(()=>{const d=$('opDoor');if(d&&!$('op').classList.contains('vis'))d.classList.remove('on','vis','open','zoom')},1000);const op=$('op');op.classList.remove('vis');setTimeout(()=>{if(!op.classList.contains('vis'))op.classList.remove('on')},900)}
+function closeOP(){if(TUT)crumb('映像：オープニング終了');setTimeout(()=>{const d=$('opDoor');if(d&&!$('op').classList.contains('vis'))d.classList.remove('on','vis','open','zoom')},1000);const op=$('op');op.classList.remove('vis');setTimeout(()=>{if(!op.classList.contains('vis'))op.classList.remove('on')},900)}
 
 
 /* ================= CPUミュート：質問と犯人の関連を判定 ================= */
@@ -1187,9 +1189,10 @@ const TUTS=[
  {k:'end',when:()=>ST.ph==='end',t:'ゲーム終了',m:'告発に成功すると、<em>告発した人</em>と<em>ミュート</em>に1ポイントずつ入ります。ミュートも「伝わるように答える」と得をする仕組みです。<br>本番は<em>3ゲーム</em>。ミュート役は交代で回り、合計ポイントが一番多い人の勝ちです。'},
 ];
 function crumb(k){LS.set('mc_crumb',k?JSON.stringify({k,t:Date.now()}):'')}
-function startTutorial(){crumb('チュートリアル開始');try{startTutorial0()}catch(e){errToast('チュートリアル: '+(e&&e.message||e))}}
+async function freeTitle(){if(VS){disposeVillage();$('board').style.display=''}if(R&&R.renderLists)R.renderLists.dispose();panel.innerHTML='<p class="sub" style="text-align:center;margin:30px 0">準備中…</p>';await wait(700)}
+async function startTutorial(){crumb('チュートリアル開始');unlockVoice();ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||'あなた';await freeTitle();try{startTutorial0()}catch(e){errToast('チュートリアル: '+(e&&e.message||e))}}
 function startTutorial0(){unlockVoice();TUT=true;tutDone=new Set();ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||'あなた';
-  const c0=CPU,t0=TL;CPU=true;TL=0;crumb('テスト準備');startTest(1);CPU=c0;TL=t0;ST.tut=1;crumb('画面描画');render();crumb('映像再生');
+  const c0=CPU,t0=TL;CPU=true;TL=0;crumb('テスト準備');startTest(1);CPU=c0;TL=t0;ST.tut=1;crumb('画面描画');render();
   clearInterval(tutTm);tutTm=setInterval(tutTick,400)}
 function tutTick(){if(!TUT||!TEST||!ST){endTut();return}
   const c=$('coach');if(c&&c.classList.contains('on'))return;
@@ -1214,7 +1217,7 @@ function testSetup(){
   ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm;
   panel.innerHTML=`<h2>テストプレイ</h2><p class="sub">1台で全員の視点を切り替えながら遊べます。オンライン接続は使いません。</p><p class="sub mt">人数</p>
    <div class="grid2">${(CPU?[1,2,3,4,5,6]:[2,3,4,5,6]).map(n=>`<button data-n="${n}" ${n===(CPU?2:4)?'class="red"':''}>${n}人</button>`).join('')}</div><p class="sub">${CPU?'ミュートはCPUが担当します（人数は捜査官の数）。':'ミュートもプレイヤーが担当します。'}</p><button class="w mt" id="bk">もどる</button>`;
-  panel.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>startTest(+b.dataset.n));$('bk').onclick=title}
+  panel.querySelectorAll('[data-n]').forEach(b=>b.onclick=async()=>{await freeTitle();startTest(+b.dataset.n)});$('bk').onclick=title}
 function startTest(n){
   TEST=true;isHost=true;code='test';connErr='';
   ST={v:1,ph:'lobby',hp:'t0',cpu:CPU,tl:TL,pl:Array.from({length:n},(_,i)=>({id:'t'+i,nm:i===0?(ME.nm||'あなた'):'テスト'+(i+1),pt:0}))};if(CPU)ST.pl.push({id:'cpu',nm:'CPUミュート',pt:0,cpu:1});
@@ -1295,7 +1298,7 @@ async function playWin(w){
   await wait(500);if(!alive())return;
   w.rows.forEach((r,k)=>{if(r.win){$('pe'+k).classList.add('go');$('pb'+k).textContent=r.pt;blip(1200)}});confetti(40);
   await wait(4200);revDone(run)}
-async function playTurn(t){
+async function playTurn(t){if(TUT)crumb('映像：ターン'+t);
   const run=++revRun,last=t>=TURNS;
   showRev(`<p class="turn ${last?'last':''}"><small>TURN ${t} / ${TURNS}</small>${last?'最終ターン':`第${t}ターン`}</p>`);
   if(AC&&AC.state==='running'){thump(SEO());if(last)churchBell()}
@@ -1501,7 +1504,7 @@ async function playAllIn(qs,mute){
   showRev(`<p class="rh">${mute?'質問が全て届きました':'質問が出そろいました'}</p>${qs.map((q,k)=>`<div class="qc" style="animation-delay:${.3+k*.4}s"><b>Q</b>${esc(QS[q])}</div>`).join('')}
     <p class="ans" id="rvA" style="font-size:clamp(20px,6vw,30px)">${mute?'回答を選び、提出してください':'ミュートの回答を待ちましょう'}</p>`);
   churchBell();say(mute?'質問カードが提出されました。回答を選び、提出してください。':'質問が出そろいました。ミュートの回答を待ちましょう。');await wait(400+qs.length*400+500);if(!alive())return;$('rvA').classList.add('go');blip(220);await wait(2400);revDone(run)}
-async function playRole(r){
+async function playRole(r){if(TUT)crumb('映像：役職発表');
   const run=++revRun,alive=()=>run===revRun;
   showRev(`<p class="rh">役職発表</p><p class="role ${r.mute?'':'inv'}" id="rl">貴方は<br><b>${r.mute?'ミュート':'捜査官'}</b><br>です。</p>
     <p class="rsub" id="rs">${r.mute?'犯人を知る、ただ一人の証人。だが、言葉を話すことは許されない。':`ミュート（${esc(r.mu)}）のゲージだけを頼りに、犯人を見つけ出せ。ライフは2つ。`}</p>
