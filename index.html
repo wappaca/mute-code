@@ -679,8 +679,8 @@ function wallTex(light){
 function init3D(){
   if(!window.THREE)return;
   BX=new THREE.BoxGeometry(1,1,1);SGL=new THREE.SphereGeometry(1,9,7);SG=new THREE.SphereGeometry(1,18,12);CY=new THREE.CylinderGeometry(1,1,1,14);CN=new THREE.ConeGeometry(1,1,14);
-  try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){R=null;return}
-  R.setPixelRatio(Math.min(innerWidth<700?1.25:1.5,devicePixelRatio));stage.prepend(R.domElement);
+  try{R=new THREE.WebGLRenderer({antialias:innerWidth>=700,powerPreference:'low-power'})}catch(e){R=null;return}
+  R.setPixelRatio(Math.min(innerWidth<700?1:1.5,devicePixelRatio));stage.prepend(R.domElement);
   scene=new THREE.Scene();scene.background=new THREE.Color('#050405');scene.fog=new THREE.Fog('#050405',8,22);
   cam=new THREE.PerspectiveCamera(50,1,.1,60);
   scene.add(new THREE.HemisphereLight('#6d5c78','#120a0e',.35));
@@ -1186,15 +1186,16 @@ const TUTS=[
  {k:'t2',when:()=>ST.ph==='cards'&&ST.t>=2,t:'2ターン目',m:'質問カードは<em>毎ターン新しい3枚</em>に入れ替わります。これまでの回答は下の<em>「捜査記録」</em>で見返せます。'},
  {k:'end',when:()=>ST.ph==='end',t:'ゲーム終了',m:'告発に成功すると、<em>告発した人</em>と<em>ミュート</em>に1ポイントずつ入ります。ミュートも「伝わるように答える」と得をする仕組みです。<br>本番は<em>3ゲーム</em>。ミュート役は交代で回り、合計ポイントが一番多い人の勝ちです。'},
 ];
-function startTutorial(){try{startTutorial0()}catch(e){errToast('チュートリアル: '+(e&&e.message||e))}}
+function crumb(k){LS.set('mc_crumb',k?JSON.stringify({k,t:Date.now()}):'')}
+function startTutorial(){crumb('チュートリアル開始');try{startTutorial0()}catch(e){errToast('チュートリアル: '+(e&&e.message||e))}}
 function startTutorial0(){unlockVoice();TUT=true;tutDone=new Set();ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||'あなた';
-  const c0=CPU,t0=TL;CPU=true;TL=0;startTest(1);CPU=c0;TL=t0;ST.tut=1;render();
+  const c0=CPU,t0=TL;CPU=true;TL=0;crumb('テスト準備');startTest(1);CPU=c0;TL=t0;ST.tut=1;crumb('画面描画');render();crumb('映像再生');
   clearInterval(tutTm);tutTm=setInterval(tutTick,400)}
 function tutTick(){if(!TUT||!TEST||!ST){endTut();return}
   const c=$('coach');if(c&&c.classList.contains('on'))return;
   if(fxBusy||$('rev').classList.contains('on')||($('opSkip')&&$('opSkip').offsetParent))return;
   const s=TUTS.find(x=>!tutDone.has(x.k)&&x.when());if(s)showCoach(s)}
-function showCoach(s){let c=$('coach');if(!c){const bg=document.createElement('div');bg.id='coachBg';document.body.appendChild(bg);c=document.createElement('div');c.id='coach';document.body.appendChild(c)}$('coachBg').classList.add('on');
+function showCoach(s){crumb('説明「'+s.t+'」');let c=$('coach');if(!c){const bg=document.createElement('div');bg.id='coachBg';document.body.appendChild(bg);c=document.createElement('div');c.id='coach';document.body.appendChild(c)}$('coachBg').classList.add('on');
   tutCur=s;tutDone.add(s.k);const n=TUTS.indexOf(s)+1;
   c.innerHTML=`<p class="ct">📖 チュートリアル｜${s.t}</p><p>${s.m}</p><div class="cb"><button id="coSkip" style="font-size:13px">チュートリアルをやめる</button><button class="red" id="coOk">わかった</button></div>`;
   c.classList.add('on');document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'));
@@ -1202,7 +1203,7 @@ function showCoach(s){let c=$('coach');if(!c){const bg=document.createElement('d
   say(s.m.replace(/<br>/g,'。').replace(/<[^>]+>/g,'').replace(/💡/g,''));
   $('coOk').onclick=()=>{c.classList.remove('on');$('coachBg').classList.remove('on');if(ST&&ST.tut&&ST.ph==='end')render();document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'))};
   $('coSkip').onclick=()=>{endTut();leave()}}
-function endTut(){TUT=false;clearInterval(tutTm);const c=$('coach');if(c)c.classList.remove('on');if($('coachBg'))$('coachBg').classList.remove('on');document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'))}
+function endTut(){crumb('');TUT=false;clearInterval(tutTm);const c=$('coach');if(c)c.classList.remove('on');if($('coachBg'))$('coachBg').classList.remove('on');document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'))}
 function pTutEnd(){
   const c=ST.cu;panel.innerHTML=guide(ST.win?'🎉 <em>告発成功！</em> 犯人を見つけました。':'犯人は闇に消えた……。でも練習なので大丈夫！')+
    `<div class="box"><p class="sub">犯人は――</p><p style="font-weight:800;font-size:18px">${charLine(c)}</p>${pf(c)}</div>
@@ -1675,6 +1676,7 @@ function pFinal(){
    ${isHost?'<button class="red w" id="ag">同じメンバーでもう一度</button>':guide('ホストの操作を待っています',{wait:1})}<button class="w mt" id="lv">退出</button>`;
   const ag=$('ag');if(ag)ag.onclick=()=>act('again');$('lv').onclick=leave}
 
+setTimeout(()=>{try{const c=JSON.parse(LS.get('mc_crumb')||'null');if(c&&Date.now()-c.t<15*60e3){crumb('');errToast('前回、チュートリアルの「'+c.k+'」のあとで止まったようです')}}catch(e){}},1500);
 function errToast(m){let t=$('errT');if(!t){t=document.createElement('div');t.id='errT';t.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:50;background:#3a0a10;color:#fff;border:1px solid #c8182a;border-radius:6px;padding:8px 10px;font-size:12px';document.body.appendChild(t)}t.textContent='⚠ エラーが起きました（この文を教えてください）：'+String(m).slice(0,180);clearTimeout(t._t);t._t=setTimeout(()=>t.remove(),12000)}
 window.addEventListener('error',e=>{const m=String(e.message||'');if(/ResizeObserver|^Script error/.test(m))return;errToast(m||e.error)});window.addEventListener('unhandledrejection',e=>errToast(e.reason&&(e.reason.message||e.reason.code)||e.reason));
 init3D();
