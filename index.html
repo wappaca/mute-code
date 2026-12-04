@@ -191,12 +191,15 @@ video.pv{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radiu
 #prof button{background:#fff;color:#1b1416;border-color:#bbb}
 #prof button.red{background:var(--red);color:#fff;border-color:var(--red)}
 /* 回答発表 */
-#coachBg{position:fixed;inset:0;z-index:16;background:rgba(0,0,0,.45);display:none}#coachBg.on{display:block}
-#coach{position:fixed;left:50%;top:52px;transform:translateX(-50%);width:min(94vw,460px);z-index:17;background:#14100f;border:2px solid #e8b04a;border-radius:10px;padding:12px 14px 10px;box-shadow:0 10px 40px #000c;display:none}
-#coach.on{display:block;animation:coIn .35s ease-out}@keyframes coIn{from{opacity:0;transform:translate(-50%,-10px)}}
-#coach .ct{font-size:12px;color:#e8b04a;font-weight:800;margin:0 0 4px}#coach p{margin:0 0 8px;line-height:1.6;font-size:15px}#coach em{color:#ff6b6b;font-style:normal;font-weight:800}
-#coach .cb{display:flex;gap:8px;justify-content:flex-end}#coach button{min-height:40px;padding:4px 16px}
-.coachHi{outline:3px solid #e8b04a!important;outline-offset:3px}
+#tdark{position:fixed;inset:0;z-index:30;background:#000;display:none;place-items:center}#tdark.on{display:grid}
+#tmute{width:min(70vw,300px);opacity:0;transition:opacity 1.2s;margin-bottom:28vh}#tmute.on{opacity:1}#tmute .holo{position:relative;width:100%;opacity:1;animation:hflk 2.6s infinite}
+#tdlg{position:fixed;left:50%;transform:translateX(-50%);width:min(94vw,520px);z-index:32;background:rgba(14,10,10,.96);border:1px solid #6b5a4a;border-radius:8px;padding:12px 16px 8px;display:none;box-shadow:0 10px 40px #000c;cursor:pointer}
+#tdlg.on{display:block}#tdlg.bot{bottom:14px}#tdlg.top{top:50px}#tdlg.dark{bottom:6vh;background:rgba(20,16,14,.95)}
+#tdlg .tw{display:inline-block;margin:0 0 6px;background:#d8cdb8;color:#1b1416;font-weight:800;font-size:13px;padding:2px 10px;border-radius:3px}
+#tdlg .tt{margin:0;font-size:17px;line-height:1.7;min-height:3.4em;font-family:"Shippori Mincho B1",serif;font-weight:700}#tdlg .tn{margin:2px 0 0;text-align:right;font-size:12px;color:#a99;animation:blk 1s infinite}
+#tarr{position:fixed;z-index:31;pointer-events:none;transform:translateX(-50%);font-size:38px;color:#ffcc33;text-shadow:0 0 12px #ffcc33,0 2px 0 #000;display:none;animation:tar .7s ease-in-out infinite alternate}#tarr.on{display:block}@keyframes tar{to{margin-top:12px}}
+@keyframes blk{50%{opacity:.3}}
+#tend{position:fixed;inset:0;z-index:33;background:#000e;display:none;place-content:center;text-align:center;padding:20px}#tend.on{display:grid}#tend .mincho{font-size:34px;font-weight:800;margin:0 0 8px}
 #rev{position:fixed;inset:0;z-index:18;display:none;background:rgba(5,3,4,.97);overflow-y:auto;padding:24px 18px;cursor:pointer}
 #rev.on{display:block}
 #rev .rin{max-width:480px;margin:6vh auto 0;text-align:center}
@@ -550,7 +553,7 @@ const RAW=`ミント|cat|#f4c27a|#6cc4a1|パン屋|おっとり|ひなたぼっ�
 ワニ子|croc|#7a9a4a|#f15bb5|ネイリスト|気分屋|おしゃべり|チョコ|blush
 ボス|tiger|#ffffff|#6d597a|市長|カリスマ|チェス|すき焼き|mustache jaw`;
 const CH=RAW.split('\n').map((l,i)=>{const [name,sp,fur,cloth,job,per,hob,food,tr]=l.split('|');return {id:i,name,sp,fur,cloth,job,per,hob,food,tr:tr||''}});
-const QS=`休日に釣りをしてそう？|りんごが好きそう？|運動は得意そう？|朝起きるのが早そう？|料理が上手そう？|お金持ちそう？|怒るとこわそう？|泳ぐのが得意そう？|友達が多そう？|秘密を守れそう？|ウソが上手そう？|甘いものが好きそう？|辛いものが好きそう？|夜ふかししてそう？|部屋がきれいそう？|歌がうまそう？|ダンスが得意そう？|読書が好きそう？|ゲームが強そう？|虫が苦手そう？|おばけが苦手そう？|方向音痴そう？|忘れ物が多そう？|時間にきっちりしてそう？|すぐ泣きそう？|おしゃれに気をつかってそう？|ペットを飼ってそう？|キャンプが好きそう？|寒さに強そう？|暑さに強そう？|力持ちそう？|足が速そう？|絵が上手そう？|リーダーに向いてそう？|人見知りしそう？|コーヒーをブラックで飲みそう？|旅行が好きそう？|早口でしゃべりそう？|声が大きそう？|占いを信じそう？|くじ運がよさそう？|高いところが平気そう？|植物を育ててそう？|手先が器用そう？|SNSをよく更新してそう？|ジェットコースターが好きそう？|お風呂が長そう？|ひとり行動が好きそう？|昼寝が好きそう？|隠しごとがありそう？`.split('|');
+const QS=`休日に釣りをしてそう？|りんごが好きそう？|運動は得意そう？|朝起きるのが早そう？|料理が上手そう？|お金持ちそう？|怒るとこわそう？|泳ぐのが得意そう？|友達が多そう？|秘密を守れそう？|ウソが上手そう？|甘いものが好きそう？|辛いものが好きそう？|夜ふかししてそう？|部屋がきれいそう？|歌がうまそう？|ダンスが得意そう？|読書が好きそう？|ゲームが強そう？|虫が苦手そう？|おばけが苦手そう？|方向音痴そう？|忘れ物が多そう？|時間にきっちりしてそう？|すぐ泣きそう？|おしゃれに気をつかってそう？|ペットを飼ってそう？|キャンプが好きそう？|寒さに強そう？|暑さに強そう？|力持ちそう？|足が速そう？|絵が上手そう？|リーダーに向いてそう？|人見知りしそう？|コーヒーをブラックで飲みそう？|旅行が好きそう？|早口でしゃべりそう？|声が大きそう？|占いを信じそう？|くじ運がよさそう？|高いところが好きそう？|植物を育ててそう？|手先が器用そう？|SNSをよく更新してそう？|ジェットコースターが好きそう？|お風呂が長そう？|ひとり行動が好きそう？|昼寝が好きそう？|隠しごとがありそう？`.split('|');
 const GL=['そう思わない','あまり思わない','どちらとも言えない','ややそう思う','そう思う'];
 const gLabel=v=>GL[Math.min(4,Math.round(v/25))];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1171,48 +1174,81 @@ function relevance(q,c){const r=QR[q];if(!r)return 0;const blob=`${c.job} ${c.pe
 function judge(q,c){const d=relevance(q,c);
   if(Math.abs(d)<6)return Math.round(50+(hash2(q,c.id)-.5)*8);
   return Math.max(2,Math.min(98,Math.round(50+Math.sign(d)*Math.min(48,24+Math.abs(d)*.9))))}
-function cpuGauge(){const c=CH[ST.ids[ST.cu]],qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]);if(!qs.length)return 50;
+function cpuGauge(){if(ST.tut){ST.cpuQ=TQ;return 100}const c=CH[ST.ids[ST.cu]],qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]);if(!qs.length)return 50;
   const sc=qs.map(q=>({q,v:judge(q,c)})).sort((a,b)=>Math.abs(b.v-50)-Math.abs(a.v-50));
   ST.cpuQ=sc[0].q;return Math.max(0,Math.min(100,sc[0].v+Math.round((Math.random()-.5)*6)))}
 /* ================= テストプレイ（1人回し） ================= */
-/* ================= チュートリアル ================= */
-let TUT=false,tutDone=new Set(),tutCur=null,tutTm=0;
-const TUTS=[
- {k:'hello',when:()=>ST.ph==='cards'&&ST.t===1,t:'ようこそ',m:'これは<em>練習の1ゲーム</em>です。あなたは<em>捜査官</em>。10匹の住民の中に<em>犯人が1匹</em>まぎれています。<br>犯人を知っているのは<em>ミュート</em>だけ。でもミュートは<em>しゃべれません</em>。今回はCPUがミュートをやります。'},
- {k:'board',when:()=>ST.ph==='cards'&&ST.t===1,t:'容疑者を見る',hi:'#board',m:'上に並んでいるのが<em>容疑者10匹</em>です。写真を<em>タップ</em>すると、職業・性格・趣味・好物などの<em>くわしいプロフィール</em>が見られます。'},
- {k:'cards',when:()=>ST.ph==='cards'&&ST.t===1&&$('sb'),t:'質問カードを出す',hi:'#panel .card',m:'下にあるのが<em>質問カード3枚</em>です。ミュートに聞きたい質問を<em>1枚選んで「提出する」</em>を押しましょう。<br>💡 プロフィールを見て、<em>住民が半分くらいに分かれそうな質問</em>がおすすめです。'},
- {k:'mute',when:()=>ST.ph==='mute',t:'ミュートの回答',m:'ミュートは「<em>犯人ならこの質問にどう答えるか</em>」を、<em>そう思わない〜そう思う</em>のゲージで答えます。<br>人数が多いと全員の質問に<em>まとめて1つのゲージ</em>で答えるので、どの質問への答えかはわかりません。そこが推理のポイントです。'},
- {k:'talk',when:()=>ST.ph==='talk'&&ST.acT!==ST.t,t:'推理タイム',hi:'#panel .gauge,#panel [class*=gauge]',m:'ゲージを見て、プロフィールと<em>合わない住民</em>を外していきましょう。<br>右上の<em>「✕メモ」</em>を押してから写真をタップすると、✕印をつけられます（自分の画面だけ）。'},
- {k:'acc',when:()=>ST.ph==='talk'&&ST.acT!==ST.t&&$('ac'),t:'告発する？',hi:'#ac,#rd',m:'犯人がわかったら<em>「告発する」</em>。まだなら<em>「告発しない」</em>で次のターンへ。<br>告発は<em>1ターンに1回</em>まで。外れると<em>ライフが1減り</em>ます（ライフは2つ）。ターンは<em>全部で5回</em>です。'},
- {k:'miss',when:()=>ST.ph==='talk'&&ST.acT===ST.t,t:'はずれ…',m:'撃った住民は<em>無罪</em>でした。ライフが1減りました。<br>このターンはもう告発できません。<em>「次のターンへ」</em>を押して、次の質問で絞りこみましょう。ライフが0になると、そのゲームは観戦になります。'},
- {k:'t2',when:()=>ST.ph==='cards'&&ST.t>=2,t:'2ターン目',m:'質問カードは<em>毎ターン新しい3枚</em>に入れ替わります。これまでの回答は下の<em>「捜査記録」</em>で見返せます。'},
- {k:'end',when:()=>ST.ph==='end',t:'ゲーム終了',m:'告発に成功すると、<em>告発した人</em>と<em>ミュート</em>に1ポイントずつ入ります。ミュートも「伝わるように答える」と得をする仕組みです。<br>本番は<em>3ゲーム</em>。ミュート役は交代で回り、合計ポイントが一番多い人の勝ちです。'},
-];
 function crumb(k){LS.set('mc_crumb',k?JSON.stringify({k,t:Date.now()}):'')}
+/* ================= チュートリアル（台本つき） ================= */
+let TUT=false,tutRun=0,TLOCK=null,tArrT=0,TK=0;
+const TBOAR=CH.findIndex(c=>c.name==='イノ吉'),TQ=QS.findIndex(q=>q.startsWith('高いところが'));
+function tutEls(){let d=$('tdark');if(d)return;
+  document.body.insertAdjacentHTML('beforeend',`<div id="tdark"><div id="tmute"></div></div><div id="tdlg"><p class="tw">同僚</p><p class="tt" id="tdT"></p><p class="tn" id="tdN">▼ タップで次へ</p></div><div id="tarr">▼</div><div id="tend"><p class="mincho">チュートリアル終了</p><p class="sub">あとは友達と「部屋を作る」で遊んでみよう</p><button class="red w" id="tendB">タイトルへ</button></div>`);
+  window.addEventListener('click',e=>{if(!TUT||!TLOCK)return;const t=e.target;
+    if(t.closest('#tdlg,#tdark,#tend,#volB,#vcB,#bgmB,#volM'))return;if(TLOCK.allow&&t.closest(TLOCK.allow))return;e.stopPropagation();e.preventDefault()},true)}
+function tArrow(fn){clearInterval(tArrT);const a=$('tarr');if(!fn){a.classList.remove('on');return}let scrolled=false;
+  const upd=()=>{const el=fn();if(!el||!el.offsetParent&&getComputedStyle(el).position!=='fixed'){a.classList.remove('on');return}
+    const r=el.getBoundingClientRect();if(!r.width){a.classList.remove('on');return}
+    if(!scrolled&&(r.bottom>innerHeight||r.top<0)){scrolled=true;el.scrollIntoView({block:'center',behavior:'smooth'})}
+    a.style.left=(r.left+r.width/2)+'px';a.style.top=Math.max(4,r.top-46)+'px';a.classList.add('on')};upd();tArrT=setInterval(upd,120)}
+const twait=ms=>new Promise(r=>setTimeout(r,ms));
+async function tUntil(fn,run){while(TUT&&run===tutRun){if(fn())return true;await twait(150)}return false}
+function tSay(line,o){o=o||{};const run=tutRun;return new Promise(async res=>{
+  const d=$('tdlg'),T=$('tdT'),N=$('tdN');d.className='on '+(o.pos||'bot')+(o.dark?' dark':'');T.textContent='';N.style.visibility='hidden';
+  crumb('チュートリアル「'+line.slice(0,12)+'」');say(line);let i=0,done=false;
+  const full=()=>{done=true;T.textContent=line;N.style.visibility=o.until?'hidden':'visible'};
+  d.onclick=()=>{if(!done){full();return}if(!o.until){d.onclick=null;res()}};
+  while(!done&&i<line.length&&TUT&&run===tutRun){T.textContent=line.slice(0,++i);if(i%2)blip(520);await twait(45)}if(!done)full();
+  if(o.until){N.textContent='';await tUntil(o.until,run);d.onclick=null;res()}else N.textContent='▼ タップで次へ'})}
+function tLock(allow,arrow){TLOCK={allow};tArrow(arrow)}
+function fxIdle(){return !fxBusy&&!$('rev').classList.contains('on')&&!$('op').classList.contains('vis')}
 async function freeTitle(){if(VS){disposeVillage();$('board').style.display=''}if(R&&R.renderLists)R.renderLists.dispose();panel.innerHTML='<p class="sub" style="text-align:center;margin:30px 0">準備中…</p>';await wait(700)}
-async function startTutorial(){crumb('チュートリアル開始');unlockVoice();ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||'あなた';await freeTitle();try{startTutorial0()}catch(e){errToast('チュートリアル: '+(e&&e.message||e))}}
-function startTutorial0(){unlockVoice();TUT=true;tutDone=new Set();ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||'あなた';
-  const c0=CPU,t0=TL;CPU=true;TL=0;crumb('テスト準備');startTest(1);CPU=c0;TL=t0;ST.tut=1;crumb('画面描画');render();
-  clearInterval(tutTm);tutTm=setInterval(tutTick,400)}
-function tutTick(){if(!TUT||!TEST||!ST){endTut();return}
-  const c=$('coach');if(c&&c.classList.contains('on'))return;
-  if(fxBusy||$('rev').classList.contains('on')||($('opSkip')&&$('opSkip').offsetParent))return;
-  const s=TUTS.find(x=>!tutDone.has(x.k)&&x.when());if(s)showCoach(s)}
-function showCoach(s){crumb('説明「'+s.t+'」');let c=$('coach');if(!c){const bg=document.createElement('div');bg.id='coachBg';document.body.appendChild(bg);c=document.createElement('div');c.id='coach';document.body.appendChild(c)}$('coachBg').classList.add('on');
-  tutCur=s;tutDone.add(s.k);const n=TUTS.indexOf(s)+1;
-  c.innerHTML=`<p class="ct">📖 チュートリアル｜${s.t}</p><p>${s.m}</p><div class="cb"><button id="coSkip" style="font-size:13px">チュートリアルをやめる</button><button class="red" id="coOk">わかった</button></div>`;
-  c.classList.add('on');document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'));
-  if(s.hi){const e=document.querySelector(s.hi);if(e)e.classList.add('coachHi')}
-  say(s.m.replace(/<br>/g,'。').replace(/<[^>]+>/g,'').replace(/💡/g,''));
-  $('coOk').onclick=()=>{c.classList.remove('on');$('coachBg').classList.remove('on');if(ST&&ST.tut&&ST.ph==='end')render();document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'))};
-  $('coSkip').onclick=()=>{endTut();leave()}}
-function endTut(){crumb('');TUT=false;clearInterval(tutTm);const c=$('coach');if(c)c.classList.remove('on');if($('coachBg'))$('coachBg').classList.remove('on');document.querySelectorAll('.coachHi').forEach(e=>e.classList.remove('coachHi'))}
-function pTutEnd(){
-  const c=ST.cu;panel.innerHTML=guide(ST.win?'🎉 <em>告発成功！</em> 犯人を見つけました。':'犯人は闇に消えた……。でも練習なので大丈夫！')+
-   `<div class="box"><p class="sub">犯人は――</p><p style="font-weight:800;font-size:18px">${charLine(c)}</p>${pf(c)}</div>
-   <div class="box"><p style="margin:0 0 6px;font-weight:800">📖 チュートリアル完了！</p><p class="sub" style="margin:0">本番は「部屋を作る」で友達とどうぞ。ミュートは交代制なので、<em>あなたがミュートになる番</em>もあります。ミュートになったら、犯人がわかるようにゲージで上手に答えましょう。</p></div>
-   <button class="red w" id="tAg">もう一度チュートリアル</button><button class="w mt" id="tEnd">タイトルへ</button>`;
-  $('tAg').onclick=()=>{endTut();leave();startTutorial()};$('tEnd').onclick=()=>{endTut();leave()}}
+async function startTutorial(){crumb('チュートリアル開始');unlockVoice();tutEls();
+  ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||autoName||'新人';
+  TUT=true;const run=++tutRun;TLOCK={allow:null};const dk=$('tdark'),mu=$('tmute');mu.innerHTML='';mu.className='';dk.classList.add('on');
+  await freeTitle();
+  const P=ME.nm;
+  const intro=[`${P}、聞いてるのか？`,'さっき習った事をもう忘れたのか？？ 仕方ないやつだな。',
+    'いいか？ ミュートって言うのは、現場の状況を見なくても犯人を特定できるほどの勘の良さを持った人種で、うちの最終兵器なんだ。',
+    '*こいつ1人で、過去5年間の未解決事件を全て解決した。ただ、欠点があってだな。',
+    'こいつは人前で喋ることができない。しかも、「これが犯人か？」と聞いても無視する始末だ。',
+    'だが、曖昧な質問をすれば、こいつは答えてくれる。','「趣味で釣りをしていそう？」とか「料理は得意？」とかだな。',
+    'ん？ からかってるのかって？ 本当だ。試しに、先月未解決だった事件を、こいつに聞いてみるか。'];
+  await twait(600);
+  for(let l of intro){if(run!==tutRun)return;if(l[0]==='*'){l=l.slice(1);mu.innerHTML=holo('ミュート');mu.className='on';thump&&AC&&AC.state==='running'&&thump(SEO())}await tSay(l,{dark:1})}
+  if(run!==tutRun)return;$('tdlg').className='';dk.classList.remove('on');mu.className='';
+  tutGame();await twait(400);await tUntil(fxIdle,run);
+  const K=ST.ids.indexOf(TBOAR),pb=()=>document.querySelector(`#board [data-p="${K}"]`);
+  tLock(`#board [data-p="${K}"]`,pb);
+  await tSay('まず、この犯人のイノ吉を触ってみてくれ。',{until:()=>$('prof').classList.contains('on')});
+  tLock('#closeB',()=>$('closeB'));
+  await tSay('山登りが趣味みたいだな。戻ってくれ。',{pos:'top',until:()=>!$('prof').classList.contains('on')});
+  const cq=()=>document.querySelector(`#panel .card[data-q="${TQ}"]`);
+  tLock(null,cq);await tSay('次に、質問カードを見てくれ。',{pos:'top'});
+  tLock(`#panel .card[data-q="${TQ}"]`,cq);
+  await tSay('山登りと言えば、高いところだよな？ これを選んで提出してみよう。',{pos:'top',until:()=>UI.card===TQ||ST.ph!=='cards'});
+  tLock('#sb',()=>$('sb'));
+  await tUntil(()=>ST.ph!=='cards',run);
+  tLock(null,null);$('tdlg').className='';
+  await tUntil(()=>ST.ph==='talk',run);await twait(300);await tUntil(fxIdle,run);
+  tLock('#ac',()=>$('ac'));
+  await tSay('ほら、ビンゴ。「そう思う」だ。次は告発できるぞ。「告発する」を押せ。',{pos:'top',until:()=>UI.acc});
+  const ch=()=>document.querySelector(`#panel .chip[data-i="${K}"]`);
+  tLock(`#panel .chip[data-i="${K}"],#board [data-p="${K}"]`,ch);
+  await tSay('イノ吉を選ぶんだ。',{pos:'top',until:()=>UI.accSel===K});
+  tLock('#cf',()=>$('cf'));
+  await tSay('よし、告発を確定しろ。',{pos:'top',until:()=>ST.ph==='end'});
+  tLock(null,null);$('tdlg').className='';
+  await twait(400);await tUntil(fxIdle,run);
+  await tSay('こんな感じで、ミュートに質問をすれば答えを教えてくれるんだよ。分かったか？');
+  if(run!==tutRun)return;$('tdlg').className='';crumb('');
+  const te=$('tend');te.classList.add('on');say('チュートリアル終了');$('tendB').onclick=()=>{te.classList.remove('on');endTut();leave()}}
+function tutGame(){
+  TEST=true;isHost=true;code='test';connErr='';ME.pid='t0';
+  ST={v:1,ph:'lobby',hp:'t0',cpu:true,tl:0,tut:1,pl:[{id:'t0',nm:ME.nm,pt:0},{id:'cpu',nm:'CPUミュート',pt:0,cpu:1}]};ST.ord=['t0'];ST.g=0;newRound();
+  const ids=shuffle(CH.map(c=>c.id).filter(id=>id!==TBOAR)).slice(0,9),k=2+(Math.random()*6|0);ids.splice(k,0,TBOAR);ST.ids=ids;ST.cu=k;
+  ST.deck=ST.deck.filter(q=>q!==TQ);const h=ST.deck.splice(0,2);ST.hands.t0=[h[0],TQ,h[1]];ST.dl=0;commit()}
+function endTut(){crumb('');TUT=false;tutRun++;TLOCK=null;tArrow(null);['tdark','tdlg','tend'].forEach(i=>{const e=$(i);if(e)e.className=''})}
 function testSetup(){
   ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm;
   panel.innerHTML=`<h2>テストプレイ</h2><p class="sub">1台で全員の視点を切り替えながら遊べます。オンライン接続は使いません。</p><p class="sub mt">人数</p>
@@ -1583,7 +1619,7 @@ function title(){
   <p class="sub">写真をタップすると住民の詳細が見られます。通話しながら遊ぶならミュートはマイクをオフに。</p>
   <div class="box mt" style="padding:8px"><p class="mincho" style="margin:2px 4px 8px;font-weight:800">🎬 PV（プロモーション映像・音あり）</p><video class="pv" onerror="this.parentNode.style.display='none'" src="pv.mp4" poster="pvposter.jpg" controls playsinline preload="metadata"></video></div>`;
   const nm=$('nm');const ok=()=>{ME.nm=nm.value.trim().slice(0,8);LS.set('mc_name',ME.nm);if(!ME.nm){nm.focus();nm.placeholder='名前を入れてね';return false}return true};
-  $('mk').onclick=()=>{unlockVoice();if(ok())enter(rid(4),true)};$('tp').onclick=()=>{unlockVoice();testSetup()};$('tut').onclick=startTutorial;$('vset').onclick=openVol;document.querySelectorAll('#tlSel [data-t]').forEach(b=>b.onclick=()=>{const v=$('nm').value;TL=+b.dataset.t;LS.set('mc_tl',String(TL));title();$('nm').value=v});document.querySelectorAll('#cpuSel [data-c]').forEach(b=>b.onclick=()=>{const v=$('nm').value;CPU=b.dataset.c==='1';LS.set('mc_cpu',CPU?'1':'0');title();$('nm').value=v});$('vt').onclick=()=>{if(!VOICE.on){VOICE.on=true;LS.set('mc_voice','1');setHud()}prime();say('貴方は、捜査官です。質問カードを提出してください。');$('vs').textContent='使用中：'+voiceStatus()+'。聞こえない場合は、マナーモードと音量を確認してください。'};
+  $('mk').onclick=()=>{unlockVoice();if(ok())enter(rid(4),true)};$('tp').onclick=()=>{unlockVoice();testSetup()};$('tut').onclick=()=>startTutorial();$('vset').onclick=openVol;document.querySelectorAll('#tlSel [data-t]').forEach(b=>b.onclick=()=>{const v=$('nm').value;TL=+b.dataset.t;LS.set('mc_tl',String(TL));title();$('nm').value=v});document.querySelectorAll('#cpuSel [data-c]').forEach(b=>b.onclick=()=>{const v=$('nm').value;CPU=b.dataset.c==='1';LS.set('mc_cpu',CPU?'1':'0');title();$('nm').value=v});$('vt').onclick=()=>{if(!VOICE.on){VOICE.on=true;LS.set('mc_voice','1');setHud()}prime();say('貴方は、捜査官です。質問カードを提出してください。');$('vs').textContent='使用中：'+voiceStatus()+'。聞こえない場合は、マナーモードと音量を確認してください。'};
   renderOpenRooms();
   $('jn').onclick=()=>{unlockVoice();const c=$('cd').value.trim().toLowerCase();if(!/^[a-z0-9]{4}$/.test(c)){$('cd').focus();return}if(ok())enter(c,false)};
   if($('rtry'))$('rtry').onclick=()=>{connErr='';if(lastTry)enter(lastTry.c,lastTry.host);else title()};if($('cpl'))$('cpl').onclick=e=>copyText(lastTry&&!lastTry.host?invLink(lastTry.c):ART_URL,e.target);
@@ -1598,19 +1634,19 @@ function render(){
   if(key!==UI.key){UI={key,card:null,gauge:50,acc:false,accSel:null}}
   const ik=ST&&ST.ids?ST.g+':'+ST.ids.join('.'):'';
   if(ik!==memoKey){memoKey=ik;MEMO.clear();if(ST&&ST.log){tmoSeen=(ST.tmo||0)+'';revSeen=ST.g+'-'+ST.log.length;accSeen=ST.g+'-'+ST.acc.length;allSeen=ST.g+'-'+ST.t}}
-  if(ik&&ik!==opSeen&&ST.ph!=='lobby'){opSeen=ik;allSeen=ST.g+'-'+ST.t;if(ST.ph==='cards'&&ST.t===1){fx(playOP);if(inGame()){const r={mute:isMute(),mu:nmOf(ST.mu),ci:ST.cu,cid:ST.ids[ST.cu]};fx(()=>playRole(r))}}}
+  if(ik&&ik!==opSeen&&ST.ph!=='lobby'){opSeen=ik;allSeen=ST.g+'-'+ST.t;if(ST.ph==='cards'&&ST.t===1&&!ST.tut){fx(playOP);if(inGame()){const r={mute:isMute(),mu:nmOf(ST.mu),ci:ST.cu,cid:ST.ids[ST.cu]};fx(()=>playRole(r))}}}
   if(ST&&ST.log&&ST.ph!=='lobby'){
     if(ST.tmsg&&(ST.tmo||0)+''!==tmoSeen){tmoSeen=(ST.tmo||0)+'';const m=ST.tmsg;fx(()=>playTimeout(m))}
     const rk=ST.g+'-'+ST.log.length,ak=ST.g+'-'+ST.acc.length,last=ST.log[ST.log.length-1];
     if(ak!==accSeen){accSeen=ak;revSeen=rk;const a=ST.acc[ST.acc.length-1],others=shuffle(inv().filter(id=>id!==a.by)),outs=shuffle(CH.map(c=>c.id).filter(id=>!ST.ids.includes(id))),sn=[a.by].concat(others).slice(0,2),d={i:a.i,ok:a.ok,cid:ST.ids[a.i],bn:nmOf(a.by),sh:sn.map((p,k)=>outs[k]),shn:sn.map(nmOf)};fx(()=>playAcc(d));if(!a.ok&&ST.lv[a.by]===0){const g={nm:nmOf(a.by),me:a.by===ME.pid,mu:nmOf(ST.mu),av:d.sh[0]};fx(()=>playGameOver(g))}if(a.ok){const w={cid:ST.ids[a.i],ci:a.i,bn:nmOf(a.by),mn:nmOf(ST.mu),rows:ST.pl.slice().sort((x,y)=>y.pt-x.pt).map(p=>({nm:p.nm,pt:p.pt,win:p.id===a.by||p.id===ST.mu,role:p.id===ST.mu?'ミュート':'捜査官'}))};fx(()=>playWin(w))}}
     else if(rk!==revSeen){revSeen=rk;if(last&&last.v!==null){const l={qs:last.qs.slice(),v:last.v,mu:nmOf(ST.mu),m:!!isMute()};fx(()=>playReveal(l))}}
-    const tk=ST.g+'-'+ST.t;if(ST.ph==='cards'&&tk!==turnSeen){turnSeen=tk;const tt=ST.t;fx(()=>playTurn(tt))}
+    const tk=ST.g+'-'+ST.t;if(ST.ph==='cards'&&tk!==turnSeen&&!ST.tut){turnSeen=tk;const tt=ST.t;fx(()=>playTurn(tt))}
     const ak2=ST.g+'-'+ST.t;if(ST.ph==='mute'&&allSeen!==ak2){allSeen=ak2;const qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]),m=!!isMute();fx(()=>playAllIn(qs,m))}}
   renderBoard();
   const hostHere=isHost||peers.some(p=>p.presence&&p.presence.host&&p.presence.st);
   if(!ST||ST.ph==='lobby'||!hostHere){lobby(hostHere);return}
   if(!inGame()){panel.innerHTML=guide('ゲームはすでに始まっています。観戦中です。次のゲームから参加できます。')+accHtml()+logHtml()+'<button class="w mt" id="lv">退出</button>';$('lv').onclick=leave;return}
-  if(ST.tut&&ST.ph==='end'&&tutDone.has('end')&&!($('coach')&&$('coach').classList.contains('on')))pTutEnd();else ({cards:pCards,mute:pMute,talk:pTalk,end:pEnd,final:pFinal}[ST.ph]||lobby)();
+  ({cards:pCards,mute:pMute,talk:pTalk,end:pEnd,final:pFinal}[ST.ph]||lobby)();
   if(TEST&&!ST.tut)testBar();
   panel.scrollTop=keep;updTimer();if(fresh){panel.classList.remove('enter');void panel.offsetWidth;panel.classList.add('enter');clearTimeout(panel._et);panel._et=setTimeout(()=>panel.classList.remove('enter'),1200)}
 }
@@ -1679,7 +1715,7 @@ function pFinal(){
    ${isHost?'<button class="red w" id="ag">同じメンバーでもう一度</button>':guide('ホストの操作を待っています',{wait:1})}<button class="w mt" id="lv">退出</button>`;
   const ag=$('ag');if(ag)ag.onclick=()=>act('again');$('lv').onclick=leave}
 
-setTimeout(()=>{try{const c=JSON.parse(LS.get('mc_crumb')||'null');if(c&&Date.now()-c.t<15*60e3){crumb('');errToast('前回、チュートリアルの「'+c.k+'」のあとで止まったようです')}}catch(e){}},1500);
+{const c0=LS.get('mc_crumb');setTimeout(()=>{try{const c=JSON.parse(c0||'null');if(c&&Date.now()-c.t<15*60e3){crumb('');errToast('前回、「'+c.k+'」のあとで止まったようです')}}catch(e){}},1500)}
 function errToast(m){let t=$('errT');if(!t){t=document.createElement('div');t.id='errT';t.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:50;background:#3a0a10;color:#fff;border:1px solid #c8182a;border-radius:6px;padding:8px 10px;font-size:12px';document.body.appendChild(t)}t.textContent='⚠ エラーが起きました（この文を教えてください）：'+String(m).slice(0,180);clearTimeout(t._t);t._t=setTimeout(()=>t.remove(),12000)}
 window.addEventListener('error',e=>{const m=String(e.message||'');if(/ResizeObserver|^Script error/.test(m))return;errToast(m||e.error)});window.addEventListener('unhandledrejection',e=>errToast(e.reason&&(e.reason.message||e.reason.code)||e.reason));
 init3D();
