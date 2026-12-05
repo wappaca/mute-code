@@ -1666,7 +1666,7 @@ function title(v){
    <input type="hidden" id="nm" value="${esc(ME.nm||autoName||'あなた')}"><button class="red w mt" id="tp">はじめる</button></div>`;
   else if(TV==='howto')h=`<div class="tcard">${back('遊び方')}
   <div class="box" style="padding:8px"><p class="mincho" style="margin:2px 4px 8px;font-weight:800">▶ 遊び方動画（3人対戦の実際の画面・音あり）</p>
-  <video class="howto" onerror="this.parentNode.style.display='none'" src="howto2.mp4" poster="poster3.jpg" controls playsinline preload="metadata"></video></div>
+  <video class="howto" onerror="this.parentNode.style.display='none'" src="howto3.mp4" poster="poster3.jpg" controls playsinline preload="metadata"></video></div>
   RULES
   <div class="box mt" style="padding:8px"><p class="mincho" style="margin:2px 4px 8px;font-weight:800">🎬 PV（プロモーション映像・音あり）</p><video class="pv" onerror="this.parentNode.style.display='none'" src="pv.mp4" poster="pvposter.jpg" controls playsinline preload="metadata"></video></div></div>`.replace('RULES',RULESHTML);
   else if(TV==='set')h=`<div class="tcard">${back('設定')}
