@@ -122,6 +122,16 @@ img.mos{image-rendering:pixelated}
   <div id="panel"><h1 style="font-size:40px;margin:6px 0">ミュートコード</h1><p style="color:#9a8f84">読みこみ中…</p></div>
 </div>
 <style>
+#rcj{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center;transition:opacity .8s;font-family:"Helvetica Neue",Arial,sans-serif}#rcj.out{opacity:0;pointer-events:none}
+#rcj .l1{display:flex;gap:.5em;font-size:clamp(56px,18vw,120px);font-weight:900;color:#fff;letter-spacing:.02em;transition:opacity .5s,transform .6s}
+#rcj .l1 b{opacity:0;transform:translateY(20px) scale(.6);transition:opacity .35s,transform .45s cubic-bezier(.2,1.6,.4,1)}#rcj .l1 b.on{opacity:1;transform:none}
+#rcj.p2 .l1{opacity:0;transform:scale(1.3)}
+#rcj .lg{position:absolute;display:flex;align-items:center;gap:clamp(14px,4vw,26px);opacity:0;transform:scale(.92);transition:opacity .6s,transform .8s}#rcj.p2 .lg{opacity:1;transform:none}
+#rcj .ms{width:clamp(54px,15vw,86px);flex:none;transition:transform .2s}#rcj .ms.jmp{animation:rjmp .6s cubic-bezier(.3,1.8,.5,1)}@keyframes rjmp{40%{transform:translateY(-18px) rotate(-6deg)}}
+#rcj .ms .rb{fill:#2a2a2a;transition:fill .15s}#rcj .ms.clk .rb{fill:#e5232f}
+#rcj .wd{display:flex;flex-direction:column;line-height:1;font-weight:900;font-size:clamp(28px,8.5vw,52px);color:#fff;letter-spacing:.01em}
+#rcj .wd span{display:block;opacity:0;transform:translateX(-10px);transition:opacity .4s,transform .4s}#rcj .wd span.on{opacity:1;transform:none}#rcj .wd b{color:#e5232f}
+#rcj .wd small{display:block;margin-top:8px;font-size:clamp(10px,2.6vw,13px);font-weight:700;letter-spacing:.5em;color:#888;opacity:0;transition:opacity .6s}#rcj .wd small.on{opacity:1}
 #app.ttl{display:block}#app.ttl #stage{position:fixed;inset:0}
 #app.ttl #panel{position:fixed;inset:0;background:transparent;border:0;padding:56px 14px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;overflow-y:auto}
 #app.ttl #panel>*{pointer-events:auto;width:min(100%,440px)}
@@ -287,6 +297,7 @@ video.pv{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radiu
 #op .cwr{transform:translateX(var(--cw)) translateZ(-1400px) rotateY(-90deg);animation-name:mvxp}
 @keyframes mvy{to{background-position:0 148px}}@keyframes mvy2{from{background-position:center 0}to{background-position:center 296px}}
 @keyframes mvxn{to{background-position:-148px 0,0 0}}@keyframes mvxp{to{background-position:148px 0,0 0}}
+#op #opCv{position:absolute;left:0;top:-6px;width:100%;height:calc(100% + 12px);animation:bobh .55s ease-in-out infinite alternate}#op.stop #opCv{animation-play-state:paused}
 #op .cfog{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#000 0 6%,transparent 26%),radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(0,0,0,.85) 85%);animation:cflk 5s infinite}
 @keyframes cflk{0%,90%,100%{opacity:1}92%{opacity:.6}93%{opacity:1}95%{opacity:.7}}
 #op .hold{position:absolute;left:34%;bottom:120px;width:min(70vw,360px);transform:translateX(-50%);animation:bobf .55s ease-in-out infinite alternate;filter:drop-shadow(0 20px 20px #000);z-index:2}
@@ -343,7 +354,7 @@ video.pv{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radiu
 #op .dcap{position:absolute;left:0;right:0;bottom:12%;text-align:center;font:800 18px "Shippori Mincho B1",serif;letter-spacing:.4em;color:#d8d0bf;opacity:0;transition:opacity .8s}#op .door.vis .dcap{opacity:.85}#op .door.zoom .dcap{opacity:0}
 #op .blk{position:absolute;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s}
 </style>
-<div id="op"><div class="corr" id="opCorr"><div class="tun"><i class="cfl"></i><i class="ccl"></i><i class="cwl"></i><i class="cwr"></i></div><div class="cfog"></div></div>
+<div id="op"><div class="corr" id="opCorr"><canvas id="opCv"></canvas><div class="cfog"></div></div>
 <div class="mate" id="opMate"><span class="tag" id="opMateN">捜査官</span><svg viewBox="0 0 220 400" aria-hidden="true">
 <g class="arm1"><path d="M54 186C38 220 34 270 40 326L60 326C58 272 64 228 74 198Z" fill="#9a7d52"/><ellipse cx="50" cy="330" rx="13" ry="11" fill="#d9a06a"/></g>
 <g class="arm2"><path d="M166 186C182 220 186 270 180 326L160 326C162 272 156 228 146 198Z" fill="#9a7d52"/><ellipse cx="170" cy="330" rx="13" ry="11" fill="#d9a06a"/></g>
@@ -1084,7 +1095,33 @@ async function playDoor(alive){
   if(AC&&AC.state==='running'){thump(SEO())}await wait(400);if(!alive())return;
   creak();d.classList.add('open');await wait(2600);if(!alive())return;
   d.classList.add('zoom');await wait(1400)}
-async function playOP(){if(TUT)crumb('映像：オープニング');
+/* 通路：軽い2Dキャンバスで描く（巨大な3D要素はスマホで落ちるため） */
+let corrRAF=0;
+function corrStart(){cancelAnimationFrame(corrRAF);const cv=$('opCv'),op=$('op');if(!cv)return;const g=cv.getContext('2d');let last=0,p=0,t0=performance.now();
+  const fit=()=>{const k=Math.min(devicePixelRatio||1,1.25),w=Math.min(cv.clientWidth,900),h=cv.clientHeight*(w/Math.max(1,cv.clientWidth));cv.width=Math.round(w*k);cv.height=Math.round(h*k);return cv.width/Math.max(1,cv.clientWidth)};
+  let sc=fit();
+  const SEG=148,F=520,FAR=2800,NEAR=40;
+  const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);return `rgb(${(n>>16)*f|0},${(n>>8&255)*f|0},${(n&255)*f|0})`};
+  const frame=now=>{if(!op.classList.contains('on')){corrRAF=0;return}corrRAF=requestAnimationFrame(frame);if(now-last<33)return;
+    const dt=Math.min(.1,(now-(last||now))/1000);last=now;if(!op.classList.contains('stop'))p+=dt*SEG/1.1;
+    if(Math.abs(cv.width/Math.max(1,cv.clientWidth)-sc)>.05)sc=fit();
+    const W=cv.width,H=cv.height,vx=W/2,vy=H*.44,cw=Math.max(innerWidth*.6,330)*sc,ch=Math.max(innerHeight*.54,300)*sc,f=F*sc;
+    g.fillStyle='#050304';g.fillRect(0,0,W,H);
+    const X=(x,z)=>vx+x*f/z,Y=(y,z)=>vy+y*f/z;
+    const quad=(a,b,c,d,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill()};
+    const k0=Math.floor((p+NEAR)/SEG),k1=Math.ceil((p+FAR)/SEG);
+    for(let k=k1;k>=k0;k--){let z1=k*SEG-p,z2=z1+SEG;if(z2<=NEAR)continue;z1=Math.max(z1,NEAR);const fd=Math.max(0,1-z1/FAR),even=k%2===0;
+      quad([X(-cw,z1),Y(ch,z1)],[X(cw,z1),Y(ch,z1)],[X(cw,z2),Y(ch,z2)],[X(-cw,z2),Y(ch,z2)],shade(even?'#2a2421':'#171311',fd));
+      quad([X(-cw,z1),Y(-ch,z1)],[X(cw,z1),Y(-ch,z1)],[X(cw,z2),Y(-ch,z2)],[X(-cw,z2),Y(-ch,z2)],shade('#0f0d0c',fd));
+      const wc=shade(even?'#2f2c29':'#2a2826',fd);
+      quad([X(-cw,z1),Y(-ch,z1)],[X(-cw,z2),Y(-ch,z2)],[X(-cw,z2),Y(ch,z2)],[X(-cw,z1),Y(ch,z1)],wc);
+      quad([X(cw,z1),Y(-ch,z1)],[X(cw,z2),Y(-ch,z2)],[X(cw,z2),Y(ch,z2)],[X(cw,z1),Y(ch,z1)],wc);
+      g.strokeStyle=shade('#0c0a09',1);g.lineWidth=Math.max(1,2*f/z1);g.beginPath();
+      g.moveTo(X(-cw,z1),Y(-ch,z1));g.lineTo(X(-cw,z1),Y(ch,z1));g.moveTo(X(cw,z1),Y(-ch,z1));g.lineTo(X(cw,z1),Y(ch,z1));g.stroke();
+      if(k%3===0){const lz=z1+SEG*.3,lw=cw*.18;quad([X(-lw,lz),Y(-ch,lz)],[X(lw,lz),Y(-ch,lz)],[X(lw,lz+40),Y(-ch,lz+40)],[X(-lw,lz+40),Y(-ch,lz+40)],`rgba(255,214,150,${(.25+.7*fd).toFixed(2)})`)}}
+    const gr=g.createRadialGradient(vx,vy,0,vx,vy,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(.12,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)};
+  corrRAF=requestAnimationFrame(frame)}
+async function playOP(){setTimeout(corrStart,0);if(TUT)crumb('映像：オープニング');
   const run=++opRun,alive=()=>run===opRun,op=$('op'),card=$('opCard'),blk=$('opBlk'),who=$('opWho'),txt=$('opTxt');
   const iv=inv(),a=nmOf(iv[0]),b=nmOf(iv[1]!==undefined?iv[1]:iv[0]),m=nmOf(ST.mu);
   const mate=$('opMate'),bn=iv[1]!==undefined?nmOf(iv[1]):'相棒';$('opMateN').textContent='捜査官 '+bn;mate.className='mate';
@@ -1752,6 +1789,16 @@ function errToast(m){let t=$('errT');if(!t){t=document.createElement('div');t.id
 window.addEventListener('error',e=>{const m=String(e.message||'');if(/ResizeObserver|^Script error/.test(m))return;errToast(m||e.error)});window.addEventListener('unhandledrejection',e=>errToast(e.reason&&(e.reason.message||e.reason.code)||e.reason));
 init3D();
 const back=SS.get('mc_code');
+/* ===== スタジオロゴ（R C J → Right Click Jumpers） ===== */
+async function playRCJ(){const d=document.createElement('div');d.id='rcj';
+  d.innerHTML=`<div class="l1"><b>R</b><b>C</b><b>J</b></div><div class="lg"><svg class="ms" viewBox="0 0 60 90" aria-hidden="true"><rect x="3" y="3" width="54" height="84" rx="27" fill="#111" stroke="#fff" stroke-width="4"/><path d="M30 5v32" stroke="#fff" stroke-width="3"/><path class="rb" d="M31.5 6.2A25 25 0 0 1 55 30v6H31.5z"/><path d="M5 37h50" stroke="#fff" stroke-width="3"/></svg>
+   <div class="wd"><span><b>R</b>ight</span><span><b>C</b>lick</span><span><b>J</b>umpers</span><small>PRESENTS</small></div></div>`;
+  document.body.appendChild(d);const w=ms=>new Promise(r=>setTimeout(r,ms));
+  await w(300);for(const b of d.querySelectorAll('.l1 b')){b.classList.add('on');blip(440);await w(320)}
+  await w(700);d.classList.add('p2');await w(400);for(const sp of d.querySelectorAll('.wd span')){sp.classList.add('on');await w(180)}
+  const ms=d.querySelector('.ms');await w(250);ms.classList.add('clk');blip(880);await w(160);ms.classList.remove('clk');ms.classList.add('jmp');
+  d.querySelector('.wd small').classList.add('on');await w(1500);d.classList.add('out');await w(850);d.remove()}
+playRCJ();
 if(back){title();enter(back,SS.get('mc_role_'+back)==='host')}else{title();hashJoin()}
 }
 </script>
