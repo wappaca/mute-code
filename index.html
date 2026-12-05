@@ -1730,7 +1730,7 @@ function title(v){
   const back=t=>`<div class="tch"><button class="tbk" id="tbk">← もどる</button><span class="mincho">${t}</span></div>`;
   const err=connErr?`<p class="err">${esc(connErr)}</p><div class="grid2"><button id="rtry">もう一度つなぐ</button><button id="cpl">このページのリンクをコピー</button></div>`:'';
   let h='';
-  if(TV==='menu')h=`<div class="tlogo"><h1 class="flk">ミュートコード</h1><p class="ttag">証人は、しゃべれない。</p></div>
+  if(TV==='menu')h=`<div class="tlogo"><h1 class="flk">ミュートコード</h1></div>
   <div class="tmenu">${err}
    <div class="tname"><label for="nm">名前</label><input type="text" id="nm" maxlength="8" placeholder="名前を入力" value="${esc(ME.nm||autoName)}"></div>
    <button class="red tbig" id="mk">🚪 部屋を作る<small>ミュート：${CPU?'CPU':'プレイヤー'}／時間：${tlName(TL)}</small></button>
