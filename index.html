@@ -1283,7 +1283,7 @@ function testBar(){
   $('au').onchange=e=>{AUTO=e.target.checked};$('tq').onclick=leave}
 /* ================= 回答発表・告発の演出 ================= */
 let revRun=0,revSeen='',accSeen='';
-function showRev(html){const r=$('rev');r.innerHTML=`<div class="rin">${html}<p class="cls">タップで閉じる</p></div>`;r.classList.add('on');r.onclick=()=>{revRun++;r.classList.remove('on')}}
+function showRev(html){const r=$('rev');r.innerHTML=`<div class="rin">${html}</div>`;r.classList.add('on');r.onclick=null}
 
 function holo(nm){return `<div class="holo" id="holo"><svg viewBox="0 0 300 360" role="img" aria-label="ミュートのホログラム">
 <defs>
