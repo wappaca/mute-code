@@ -248,6 +248,12 @@ video.pv{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radiu
 #rev .role b{display:inline-block;color:var(--red2);font-size:1.35em;text-shadow:0 0 24px rgba(255,40,60,.7)}
 #rev .role.inv b{color:#9cc3ff;text-shadow:0 0 24px rgba(120,170,255,.6)}
 #rev .rsub{color:var(--ink);opacity:0;transition:opacity 1s;font-size:15px;margin-top:14px}
+#rev .shh{margin:16px auto 0;max-width:340px;border:2px solid var(--red);background:#2a0a0f;border-radius:8px;padding:10px 14px;opacity:0;transition:opacity .6s;font-weight:800;line-height:1.5}
+#rev .shh.on{opacity:1;animation:shhP 1.2s ease-in-out infinite alternate}@keyframes shhP{to{box-shadow:0 0 26px #e5232f99}}#rev .shh big{display:block;font-size:clamp(19px,5.6vw,26px);white-space:nowrap;color:#ff4a5a}#rev .shh small{display:block;font-weight:400;font-size:13px;color:#ddd}
+.shhbar{background:var(--red);color:#fff;font-weight:900;text-align:center;padding:6px 10px;border-radius:6px;margin:0 0 8px;letter-spacing:.05em;animation:shhP 1.4s ease-in-out infinite alternate}
+#pledge{position:fixed;inset:0;z-index:26;background:radial-gradient(ellipse at 50% 40%,#2a0a0f,#000 70%);display:none;place-content:center;text-align:center;padding:20px}#pledge.on{display:grid}
+#pledge .mouth{font-size:84px;line-height:1;animation:shhP 1.2s ease-in-out infinite alternate;border-radius:50%}
+#pledge h2{font-size:30px;color:#ff4a5a;margin:12px 0 6px}#pledge p{margin:6px auto;max-width:360px;line-height:1.7}#pledge button{margin-top:16px;min-height:54px;font-size:18px}
 #rev .rph{width:150px;margin:18px auto 0;background:#e6dfcf;padding:6px 6px 0;color:#1b1416;font-weight:800;transform:rotate(-2deg);opacity:0;transition:opacity 1s}
 #rev .rph p{margin:4px 0}
 .holo{position:relative;width:min(46vw,180px);margin:14px auto 0;opacity:0;transition:opacity .5s;filter:drop-shadow(0 0 10px rgba(61,255,138,.75))}
@@ -1596,10 +1602,12 @@ async function playRole(r){if(TUT)crumb('映像：役職発表');
   const run=++revRun,alive=()=>run===revRun;
   showRev(`<p class="rh">役職発表</p><p class="role ${r.mute?'':'inv'}" id="rl">貴方は<br><b>${r.mute?'ミュート':'捜査官'}</b><br>です。</p>
     <p class="rsub" id="rs">${r.mute?'犯人を知る、ただ一人の証人。だが、言葉を話すことは許されない。':`ミュート（${esc(r.mu)}）のゲージだけを頼りに、犯人を見つけ出せ。ライフは2つ。`}</p>
-    ${r.mute?`<div class="rph" id="rp">${photoTag(r.cid)}<p>犯人：No.${r.ci+1} ${esc(CH[r.cid].name)}</p></div>`:''}`);
+    ${r.mute?`<div class="rph" id="rp">${photoTag(r.cid)}<p>犯人：No.${r.ci+1} ${esc(CH[r.cid].name)}</p></div>`:''}
+    <div class="shh" id="shh">${r.mute?'<big>🤐 しゃべったら反則！</big>ゲームが終わるまで、一言も話してはいけない。<small>ボイスチャットのマイクは今すぐOFFに。笑い声・ため息・うなずきの声もダメ。</small>':`<big>🤐 ミュートはしゃべれない</big>${esc(r.mu)}さんは声を出せません。<small>話しかけてもOK。でも答えはゲージだけ。</small>`}</div>`);
   await wait(300);if(!alive())return;churchBell();$('rl').style.opacity=1;say(r.mute?'貴方は、ミュートです。会話はできません。質問カードに対し、ゲージで回答してください。':'貴方は、捜査官です。質問カードを提出してください。');await wait(1600);if(!alive())return;churchBell();$('rs').style.opacity=1;
   if($('rp')){await wait(900);if(!alive())return;$('rp').style.opacity=1}
-  await wait(1500);if(!alive())return;churchBell();await wait(2600);revDone(run)}
+  await wait(1200);if(!alive())return;$('shh').classList.add('on');hit();say(r.mute?'ゲームが終わるまで、絶対にしゃべってはいけません。マイクをオフにしてください。':`ミュートの${r.mu}さんは、しゃべることができません。`);
+  await wait(3400);if(!alive())return;churchBell();await wait(2200);revDone(run)}
 /* ================= 写真ボード・詳細 ================= */
 const ROT=[-2.5,1.8,-1,2.6,-1.8,1.2,-2.2,2,-.8,1.6];let titleIds=[];
 let boardKey='';
@@ -1631,7 +1639,7 @@ function onPick(i){
 function setHud(){
   const bg=`<button id="volB" aria-label="音量設定">⚙</button><button id="bgmB" aria-label="BGM">${BGM.on?'♪':'♪̸'}<span class="t"> BGM ${BGM.on?'ON':'OFF'}</span></button><button id="vcB" class="hb" aria-label="音声">${VOICE.on?'🔊':'🔇'}<span class="t"> 音声 ${VOICE.on?'ON':'OFF'}</span></button>`;
   if(!ST||!ST.ids)hud.innerHTML=(code&&!TEST?`<span class="pill">部屋 ${esc(code)}</span>`:'')+bg;
-  else{const role=!inGame()?'観戦中':isMute()?'ミュート':'捜査官';
+  else{const role=!inGame()?'観戦中':isMute()?'ミュート🤐':'捜査官';
     hud.innerHTML=`<button id="mmB" class="${MM?'on':''}">${MM?'✕メモ中':'✕メモ'}</button><span class="pill rm">${TEST?(ST.tut||ST.solo?'練習':'テスト'):'部屋 '+esc(code)}</span><span class="pill">第${ST.g+1}試合</span><span class="pill">ターン${ST.t}/${TURNS}</span><span class="pill ${isMute()?'r':''}">${role}</span>`+bg}
   const mb=$('mmB');if(mb)mb.onclick=()=>{MM=!MM;setHud();renderBoard()};
   $('volB').onclick=openVol;$('bgmB').onclick=bgmToggle;$('vcB').onclick=voiceToggle}
@@ -1646,7 +1654,10 @@ function gaugeHtml(v){return `<div class="gauge"><i style="left:${v}%"></i></div
 function logHtml(){if(!ST.log.length)return'';return `<h2 class="mt">捜査記録</h2>${ST.log.map((l,i)=>`<div class="box"><b class="mincho">ターン${i+1}</b>
   ${l.v===null?'<p class="sub">質問なし</p>':l.qs.map(q=>`<p>・${esc(QS[q])}</p>`).join('')+gaugeHtml(l.v)+`<p class="sub" style="text-align:center">→「${gLabel(l.v)}」</p>`}</div>`).reverse().join('')}`}
 function accHtml(){return (ST.acc||[]).map(a=>`<div class="ev ${a.ok?'ok':''}">${esc(nmOf(a.by))} が No.${a.i+1} ${esc(CH[ST.ids[a.i]].name)} を告発 → ${a.ok?`<b>有罪</b>（+${a.g||1}）`:'無罪'}</div>`).join('')}
-function muteInfo(){if(!isMute())return'';const c=ST.cu;return `<div class="box" style="border-color:var(--red);background:#2a0a0f"><p style="margin:0">🔒 犯人は <span class="num">${c+1}</span> <b>${esc(CH[ST.ids[c]].name)}</b>（${SP[CH[ST.ids[c]].sp].jp}）<span class="sub">　写真の赤い枠</span></p></div>`}
+function playPledge(){return new Promise(res=>{let p=$('pledge');if(!p){p=document.createElement('div');p.id='pledge';document.body.appendChild(p)}
+  p.innerHTML=`<div class="mouth">🤐</div><h2>しゃべらないと誓う</h2><p>あなたは<b>ミュート</b>です。<br>ゲームが終わるまで<b>一言もしゃべってはいけません</b>。</p><p class="sub">通話中なら、マイクをOFFにしてから押してください。<br>伝えられるのはゲージだけです。</p><button class="red w" id="plB">🎙️ マイクOFFにした・誓う</button>`;
+  p.classList.add('on');$('plB').onclick=()=>{p.classList.remove('on');hit();res()}})}
+function muteInfo(){if(!isMute())return'';const c=ST.cu;return `<div class="shhbar">🤐 しゃべるの禁止 ── マイクはOFF</div><div class="box" style="border-color:var(--red);background:#2a0a0f"><p style="margin:0">🔒 犯人は <span class="num">${c+1}</span> <b>${esc(CH[ST.ids[c]].name)}</b>（${SP[CH[ST.ids[c]].sp].jp}）<span class="sub">　写真の赤い枠</span></p></div>`}
 function scoreTable(){const s=ST.pl.slice().sort((a,b)=>b.pt-a.pt);return `<div class="box"><table>${s.map(p=>`<tr><td>${esc(p.nm)}${p.id===ST.mu&&ST.ph!=='final'?' <span class="tag">ミュート</span>':''}${p.id===ME.pid?' <span class="tag g">あなた</span>':''}</td><td>${p.pt} pt</td></tr>`).join('')}</table></div>`}
 const lives=id=>`<span class="hearts">${'♥'.repeat(ST.lv[id])}${'♡'.repeat(LIVES-ST.lv[id])}</span>`;
 
@@ -1710,7 +1721,7 @@ function render(){
   if(key!==UI.key){UI={key,card:null,gauge:50,acc:false,accSel:null}}
   const ik=ST&&ST.ids?ST.g+':'+ST.ids.join('.'):'';
   if(ik!==memoKey){memoKey=ik;MEMO.clear();if(ST&&ST.log){tmoSeen=(ST.tmo||0)+'';revSeen=ST.g+'-'+ST.log.length;accSeen=ST.g+'-'+ST.acc.length;allSeen=ST.g+'-'+ST.t}}
-  if(ik&&ik!==opSeen&&ST.ph!=='lobby'){opSeen=ik;allSeen=ST.g+'-'+ST.t;if(ST.ph==='cards'&&ST.t===1&&!ST.tut){fx(playOP);if(inGame()){const r={mute:isMute(),mu:nmOf(ST.mu),ci:ST.cu,cid:ST.ids[ST.cu]};fx(()=>playRole(r))}}}
+  if(ik&&ik!==opSeen&&ST.ph!=='lobby'){opSeen=ik;allSeen=ST.g+'-'+ST.t;if(ST.ph==='cards'&&ST.t===1&&!ST.tut){fx(playOP);if(inGame()){const r={mute:isMute(),mu:nmOf(ST.mu),ci:ST.cu,cid:ST.ids[ST.cu]};fx(()=>playRole(r));if(r.mute)fx(playPledge)}}}
   if(ST&&ST.log&&ST.ph!=='lobby'){
     if(ST.tmsg&&(ST.tmo||0)+''!==tmoSeen){tmoSeen=(ST.tmo||0)+'';const m=ST.tmsg;fx(()=>playTimeout(m))}
     const rk=ST.g+'-'+ST.log.length,ak=ST.g+'-'+ST.acc.length,last=ST.log[ST.log.length-1];
