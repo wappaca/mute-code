@@ -1260,11 +1260,8 @@ function tutGame(){
   const ids=shuffle(CH.map(c=>c.id).filter(id=>id!==TBOAR)).slice(0,9),k=2+(Math.random()*6|0);ids.splice(k,0,TBOAR);ST.ids=ids;ST.cu=k;
   ST.deck=ST.deck.filter(q=>q!==TQ);const h=ST.deck.splice(0,2);ST.hands.t0=[h[0],TQ,h[1]];ST.dl=0;commit()}
 function endTut(){crumb('');TUT=false;tutRun++;TLOCK=null;tArrow(null);['tdark','tdlg','tend'].forEach(i=>{const e=$(i);if(e)e.className=''})}
-function testSetup(){$('app').classList.remove('ttl');
-  ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm;
-  panel.innerHTML=`<h2>テストプレイ</h2><p class="sub">1台で全員の視点を切り替えながら遊べます。オンライン接続は使いません。</p><p class="sub mt">人数</p>
-   <div class="grid2">${(CPU?[1,2,3,4,5,6]:[2,3,4,5,6]).map(n=>`<button data-n="${n}" ${n===(CPU?2:4)?'class="red"':''}>${n}人</button>`).join('')}</div><p class="sub">${CPU?'ミュートはCPUが担当します（人数は捜査官の数）。':'ミュートもプレイヤーが担当します。'}</p><button class="w mt" id="bk">もどる</button>`;
-  panel.querySelectorAll('[data-n]').forEach(b=>b.onclick=async()=>{await freeTitle();startTest(+b.dataset.n)});$('bk').onclick=title}
+async function startSolo(){unlockVoice();saveNm();ME.nm=ME.nm||autoName||'あなた';await freeTitle();
+  const c0=CPU;CPU=true;startTest(1);CPU=c0;ST.solo=1;render()}
 function startTest(n){
   TEST=true;isHost=true;code='test';connErr='';
   ST={v:1,ph:'lobby',hp:'t0',cpu:CPU,tl:TL,pl:Array.from({length:n},(_,i)=>({id:'t'+i,nm:i===0?(ME.nm||'あなた'):'テスト'+(i+1),pt:0}))};if(CPU)ST.pl.push({id:'cpu',nm:'CPUミュート',pt:0,cpu:1});
@@ -1591,7 +1588,7 @@ function setHud(){
   const bg=`<button id="volB" aria-label="音量設定">⚙</button><button id="bgmB" aria-label="BGM">${BGM.on?'♪':'♪̸'}<span class="t"> BGM ${BGM.on?'ON':'OFF'}</span></button><button id="vcB" class="hb" aria-label="音声">${VOICE.on?'🔊':'🔇'}<span class="t"> 音声 ${VOICE.on?'ON':'OFF'}</span></button>`;
   if(!ST||!ST.ids)hud.innerHTML=(code&&!TEST?`<span class="pill">部屋 ${esc(code)}</span>`:'')+bg;
   else{const role=!inGame()?'観戦中':isMute()?'ミュート':'捜査官';
-    hud.innerHTML=`<button id="mmB" class="${MM?'on':''}">${MM?'✕メモ中':'✕メモ'}</button><span class="pill rm">${TEST?(ST.tut?'練習':'テスト'):'部屋 '+esc(code)}</span><span class="pill">第${ST.g+1}試合</span><span class="pill">ターン${ST.t}/${TURNS}</span><span class="pill ${isMute()?'r':''}">${role}</span>`+bg}
+    hud.innerHTML=`<button id="mmB" class="${MM?'on':''}">${MM?'✕メモ中':'✕メモ'}</button><span class="pill rm">${TEST?(ST.tut||ST.solo?'練習':'テスト'):'部屋 '+esc(code)}</span><span class="pill">第${ST.g+1}試合</span><span class="pill">ターン${ST.t}/${TURNS}</span><span class="pill ${isMute()?'r':''}">${role}</span>`+bg}
   const mb=$('mmB');if(mb)mb.onclick=()=>{MM=!MM;setHud();renderBoard()};
   $('volB').onclick=openVol;$('bgmB').onclick=bgmToggle;$('vcB').onclick=voiceToggle}
 function guide(msg,o){o=o||{};const me=ST&&inGame()?nmOf(ME.pid):'',tm=ST&&ST.dl&&['cards','mute','talk'].includes(ST.ph);
@@ -1622,7 +1619,7 @@ function title(v){
    <button class="red tbig" id="mk">🚪 部屋を作る<small>ミュート：${CPU?'CPU':'プレイヤー'}／時間：${tlName(TL)}</small></button>
    <button class="tbig" data-go="join">🔑 部屋に入る<small>友達の部屋コードを入れる</small></button>
    <button class="tbig" id="tut">📖 チュートリアル<small>はじめての人はここから</small></button>
-   <div class="grid3"><button id="tp">🧪 1人で練習</button><button data-go="howto">▶ 遊び方</button><button data-go="set">⚙ 設定</button></div>
+   <div class="grid3"><button id="tp">🤖 1人で練習</button><button data-go="howto">▶ 遊び方</button><button data-go="set">⚙ 設定</button></div>
   </div>`;
   else if(TV==='join')h=`<div class="tcard">${back('部屋に入る')}${err}
    <p class="sub">名前</p><input type="text" id="nm" maxlength="8" placeholder="名前を入力" value="${esc(ME.nm||autoName)}">
@@ -1644,7 +1641,7 @@ function title(v){
   const nm=$('nm');if(nm)nm.oninput=saveNm;
   const ok=()=>{ME.nm=nm.value.trim().slice(0,8);LS.set('mc_name',ME.nm);if(!ME.nm){if(nm.type==='hidden'){title('menu');return false}nm.focus();nm.placeholder='名前を入れてね';return false}return true};
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  on('mk',()=>{unlockVoice();if(ok())enter(rid(4),true)});on('tp',()=>{unlockVoice();ok();testSetup()});on('tut',()=>{saveNm();startTutorial()});on('vset',openVol);
+  on('mk',()=>{unlockVoice();if(ok())enter(rid(4),true)});on('tp',()=>startSolo());on('tut',()=>{saveNm();startTutorial()});on('vset',openVol);
   document.querySelectorAll('#tlSel [data-t]').forEach(b=>b.onclick=()=>{TL=+b.dataset.t;LS.set('mc_tl',String(TL));title()});
   document.querySelectorAll('#cpuSel [data-c]').forEach(b=>b.onclick=()=>{CPU=b.dataset.c==='1';LS.set('mc_cpu',CPU?'1':'0');title()});
   on('vt',()=>{if(!VOICE.on){VOICE.on=true;LS.set('mc_voice','1');setHud()}prime();say('貴方は、捜査官です。質問カードを提出してください。');$('vs').textContent='使用中：'+voiceStatus()+'。聞こえない場合は、マナーモードと音量を確認してください。'});
@@ -1682,7 +1679,7 @@ function render(){
   if(!ST||ST.ph==='lobby'||!hostHere){lobby(hostHere);return}
   if(!inGame()){panel.innerHTML=guide('ゲームはすでに始まっています。観戦中です。次のゲームから参加できます。')+accHtml()+logHtml()+'<button class="w mt" id="lv">退出</button>';$('lv').onclick=leave;return}
   ({cards:pCards,mute:pMute,talk:pTalk,end:pEnd,final:pFinal}[ST.ph]||lobby)();
-  if(TEST&&!ST.tut)testBar();
+  if(TEST&&!ST.tut&&!ST.solo)testBar();
   panel.scrollTop=keep;updTimer();if(fresh){panel.classList.remove('enter');void panel.offsetWidth;panel.classList.add('enter');clearTimeout(panel._et);panel._et=setTimeout(()=>panel.classList.remove('enter'),1200)}
 }
 function lobby(hostHere){
