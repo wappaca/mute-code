@@ -1002,9 +1002,10 @@ function afterCards(){const qs=inv().map(id=>ST.sub[id]).filter(q=>q>=0);if(qs.l
 function nextTurn(extra){if(ST.t>=TURNS){ST.ph='end';ST.win=null;ST.dl=0;return}ST.t++;ST.sub={};ST.rdy=[];ST.ph='cards';dealHands();setDL(30,3+(extra||0))}
 function doGauge(v){const subs=inv().filter(id=>ST.sub[id]>=0);subs.forEach(id=>{ST.hands[id]=ST.hands[id].filter(q=>q!==ST.sub[id])});
   ST.log.push({qs:shuffle(subs.map(id=>ST.sub[id])),by:subs,v});ST.ph='talk';ST.rdy=[];setDL(60,14)}
+const PTS=t=>t<=2?3:t<=4?2:1;
 function doAcc(pid,i){ST.acT=ST.t;
-  if(i===ST.cu){ST.acc.push({by:pid,i,ok:1});ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid||p.id===ST.mu)p.pt++})}
-  else{ST.acc.push({by:pid,i,ok:0});ST.lv[pid]--;ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else{const el=elig();ST.rdy=ST.rdy.filter(id=>el.includes(id));if(el.every(id=>ST.rdy.includes(id)))nextTurn(9);else setDL(60,9)}}}
+  if(i===ST.cu){const g=PTS(ST.t);ST.acc.push({by:pid,i,ok:1,g});ST.gain=g;ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid||p.id===ST.mu)p.pt+=g})}
+  else{ST.acc.push({by:pid,i,ok:0,g:-1});ST.lv[pid]--;ST.pl.forEach(p=>{if(p.id===pid)p.pt-=1});ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else{const el=elig();ST.rdy=ST.rdy.filter(id=>el.includes(id));if(el.every(id=>ST.rdy.includes(id)))nextTurn(9);else setDL(60,9)}}}
 function elig(){return inv().filter(id=>ST.lv[id]>0)}
 function onTimeout(){
   if(!ST||!ST.dl||Date.now()<ST.dl)return;const ph=ST.ph;ST.dl=0;
@@ -1375,12 +1376,12 @@ function confetti(n){const r=$('rev'),cs=['#ffd34d','#ff3b4a','#8dffbe','#9cc3ff
   r.insertAdjacentHTML('beforeend',h)}
 async function playWin(w){
   const run=++revRun,alive=()=>run===revRun,c=CH[w.cid];
-  showRev(`<p class="rh">CASE CLOSED</p><div class="coin"><b>+1</b><b>+1</b><i></i><i></i><i></i></div><p class="win">告発成功！</p>
+  showRev(`<p class="rh">CASE CLOSED</p><div class="coin"><b>+${w.g}</b><b>+${w.g}</b><i></i><i></i><i></i></div><p class="win">告発成功！</p>
     <div class="wph">${photoTag(w.cid)}<div class="stampY" id="stY">有罪</div><p>No.${w.ci+1} ${esc(c.name)}（${esc(SP[c.sp].jp)}）</p></div>
-    <div class="pts">${w.rows.map((r,k)=>`<div class="pr ${r.win?'w':''}" id="pr${k}"><span>${esc(r.nm)}<small>${r.role}</small></span><em id="pe${k}">${r.win?'+1':''}</em><b id="pb${k}">${r.pt-(r.win?1:0)}</b></div>`).join('')}</div>
-    <p class="rto" style="margin-top:14px">${esc(w.bn)}さんと、ミュートの${esc(w.mn)}さんに <b style="color:#ffd34d">1ポイント</b>！</p>`);
+    <div class="pts">${w.rows.map((r,k)=>`<div class="pr ${r.win?'w':''}" id="pr${k}"><span>${esc(r.nm)}<small>${r.role}</small></span><em id="pe${k}">${r.win?'+'+w.g:''}</em><b id="pb${k}">${r.pt-(r.win?w.g:0)}</b></div>`).join('')}</div>
+    <p class="rto" style="margin-top:14px">${esc(w.bn)}さんと、ミュートの${esc(w.mn)}さんに <b style="color:#ffd34d">${w.g}ポイント</b>！</p>`);
   fanfare();confetti(70);
-  await wait(1100);if(!alive())return;$('stY').classList.add('go');hit();say(`告発成功。${w.bn}さんと、ミュートの${w.mn}さんに、1ポイント。`);
+  await wait(1100);if(!alive())return;$('stY').classList.add('go');hit();say(`告発成功。${w.bn}さんと、ミュートの${w.mn}さんに、${w.g}ポイント。`);
   await wait(700);for(let k=0;k<w.rows.length;k++){if(!alive())return;$('pr'+k).classList.add('in');await wait(120)}
   await wait(500);if(!alive())return;
   w.rows.forEach((r,k)=>{if(r.win){$('pe'+k).classList.add('go');$('pb'+k).textContent=r.pt;blip(1200)}});confetti(40);
@@ -1425,7 +1426,7 @@ function makeGun(){const g=new THREE.Group(),m=M('#141414');
 function playAcc3D(a){return new Promise(done=>{
   const run=++revRun,alive=()=>run===revRun,c=CH[a.cid];
   showRev(`<p class="rh">告発</p><p class="rto">${esc(a.bn)} が No.${a.i+1} ${esc(c.name)} を告発した――</p><div class="ex" id="ex"></div>
-    <p class="ans" id="rvA">${a.ok?'有罪だった！':'無罪だった…'}</p><p class="ans2" id="rvB">${a.ok?'告発成功！':'撃たれた住民は無罪でした。'}</p>`);
+    <p class="ans" id="rvA">${a.ok?'有罪だった！':'無罪だった…'}</p><p class="ans2" id="rvB">${a.ok?'告発成功！':'撃たれた住民は無罪でした。ライフ−1・ポイント−1'}</p>`);
   say(`${a.bn}が、${c.name}を告発しました。`);const box=$('ex');if(!AR){AR=new THREE.WebGLRenderer({antialias:true});AR.shadowMap.enabled=true;AR.setPixelRatio(Math.min(innerWidth<700?1.5:2,devicePixelRatio))}
   box.appendChild(AR.domElement);const W=box.clientWidth||360,HH=box.clientHeight||360;AR.setSize(W,HH,false);
   const sc=new THREE.Scene();sc.background=new THREE.Color('#070506');sc.fog=new THREE.Fog('#070506',9,22);
@@ -1469,7 +1470,7 @@ function playAcc3D(a){return new Promise(done=>{
     const shk=(si>0&&t<2.9)?(Math.random()-.5)*.08:0,k2=Math.min(1,Math.max(0,(t-2.6)/1.4));
     cm.position.set(.9*k2+shk,2.5-.6*k2+shk,7.2-2.2*k2);cm.lookAt(0,1.1-.4*k2,-.5);
     AR.render(sc,cm);
-    if(!stamped&&t>4.4){stamped=true;$('rvA').classList.add('go');hit();say(a.ok?'有罪でした。告発成功です。':'無罪でした。撃たれた住民は、犯人ではありませんでした。');setTimeout(()=>{const b=$('rvB');if(b&&alive())b.style.opacity=1},400)}
+    if(!stamped&&t>4.4){stamped=true;$('rvA').classList.add('go');hit();say(a.ok?'有罪でした。告発成功です。':'無罪でした。ライフとポイントが、1つ減ります。');setTimeout(()=>{const b=$('rvB');if(b&&alive())b.style.opacity=1},400)}
     if(t>8){revDone(run);done();return}
     requestAnimationFrame(frame)}
   requestAnimationFrame(frame)})}
@@ -1560,7 +1561,7 @@ async function playAcc(a){
   showRev(`<p class="rh">告発</p><p class="rto">${esc(a.bn)} が No.${a.i+1} ${esc(c.name)} を告発した――</p>
    <div class="shoot"><div class="vic" id="vic">${photoTag(a.cid)}<div class="ov">${mosaicTag(a.cid)}</div><p>No.${a.i+1} ${esc(c.name)}</p></div>
    ${a.sh.map((id,k)=>`<div class="gun ${k?'r':'l'}" id="gn${k}"><div class="sh">${photoTag(id)}</div>${GUN}</div>`).join('')}</div>
-   <p class="ans" id="rvA">${a.ok?'有罪だった！':'無罪だった…'}</p><p class="ans2" id="rvB">${a.ok?'告発成功！':'撃たれた住民は無罪でした。'}</p>`);
+   <p class="ans" id="rvA">${a.ok?'有罪だった！':'無罪だった…'}</p><p class="ans2" id="rvB">${a.ok?'告発成功！':'撃たれた住民は無罪でした。ライフ−1・ポイント−1'}</p>`);
   await wait(900);if(!alive())return;a.sh.forEach((_,k)=>$('gn'+k).classList.add('in'));
   await wait(1000);
   for(const k of [0,1,0]){if(!alive())return;const gn=$('gn'+(a.sh[k]!==undefined?k:0));if(!gn)break;gn.classList.remove('fire');void gn.offsetWidth;gn.classList.add('fire');bang();
@@ -1644,7 +1645,7 @@ setInterval(updTimer,250);
 function gaugeHtml(v){return `<div class="gauge"><i style="left:${v}%"></i></div><div class="gl"><span>そう思わない</span><span>どちらとも</span><span>そう思う</span></div>`}
 function logHtml(){if(!ST.log.length)return'';return `<h2 class="mt">捜査記録</h2>${ST.log.map((l,i)=>`<div class="box"><b class="mincho">ターン${i+1}</b>
   ${l.v===null?'<p class="sub">質問なし</p>':l.qs.map(q=>`<p>・${esc(QS[q])}</p>`).join('')+gaugeHtml(l.v)+`<p class="sub" style="text-align:center">→「${gLabel(l.v)}」</p>`}</div>`).reverse().join('')}`}
-function accHtml(){return (ST.acc||[]).map(a=>`<div class="ev ${a.ok?'ok':''}">${esc(nmOf(a.by))} が No.${a.i+1} ${esc(CH[ST.ids[a.i]].name)} を告発 → ${a.ok?'<b>有罪</b>':'無罪'}</div>`).join('')}
+function accHtml(){return (ST.acc||[]).map(a=>`<div class="ev ${a.ok?'ok':''}">${esc(nmOf(a.by))} が No.${a.i+1} ${esc(CH[ST.ids[a.i]].name)} を告発 → ${a.ok?`<b>有罪</b>（+${a.g||1}）`:'無罪（−1）'}</div>`).join('')}
 function muteInfo(){if(!isMute())return'';const c=ST.cu;return `<div class="box" style="border-color:var(--red);background:#2a0a0f"><p style="margin:0">🔒 犯人は <span class="num">${c+1}</span> <b>${esc(CH[ST.ids[c]].name)}</b>（${SP[CH[ST.ids[c]].sp].jp}）<span class="sub">　写真の赤い枠</span></p></div>`}
 function scoreTable(){const s=ST.pl.slice().sort((a,b)=>b.pt-a.pt);return `<div class="box"><table>${s.map(p=>`<tr><td>${esc(p.nm)}${p.id===ST.mu&&ST.ph!=='final'?' <span class="tag">ミュート</span>':''}${p.id===ME.pid?' <span class="tag g">あなた</span>':''}</td><td>${p.pt} pt</td></tr>`).join('')}</table></div>`}
 const lives=id=>`<span class="hearts">${'♥'.repeat(ST.lv[id])}${'♡'.repeat(LIVES-ST.lv[id])}</span>`;
@@ -1696,7 +1697,7 @@ function saveNm(){const n=$('nm');if(n&&n.type!=='hidden'){ME.nm=n.value.trim().
 const RULESHTML=`<details class="box mt"><summary class="mincho" style="cursor:pointer">ルール</summary>
   <p>① 50人の住民から10人が選ばれ、その中に犯人が1人。</p><p>② 1人がミュート、残りが捜査官。犯人を知るのはミュートだけ（ミュートの画面には常に犯人が表示されます）。</p>
   <p>③ 捜査官には毎ターン新しい質問カードが3枚配られ（ターンごとに入れ替え）、1人1枚まで出せます（パス可）。</p><p>④ ミュートは出た質問を見て「そう思わない〜そう思う」のゲージを1本だけ決めます。どの質問への答えかは明かされません。</p>
-  <p>⑤ 捜査官は回答の後に告発できます（1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートに1ポイント。無罪ならライフが1つ減り、次のターンへ。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>`;
+  <p>⑤ 捜査官は回答の後に告発できます（1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートにポイント。<b>早く当てるほど高得点</b>（1〜2ターン目：3点／3〜4ターン目：2点／5ターン目：1点）。無罪ならライフとポイントが1つずつ減ります。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>`;
 function CPUPARTHTML(){return `<p class="sub mt">ミュート役</p><div class="grid2" id="cpuSel"><button data-c="0" class="${CPU?'':'on'}">プレイヤー</button><button data-c="1" class="${CPU?'on':''}">🤖 CPU</button></div><p class="sub" style="margin-top:4px">${CPU?'CPUが犯人と質問の関係を判断してゲージで答えます。1人からでも遊べます。':'プレイヤーの1人がミュートになります（2人から）。'}</p>
   <p class="sub mt">制限時間（1回の行動ごと）</p><div class="grid2" id="tlSel" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[60,120,300,0].map(v=>`<button data-t="${v}" class="${TL===v?'on':''}">${tlName(v)}</button>`).join('')}</div><p class="sub" style="margin-top:4px">質問カードの提出・ミュートの回答・告発の判断それぞれにかかります。${TL?'時間切れはランダムに決まります。':'時間切れはありません。'}</p>`}
 function render(){
@@ -1713,7 +1714,7 @@ function render(){
   if(ST&&ST.log&&ST.ph!=='lobby'){
     if(ST.tmsg&&(ST.tmo||0)+''!==tmoSeen){tmoSeen=(ST.tmo||0)+'';const m=ST.tmsg;fx(()=>playTimeout(m))}
     const rk=ST.g+'-'+ST.log.length,ak=ST.g+'-'+ST.acc.length,last=ST.log[ST.log.length-1];
-    if(ak!==accSeen){accSeen=ak;revSeen=rk;const a=ST.acc[ST.acc.length-1],others=shuffle(inv().filter(id=>id!==a.by)),outs=shuffle(CH.map(c=>c.id).filter(id=>!ST.ids.includes(id))),sn=[a.by].concat(others).slice(0,2),d={i:a.i,ok:a.ok,cid:ST.ids[a.i],bn:nmOf(a.by),sh:sn.map((p,k)=>outs[k]),shn:sn.map(nmOf)};fx(()=>playAcc(d));if(!a.ok&&ST.lv[a.by]===0){const g={nm:nmOf(a.by),me:a.by===ME.pid,mu:nmOf(ST.mu),av:d.sh[0]};fx(()=>playGameOver(g))}if(a.ok){const w={cid:ST.ids[a.i],ci:a.i,bn:nmOf(a.by),mn:nmOf(ST.mu),rows:ST.pl.slice().sort((x,y)=>y.pt-x.pt).map(p=>({nm:p.nm,pt:p.pt,win:p.id===a.by||p.id===ST.mu,role:p.id===ST.mu?'ミュート':'捜査官'}))};fx(()=>playWin(w))}}
+    if(ak!==accSeen){accSeen=ak;revSeen=rk;const a=ST.acc[ST.acc.length-1],others=shuffle(inv().filter(id=>id!==a.by)),outs=shuffle(CH.map(c=>c.id).filter(id=>!ST.ids.includes(id))),sn=[a.by].concat(others).slice(0,2),d={i:a.i,ok:a.ok,cid:ST.ids[a.i],bn:nmOf(a.by),sh:sn.map((p,k)=>outs[k]),shn:sn.map(nmOf)};fx(()=>playAcc(d));if(!a.ok&&ST.lv[a.by]===0){const g={nm:nmOf(a.by),me:a.by===ME.pid,mu:nmOf(ST.mu),av:d.sh[0]};fx(()=>playGameOver(g))}if(a.ok){const w={cid:ST.ids[a.i],ci:a.i,bn:nmOf(a.by),mn:nmOf(ST.mu),g:a.g||1,rows:ST.pl.slice().sort((x,y)=>y.pt-x.pt).map(p=>({nm:p.nm,pt:p.pt,win:p.id===a.by||p.id===ST.mu,role:p.id===ST.mu?'ミュート':'捜査官'}))};fx(()=>playWin(w))}}
     else if(rk!==revSeen){revSeen=rk;if(last&&last.v!==null){const l={qs:last.qs.slice(),v:last.v,mu:nmOf(ST.mu),m:!!isMute()};fx(()=>playReveal(l))}}
     const tk=ST.g+'-'+ST.t;if(ST.ph==='cards'&&tk!==turnSeen&&!ST.tut){turnSeen=tk;const tt=ST.t;fx(()=>playTurn(tt))}
     const ak2=ST.g+'-'+ST.t;if(ST.ph==='mute'&&allSeen!==ak2){allSeen=ak2;const qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]),m=!!isMute();fx(()=>playAllIn(qs,m))}}
@@ -1768,7 +1769,7 @@ function pTalk(){
     else if(ST.lv[me]<=0)h+=guide(`💀 <em>ゲームオーバー</em>。このゲームは観戦です。次のゲームでライフ2で復活します。`);
   else if(rd)h+=guide(`${accDone?'「次へ」':'「告発しない」'}を選びました。他の捜査官を待っています（${ST.rdy.length}/${elig().length}）`,{wait:1});
   else if(accDone)h+=guide(`告発は<em>失敗</em>しました。このターンの告発はもうできません。話し合いが終わったら「${nx}」を押してください。全員が押すと次へ進みます。`);
-  else h+=guide((last&&last.v!==null?'回答が提出されました。':'このターンは質問がありませんでした。')+'<em>告発しますか？</em> しないなら「告発しない」を押してください。全員が選ぶと次へ進みます。');
+  else h+=guide((last&&last.v!==null?'回答が提出されました。':'このターンは質問がありませんでした。')+'<em>告発しますか？</em> <b style="color:#ffd34d">いま当てれば +'+PTS(ST.t)+'点</b>（外すと −1点）。しないなら「告発しない」を押してください。全員が選ぶと次へ進みます。');
   if(last&&last.v!==null)h+=`<div class="box">${last.qs.map(q=>`<p><b class="mincho" style="color:var(--red2)">Q</b> ${esc(QS[q])}</p>`).join('')}${gaugeHtml(last.v)}<p class="big">「${gLabel(last.v)}」</p></div>`;
   if(UI.acc&&canAcc)h+=`<div class="chips">${ST.ids.map((id,i)=>`<button class="chip ${UI.accSel===i?'on':''}" data-i="${i}" ${ST.fail.includes(i)?'disabled':''} style="${MEMO.has(i)?'opacity:.55':''}"><span class="ci">${ST.fail.includes(i)?mosaicTag(id):photoTag(id)}</span><span class="cn"><span><span class="num">${i+1}</span> ${esc(CH[id].name)}</span><small>${esc(SP[CH[id].sp].jp)}・${esc(CH[id].job)}</small></span></button>`).join('')}</div>
      <button class="red w mt" id="cf" ${UI.accSel===null?'disabled':''}>${UI.accSel===null?'住民を選んでね':`No.${UI.accSel+1} ${esc(CH[ST.ids[UI.accSel]].name)} を告発する`}</button><button class="w mt" id="cx">やめる</button><p class="sub">ライフ ${lives(me)}（無罪の住民を撃つと1つ減ります）</p>`;
@@ -1780,7 +1781,7 @@ function pTalk(){
   bindForce()}
 function pEnd(){
   const c=ST.cu,last=ST.g>=TOTAL-1;
-  panel.innerHTML=guide(ST.win?`告発成功！ <em>${esc(nmOf(ST.win))}</em> さんとミュートの <em>${esc(nmOf(ST.mu))}</em> さんに1ポイント。`:'犯人は闇に消えた……。今回は誰にもポイントは入りません。')+
+  panel.innerHTML=guide(ST.win?`告発成功！ <em>${esc(nmOf(ST.win))}</em> さんとミュートの <em>${esc(nmOf(ST.mu))}</em> さんに${ST.gain||1}ポイント。`:'犯人は闇に消えた……。今回は誰にもポイントは入りません。')+
    `<div class="box"><p class="sub">犯人は――</p><p style="font-weight:800;font-size:18px">${charLine(c)}</p>${pf(c)}</div>${accHtml()}${scoreTable()}
    ${isHost?`<button class="red w" id="nx">${last?'最終結果へ':`第${ST.g+2}試合へ`}</button>`:guide('ホストが次へ進めるのを待っています',{wait:1})}`;
   const nx=$('nx');if(nx)nx.onclick=()=>act('next')}
