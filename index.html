@@ -122,6 +122,17 @@ img.mos{image-rendering:pixelated}
   <div id="panel"><h1 style="font-size:40px;margin:6px 0">ミュートコード</h1><p style="color:#9a8f84">読みこみ中…</p></div>
 </div>
 <style>
+#app.ttl{display:block}#app.ttl #stage{position:fixed;inset:0}
+#app.ttl #panel{position:fixed;inset:0;background:transparent;border:0;padding:56px 14px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;overflow-y:auto}
+#app.ttl #panel>*{pointer-events:auto;width:min(100%,440px)}
+.tlogo{text-align:center;margin-top:2vh;width:auto!important;white-space:nowrap;pointer-events:none!important}.tlogo h1{font-size:clamp(40px,11vw,64px);margin:0}.ttag{margin:6px 0 0;color:#cbb;letter-spacing:.3em;font-family:"Shippori Mincho B1",serif;text-shadow:0 0 8px #000}
+.tmenu{display:flex;flex-direction:column;gap:9px;padding-bottom:env(safe-area-inset-bottom)}
+.tname{display:flex;align-items:center;gap:8px;background:rgba(10,7,8,.8);border:1px solid #3a2a2c;border-radius:8px;padding:6px 10px}.tname label{font-size:13px;color:#a99;flex:none}.tname input{border:0;background:transparent;padding:6px 0;min-height:0}
+.tbig{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:58px;padding:8px 16px;font-size:19px;font-weight:800;text-align:left;background:rgba(20,14,15,.88);backdrop-filter:blur(2px)}.tbig small{font-size:12px;font-weight:400;opacity:.75}
+.tbig.red{background:var(--red)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid3 button{background:rgba(20,14,15,.88);font-size:14px;padding:8px 4px}
+.tcard{margin:auto 0;background:rgba(12,9,10,.94);border:1px solid #3a2a2c;border-radius:10px;padding:12px 16px 16px;max-height:100%;overflow-y:auto;box-shadow:0 20px 60px #000c}
+.tch{display:flex;align-items:center;gap:10px;margin:0 0 8px}.tch .mincho{font-size:20px;font-weight:800}.tbk{min-height:36px;padding:2px 12px;font-size:14px;flex:none}
 h1{font-size:42px;line-height:1.05;margin:6px 0 8px;letter-spacing:.06em;text-shadow:0 0 18px rgba(200,24,42,.55)}
 h1.flk{animation:flk 6s infinite}
 @keyframes flk{0%,92%,100%{opacity:1}93%{opacity:.3}94%{opacity:.9}96%{opacity:.2}97%{opacity:1}}
@@ -946,7 +957,7 @@ async function enter(c,host){
   try{history.replaceState(null,'','#r-'+c)}catch(e){}
   render();updOpen();
 }
-function leave(){if(TUT)endTut();setOpen(null);try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(TEST){TEST=false;ME.pid=REALPID;isHost=false;code='';ST=null;lineupKey='';MEMO.clear();opRun++;closeOP();title();return}opRun++;closeOP();if(room)room.leave().catch(()=>{});room=null;ST=null;lastV=-1;isHost=false;SS.del('mc_code');MEMO.clear();lineupKey='';title()}
+function leave(){TV='menu';if(TUT)endTut();setOpen(null);try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(TEST){TEST=false;ME.pid=REALPID;isHost=false;code='';ST=null;lineupKey='';MEMO.clear();opRun++;closeOP();title();return}opRun++;closeOP();if(room)room.leave().catch(()=>{});room=null;ST=null;lastV=-1;isHost=false;SS.del('mc_code');MEMO.clear();lineupKey='';title()}
 function onPeers(){
   if(isHost){for(const p of peers){const pr=p.presence||{};if(!pr.pid||!Array.isArray(pr.acts)||pr.pid===ME.pid)continue;
       for(const a of pr.acts){if(a&&typeof a.s==='number'&&a.s>(seen[pr.pid]||0)){seen[pr.pid]=a.s;handle(pr.pid,a)}}}
@@ -1202,7 +1213,7 @@ function tSay(line,o){o=o||{};const run=tutRun;return new Promise(async res=>{
   if(o.until){N.textContent='';await tUntil(o.until,run);d.onclick=null;res()}else N.textContent='▼ タップで次へ'})}
 function tLock(allow,arrow){TLOCK={allow};tArrow(arrow)}
 function fxIdle(){return !fxBusy&&!$('rev').classList.contains('on')&&!$('op').classList.contains('vis')}
-async function freeTitle(){if(VS){disposeVillage();$('board').style.display=''}if(R&&R.renderLists)R.renderLists.dispose();panel.innerHTML='<p class="sub" style="text-align:center;margin:30px 0">準備中…</p>';await wait(700)}
+async function freeTitle(){$('app').classList.remove('ttl');if(VS){disposeVillage();$('board').style.display=''}if(R&&R.renderLists)R.renderLists.dispose();panel.innerHTML='<p class="sub" style="text-align:center;margin:30px 0">準備中…</p>';await wait(700)}
 async function startTutorial(){crumb('チュートリアル開始');unlockVoice();tutEls();
   ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm||autoName||'新人';
   TUT=true;const run=++tutRun;TLOCK={allow:null};const dk=$('tdark'),mu=$('tmute');mu.innerHTML='';mu.className='';dk.classList.add('on');
@@ -1249,7 +1260,7 @@ function tutGame(){
   const ids=shuffle(CH.map(c=>c.id).filter(id=>id!==TBOAR)).slice(0,9),k=2+(Math.random()*6|0);ids.splice(k,0,TBOAR);ST.ids=ids;ST.cu=k;
   ST.deck=ST.deck.filter(q=>q!==TQ);const h=ST.deck.splice(0,2);ST.hands.t0=[h[0],TQ,h[1]];ST.dl=0;commit()}
 function endTut(){crumb('');TUT=false;tutRun++;TLOCK=null;tArrow(null);['tdark','tdlg','tend'].forEach(i=>{const e=$(i);if(e)e.className=''})}
-function testSetup(){
+function testSetup(){$('app').classList.remove('ttl');
   ME.nm=($('nm')&&$('nm').value.trim().slice(0,8))||ME.nm;
   panel.innerHTML=`<h2>テストプレイ</h2><p class="sub">1台で全員の視点を切り替えながら遊べます。オンライン接続は使いません。</p><p class="sub mt">人数</p>
    <div class="grid2">${(CPU?[1,2,3,4,5,6]:[2,3,4,5,6]).map(n=>`<button data-n="${n}" ${n===(CPU?2:4)?'class="red"':''}>${n}人</button>`).join('')}</div><p class="sub">${CPU?'ミュートはCPUが担当します（人数は捜査官の数）。':'ミュートもプレイヤーが担当します。'}</p><button class="w mt" id="bk">もどる</button>`;
@@ -1598,34 +1609,58 @@ function muteInfo(){if(!isMute())return'';const c=ST.cu;return `<div class="box"
 function scoreTable(){const s=ST.pl.slice().sort((a,b)=>b.pt-a.pt);return `<div class="box"><table>${s.map(p=>`<tr><td>${esc(p.nm)}${p.id===ST.mu&&ST.ph!=='final'?' <span class="tag">ミュート</span>':''}${p.id===ME.pid?' <span class="tag g">あなた</span>':''}</td><td>${p.pt} pt</td></tr>`).join('')}</table></div>`}
 const lives=id=>`<span class="hearts">${'♥'.repeat(ST.lv[id])}${'♡'.repeat(LIVES-ST.lv[id])}</span>`;
 
-function title(){
-  ST=null;onPick(-1);if(!titleIds.length)titleIds=shuffle(CH.map(c=>c.id)).slice(0,10);try{buildVillage()}catch(e){VS=null;console.error("village",e&&e.stack)}$('board').style.display=VS?'none':'';if(!VS)renderBoard();setHud();
-  panel.innerHTML=`<h1 class="flk">ミュートコード</h1><p class="sub">夜の村で、50匹の住民が今日も普通に暮らしている――その中に、犯人がいる。証人は、しゃべれない。手がかりは一本のゲージだけ。犯人を指させ。2〜6人・オンライン対戦。</p>
-  ${connErr?`<p class="err">${esc(connErr)}</p><div class="grid2"><button id="rtry">もう一度つなぐ</button><button id="cpl">このページのリンクをコピー</button></div>`:''}
+let TV='menu';
+function title(v){
+  if(v)TV=v;ST=null;onPick(-1);if(!titleIds.length)titleIds=shuffle(CH.map(c=>c.id)).slice(0,10);try{buildVillage()}catch(e){VS=null;console.error("village",e&&e.stack)}$('board').style.display=VS?'none':'';if(!VS)renderBoard();setHud();
+  $('app').classList.add('ttl');panel.scrollTop=0;
+  const back=t=>`<div class="tch"><button class="tbk" id="tbk">← もどる</button><span class="mincho">${t}</span></div>`;
+  const err=connErr?`<p class="err">${esc(connErr)}</p><div class="grid2"><button id="rtry">もう一度つなぐ</button><button id="cpl">このページのリンクをコピー</button></div>`:'';
+  let h='';
+  if(TV==='menu')h=`<div class="tlogo"><h1 class="flk">ミュートコード</h1><p class="ttag">証人は、しゃべれない。</p></div>
+  <div class="tmenu">${err}
+   <div class="tname"><label for="nm">名前</label><input type="text" id="nm" maxlength="8" placeholder="名前を入力" value="${esc(ME.nm||autoName)}"></div>
+   <button class="red tbig" id="mk">🚪 部屋を作る<small>ミュート：${CPU?'CPU':'プレイヤー'}／時間：${tlName(TL)}</small></button>
+   <button class="tbig" data-go="join">🔑 部屋に入る<small>友達の部屋コードを入れる</small></button>
+   <button class="tbig" id="tut">📖 チュートリアル<small>はじめての人はここから</small></button>
+   <div class="grid3"><button id="tp">🧪 1人で練習</button><button data-go="howto">▶ 遊び方</button><button data-go="set">⚙ 設定</button></div>
+  </div>`;
+  else if(TV==='join')h=`<div class="tcard">${back('部屋に入る')}${err}
+   <p class="sub">名前</p><input type="text" id="nm" maxlength="8" placeholder="名前を入力" value="${esc(ME.nm||autoName)}">
+   <p class="sub mt">部屋コード（4文字）</p><div class="row"><input type="text" class="code" id="cd" maxlength="4" placeholder="abcd" autocomplete="off"><button class="red" id="jn" style="flex:none">入る</button></div>
+  </div>`;
+  else if(TV==='solo')h=`<div class="tcard">${back('1人で練習')}<p>1人で全員を操作して、ゲームの流れを試せます。ミュート役や制限時間は「設定」の内容で遊びます。</p>
+   <input type="hidden" id="nm" value="${esc(ME.nm||autoName||'あなた')}"><button class="red w mt" id="tp">はじめる</button></div>`;
+  else if(TV==='howto')h=`<div class="tcard">${back('遊び方')}
   <div class="box" style="padding:8px"><p class="mincho" style="margin:2px 4px 8px;font-weight:800">▶ 遊び方動画（1分・実際のゲーム画面）</p>
   <video class="howto" onerror="this.parentNode.style.display='none'" src="howto2.mp4" poster="poster2.jpg" controls playsinline preload="metadata"></video></div>
-  <p class="sub mt">ミュート役</p><div class="grid2" id="cpuSel"><button data-c="0" class="${CPU?'':'on'}">プレイヤー</button><button data-c="1" class="${CPU?'on':''}">🤖 CPU</button></div><p class="sub" style="margin-top:4px">${CPU?'CPUが犯人と質問の関係を判断してゲージで答えます。1人からでも遊べます。':'プレイヤーの1人がミュートになります（2人から）。'}</p>
-  <p class="sub mt">制限時間（1回の行動ごと）</p><div class="grid2" id="tlSel" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[60,120,300,0].map(v=>`<button data-t="${v}" class="${TL===v?'on':''}">${tlName(v)}</button>`).join('')}</div><p class="sub" style="margin-top:4px">質問カードの提出・ミュートの回答・告発の判断それぞれにかかります。${TL?'時間切れはランダムに決まります。':'時間切れはありません。'}</p>
-  <p class="sub mt">あなたの名前</p><input type="text" id="nm" maxlength="8" placeholder="名前を入力" value="${esc(ME.nm||autoName)}"><p class="sub" id="nmHint" style="margin-top:4px">${autoName&&ME.nm===autoName?'Claudeアカウントの名前を自動で入れました（変更もできます）':''}</p>
-  <button class="red w mt" id="mk">部屋を作る</button>
-  <div class="row mt"><input type="text" class="code" id="cd" maxlength="4" placeholder="部屋コード" autocomplete="off"><button id="jn" style="flex:none">入る</button></div>
-  <button class="red w mt" id="tut">📖 チュートリアル（はじめての人はここから）</button>
-  <button class="w mt" id="tp">テストプレイ（1人で全員を操作）</button>
-  <div class="grid2 mt"><button id="vt">🔊 音声ガイドを確認</button><button id="vset">⚙ 音量設定</button></div><p class="sub" id="vs"></p>
-  <details class="box mt"><summary class="mincho" style="cursor:pointer">ルール</summary>
+  RULES
+  <div class="box mt" style="padding:8px"><p class="mincho" style="margin:2px 4px 8px;font-weight:800">🎬 PV（プロモーション映像・音あり）</p><video class="pv" onerror="this.parentNode.style.display='none'" src="pv.mp4" poster="pvposter.jpg" controls playsinline preload="metadata"></video></div></div>`.replace('RULES',RULESHTML);
+  else if(TV==='set')h=`<div class="tcard">${back('設定')}
+  CPUPART
+  <div class="grid2 mt"><button id="vt">🔊 音声ガイドを確認</button><button id="vset">⚙ 音量設定</button></div><p class="sub" id="vs"></p></div>`.replace('CPUPART',CPUPARTHTML());
+  panel.innerHTML=h;
+  panel.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{saveNm();title(b.dataset.go)});
+  if($('tbk'))$('tbk').onclick=()=>title('menu');
+  const nm=$('nm');if(nm)nm.oninput=saveNm;
+  const ok=()=>{ME.nm=nm.value.trim().slice(0,8);LS.set('mc_name',ME.nm);if(!ME.nm){if(nm.type==='hidden'){title('menu');return false}nm.focus();nm.placeholder='名前を入れてね';return false}return true};
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('mk',()=>{unlockVoice();if(ok())enter(rid(4),true)});on('tp',()=>{unlockVoice();ok();testSetup()});on('tut',()=>{saveNm();startTutorial()});on('vset',openVol);
+  document.querySelectorAll('#tlSel [data-t]').forEach(b=>b.onclick=()=>{TL=+b.dataset.t;LS.set('mc_tl',String(TL));title()});
+  document.querySelectorAll('#cpuSel [data-c]').forEach(b=>b.onclick=()=>{CPU=b.dataset.c==='1';LS.set('mc_cpu',CPU?'1':'0');title()});
+  on('vt',()=>{if(!VOICE.on){VOICE.on=true;LS.set('mc_voice','1');setHud()}prime();say('貴方は、捜査官です。質問カードを提出してください。');$('vs').textContent='使用中：'+voiceStatus()+'。聞こえない場合は、マナーモードと音量を確認してください。'});
+  renderOpenRooms();
+  on('jn',()=>{unlockVoice();const c=$('cd').value.trim().toLowerCase();if(!/^[a-z0-9]{4}$/.test(c)){$('cd').focus();return}if(ok())enter(c,false)});
+  on('rtry',()=>{connErr='';if(lastTry)enter(lastTry.c,lastTry.host);else title()});on('cpl',e=>copyText(lastTry&&!lastTry.host?invLink(lastTry.c):ART_URL,e.target));
+}
+function saveNm(){const n=$('nm');if(n&&n.type!=='hidden'){ME.nm=n.value.trim().slice(0,8);LS.set('mc_name',ME.nm)}}
+const RULESHTML=`<details class="box mt"><summary class="mincho" style="cursor:pointer">ルール</summary>
   <p>① 50人の住民から10人が選ばれ、その中に犯人が1人。</p><p>② 1人がミュート、残りが捜査官。犯人を知るのはミュートだけ（ミュートの画面には常に犯人が表示されます）。</p>
   <p>③ 捜査官には毎ターン新しい質問カードが3枚配られ（ターンごとに入れ替え）、1人1枚まで出せます（パス可）。</p><p>④ ミュートは出た質問を見て「そう思わない〜そう思う」のゲージを1本だけ決めます。どの質問への答えかは明かされません。</p>
-  <p>⑤ 捜査官は回答の後に告発できます（1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートに1ポイント。無罪ならライフが1つ減り、次のターンへ。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>
-  <p class="sub">写真をタップすると住民の詳細が見られます。通話しながら遊ぶならミュートはマイクをオフに。</p>
-  <div class="box mt" style="padding:8px"><p class="mincho" style="margin:2px 4px 8px;font-weight:800">🎬 PV（プロモーション映像・音あり）</p><video class="pv" onerror="this.parentNode.style.display='none'" src="pv.mp4" poster="pvposter.jpg" controls playsinline preload="metadata"></video></div>`;
-  const nm=$('nm');const ok=()=>{ME.nm=nm.value.trim().slice(0,8);LS.set('mc_name',ME.nm);if(!ME.nm){nm.focus();nm.placeholder='名前を入れてね';return false}return true};
-  $('mk').onclick=()=>{unlockVoice();if(ok())enter(rid(4),true)};$('tp').onclick=()=>{unlockVoice();testSetup()};$('tut').onclick=()=>startTutorial();$('vset').onclick=openVol;document.querySelectorAll('#tlSel [data-t]').forEach(b=>b.onclick=()=>{const v=$('nm').value;TL=+b.dataset.t;LS.set('mc_tl',String(TL));title();$('nm').value=v});document.querySelectorAll('#cpuSel [data-c]').forEach(b=>b.onclick=()=>{const v=$('nm').value;CPU=b.dataset.c==='1';LS.set('mc_cpu',CPU?'1':'0');title();$('nm').value=v});$('vt').onclick=()=>{if(!VOICE.on){VOICE.on=true;LS.set('mc_voice','1');setHud()}prime();say('貴方は、捜査官です。質問カードを提出してください。');$('vs').textContent='使用中：'+voiceStatus()+'。聞こえない場合は、マナーモードと音量を確認してください。'};
-  renderOpenRooms();
-  $('jn').onclick=()=>{unlockVoice();const c=$('cd').value.trim().toLowerCase();if(!/^[a-z0-9]{4}$/.test(c)){$('cd').focus();return}if(ok())enter(c,false)};
-  if($('rtry'))$('rtry').onclick=()=>{connErr='';if(lastTry)enter(lastTry.c,lastTry.host);else title()};if($('cpl'))$('cpl').onclick=e=>copyText(lastTry&&!lastTry.host?invLink(lastTry.c):ART_URL,e.target);
-}
+  <p>⑤ 捜査官は回答の後に告発できます（1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートに1ポイント。無罪ならライフが1つ減り、次のターンへ。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>`;
+function CPUPARTHTML(){return `<p class="sub mt">ミュート役</p><div class="grid2" id="cpuSel"><button data-c="0" class="${CPU?'':'on'}">プレイヤー</button><button data-c="1" class="${CPU?'on':''}">🤖 CPU</button></div><p class="sub" style="margin-top:4px">${CPU?'CPUが犯人と質問の関係を判断してゲージで答えます。1人からでも遊べます。':'プレイヤーの1人がミュートになります（2人から）。'}</p>
+  <p class="sub mt">制限時間（1回の行動ごと）</p><div class="grid2" id="tlSel" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[60,120,300,0].map(v=>`<button data-t="${v}" class="${TL===v?'on':''}">${tlName(v)}</button>`).join('')}</div><p class="sub" style="margin-top:4px">質問カードの提出・ミュートの回答・告発の判断それぞれにかかります。${TL?'時間切れはランダムに決まります。':'時間切れはありません。'}</p>`}
 function render(){
-  setHud();if(room||TEST){$('board').style.display='';if(VS)disposeVillage()}
+  $('app').classList.remove('ttl');setHud();if(room||TEST){$('board').style.display='';if(VS)disposeVillage()}
   if(!room&&!TEST)return;
   if(connErr){panel.innerHTML=`<p class="err">${esc(connErr)}</p><button class="w mt" id="lv">タイトルへ</button>`;$('lv').onclick=leave;return}
   const key=ST?`${ST.g}-${ST.t}-${ST.ph}-${(ST.ids||[]).join('.')}`:'';
