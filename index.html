@@ -127,6 +127,9 @@ img.mos{image-rendering:pixelated}
 </div>
 <style>
 #tap{position:fixed;inset:0;z-index:55;display:grid;grid-template-rows:1fr auto auto;place-items:center;padding:12vh 16px 9vh;background:radial-gradient(ellipse at 50% 40%,transparent 20%,rgba(0,0,0,.75) 85%);cursor:pointer;transition:opacity .7s;user-select:none;-webkit-user-select:none}
+#tap.boot{background:#000;grid-template-rows:1fr auto auto}
+.tlogo.tin h1{animation:tlIn 1.6s cubic-bezier(.2,.9,.3,1) both}.tlogo.tin .ttag{animation:tlIn2 2.2s ease both}
+@keyframes tlIn{0%{opacity:0;transform:scale(1.6);filter:blur(10px)}40%{opacity:1;filter:blur(0)}100%{transform:none}}@keyframes tlIn2{0%,50%{opacity:0}100%{opacity:1}}
 #tap.out{opacity:0;pointer-events:none}
 body.tapping #panel,body.tapping #hud{opacity:0;pointer-events:none}#panel,#hud{transition:opacity .6s}
 #tap h1{font-size:clamp(46px,13vw,84px);margin:0;white-space:nowrap;align-self:center}#tap .tg2{margin:8px 0 0;color:#cbb;letter-spacing:.35em;font-family:"Shippori Mincho B1",serif;text-shadow:0 0 8px #000;text-align:center}
@@ -1080,6 +1083,7 @@ let seT=0;function openVol(){let m=$('volM');if(!m){m=document.createElement('di
     if(k==='se'&&Date.now()-seT>180){seT=Date.now();blip(660)}if(k==='bgm'&&VOL.bgm>0&&!BGM.on){BGM.on=true;LS.set('mc_bgm','1');bgmStart();setHud()}}}
   $('vTest').onclick=()=>{unlockVoice();say('音声ガイドのテストです。')};$('vClose').onclick=()=>m.classList.remove('on')}
 /* ================= BGM・効果音 ================= */
+
 let AC=null;const BGM={on:LS.get('mc_bgm')!=='0',n:null,tm:0};
 document.addEventListener('pointerdown',()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();bgmStart()}catch(e){}},{capture:true});
 function blip(f){if(!AC||AC.state!=='running')return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.setValueAtTime(f*(.94+Math.random()*.12),t);o.frequency.exponentialRampToValueAtTime(f*.8,t+.07);
@@ -1089,8 +1093,9 @@ function bell(f,dest,vol){const t=AC.currentTime,g=AC.createGain();g.gain.setVal
   const d=AC.createDelay(1);d.delayTime.value=.55;const dg=AC.createGain();dg.gain.value=.35;g.connect(dest);g.connect(d);d.connect(dg);dg.connect(dest)}
 function thump(dest){const t=AC.currentTime;for(const dt of [0,.28]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(70,t+dt);o.frequency.exponentialRampToValueAtTime(38,t+dt+.18);
   g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(dt?.22:.32,t+dt+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dt+.3);o.connect(g);g.connect(dest);o.start(t+dt);o.stop(t+dt+.32)}}
+let BOOT=false;
 function bgmStart(){
-  if(!AC||AC.state!=='running'||BGM.n||!BGM.on)return;const t=AC.currentTime;
+  if(!AC||AC.state!=='running'||BGM.n||!BGM.on||BOOT)return;const t=AC.currentTime;
   const out=AC.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.5*VOL.bgm,t+5);out.connect(AC.destination);
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=300;lp.Q.value=5;lp.connect(out);
   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.06;lg.gain.value=140;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
@@ -1102,6 +1107,40 @@ function bgmStart(){
   BGM.tm=setTimeout(tick,1800)}
 function bgmStop(){if(!BGM.n)return;clearTimeout(BGM.tm);const n=BGM.n;BGM.n=null;n.out.gain.linearRampToValueAtTime(0,AC.currentTime+.8);setTimeout(()=>{n.os.forEach(o=>o.stop());n.lfo.stop();n.out.disconnect()},1000)}
 function bgmToggle(){BGM.on=!BGM.on;LS.set('mc_bgm',BGM.on?'1':'0');if(BGM.on)bgmStart();else bgmStop();setHud()}
+/* ================= 効果音（合成） ================= */
+const SF={ok:()=>AC&&AC.state==='running',
+  nz(dur,type,freq,q,vol,decay,at){const t=(at||AC.currentTime),n=AC.createBufferSource(),b=AC.createBuffer(1,Math.max(1,AC.sampleRate*dur|0),AC.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,decay||2);n.buffer=b;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q||1;const g=AC.createGain();g.gain.value=vol;n.connect(f);f.connect(g);g.connect(SEO());n.start(t);return {f,g,n,t}},
+  tone(f0,f1,dur,type,vol,at){const t=(at||AC.currentTime),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(SEO());o.start(t);o.stop(t+dur+.02);return {o,g}},
+  // UI
+  tap(){if(!SF.ok())return;SF.tone(1800,900,.04,'triangle',.05);SF.nz(.02,'highpass',3000,1,.05,4)},
+  card(){if(!SF.ok())return;const x=SF.nz(.09,'bandpass',2400,.8,.22,1.5);x.f.frequency.setValueAtTime(1200,x.t);x.f.frequency.exponentialRampToValueAtTime(4200,x.t+.08)},
+  paper(){if(!SF.ok())return;SF.nz(.16,'bandpass',1800,.6,.16,1.2);SF.nz(.06,'highpass',5000,1,.06,3,AC.currentTime+.09)},
+  pen(){if(!SF.ok())return;for(let k=0;k<3;k++)SF.nz(.05,'bandpass',3200+k*400,3,.12,1,AC.currentTime+k*.05)},
+  tick(){if(!SF.ok())return;SF.tone(2200,1800,.03,'square',.035)},
+  clock(){if(!SF.ok())return;SF.nz(.03,'bandpass',2600,6,.35,4);SF.tone(1400,1300,.05,'sine',.05)},
+  // カメラ・ロゴ・イントロ
+  shutter(big){if(!SF.ok())return;const t=AC.currentTime;SF.nz(.012,'highpass',4000,1,big?.5:.32,1,t);SF.nz(.05,'bandpass',1600,2,big?.42:.26,2.5,t+.03);SF.nz(.03,'bandpass',900,1.5,big?.3:.16,3,t+.075);
+    if(big){SF.tone(160,60,.25,'sine',.3,t+.03);SF.nz(.7,'highpass',2500,.5,.04,1,t+.1)}},
+  pop(f){if(!SF.ok())return;SF.tone(f||420,(f||420)*.45,.18,'sine',.32);SF.tone(90,45,.2,'sine',.35);SF.nz(.015,'highpass',3500,1,.18,3)},
+  mclick(){if(!SF.ok())return;const t=AC.currentTime;for(const dt of [0,.09]){SF.nz(.012,'bandpass',3800,4,.4,3,t+dt);SF.tone(2600,1800,.02,'square',.04,t+dt)}},
+  boing(){if(!SF.ok())return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(620,t+.12);o.frequency.exponentialRampToValueAtTime(260,t+.4);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g);g.connect(SEO());o.start(t);o.stop(t+.5)},
+  shimmer(){if(!SF.ok())return;const t=AC.currentTime;[784,988,1175,1568].forEach((f,k)=>SF.tone(f,f,.9,'triangle',.05,t+k*.06));SF.tone(55,40,1.2,'sine',.35,t)},
+  riser(dur){if(!SF.ok())return;const t=AC.currentTime,x=SF.nz(dur,'bandpass',300,4,.0001,0);x.g.gain.setValueAtTime(.0001,t);x.g.gain.exponentialRampToValueAtTime(.35,t+dur*.95);x.g.gain.linearRampToValueAtTime(0,t+dur);
+    x.f.frequency.setValueAtTime(250,t);x.f.frequency.exponentialRampToValueAtTime(5000,t+dur);
+    const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(55,t);o.frequency.exponentialRampToValueAtTime(220,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+dur*.95);g.gain.linearRampToValueAtTime(0,t+dur);
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;o.connect(lp);lp.connect(g);g.connect(SEO());o.start(t);o.stop(t+dur+.05)},
+  heart(){if(!SF.ok())return;thump(SEO())},
+  sting(){if(!SF.ok())return;const t=AC.currentTime;[[233,'sawtooth'],[247,'sawtooth'],[349,'square'],[466.2,'sawtooth']].forEach(([f,ty])=>{const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(4000,t);lp.frequency.exponentialRampToValueAtTime(400,t+1.6);
+    o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.connect(lp);lp.connect(g);g.connect(SEO());o.start(t);o.stop(t+1.9)});
+    SF.nz(.5,'lowpass',2500,.7,.5,2,t);SF.tone(120,35,.9,'sine',.45,t)},
+  whoosh(dur){if(!SF.ok())return;const t=AC.currentTime,x=SF.nz(dur,'bandpass',200,1.5,.0001,0);x.g.gain.setValueAtTime(.0001,t);x.g.gain.exponentialRampToValueAtTime(.6,t+dur*.9);x.g.gain.linearRampToValueAtTime(0,t+dur);x.f.frequency.setValueAtTime(200,t);x.f.frequency.exponentialRampToValueAtTime(3000,t+dur)},
+  title(){if(!SF.ok())return;const t=AC.currentTime;SF.tone(80,28,2.2,'sine',.55,t);SF.nz(1.2,'lowpass',600,.7,.35,2,t);bell(110,SEO(),.22);bell(164.8,SEO(),.14);setTimeout(()=>{try{bell(146.8,SEO(),.1)}catch(e){}},900)}
+};
+// どのボタンを押しても小さなクリック音（個別の音があるものは除く）
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,summary');if(!b||b.disabled||b.closest('#board')||b.classList.contains('card')||b.classList.contains('chip'))return;SF.tap()},{capture:true});
 function hit(){if(!AC||AC.state!=='running')return;const t=AC.currentTime,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=AC.createGain();g.gain.value=.5;n.connect(f);f.connect(g);g.connect(SEO());n.start(t);thump(SEO())}
 /* ================= オープニング ================= */
@@ -1634,10 +1673,10 @@ function renderBoard(){
 function charLine(i){const c=CH[ST.ids[i]];return `<span class="num">${i+1}</span>${esc(c.name)}<span class="sub">（${SP[c.sp].jp}）</span>`}
 function pf(i,ids){const c=CH[(ids||ST.ids)[i]];return `<dl class="pf"><dt>種族</dt><dd>${esc(SP[c.sp].jp)}</dd><dt>職業</dt><dd>${esc(c.job)}</dd><dt>性格</dt><dd>${esc(c.per)}</dd><dt>趣味</dt><dd>${esc(c.hob)}</dd><dt>好物</dt><dd>${esc(c.food)}</dd></dl>`}
 function onPick(i){
-  const pr=$('prof');if(i<0){pr.classList.remove('on');return}
+  const pr=$('prof');if(i<0){if(pr.classList.contains('on'))SF.paper();pr.classList.remove('on');return}if(!MM&&!(UI.acc&&ST&&ST.ph==='talk'))SF.paper();
   if(!ST||!ST.ids){const c=CH[titleIds[i]];pr.innerHTML=`<div class="pc">${photoTag(c.id)}<div class="ttl"><span class="num">${i+1}</span>${esc(c.name)}</div>${pf(i,titleIds)}<button class="w mt" id="closeB">とじる</button></div>`;pr.classList.add('on');$('closeB').onclick=()=>onPick(-1);return}
   if(UI.acc&&ST.ph==='talk'){if(!ST.fail.includes(i)){UI.accSel=i;render()}return}
-  if(MM){if(!ST.fail.includes(i)){MEMO.has(i)?MEMO.delete(i):MEMO.add(i);blip(MEMO.has(i)?700:500);renderBoard()}return}
+  if(MM){if(!ST.fail.includes(i)){MEMO.has(i)?MEMO.delete(i):MEMO.add(i);SF.pen();renderBoard()}return}
   const failed=ST.fail.includes(i),memo=MEMO.has(i),cul=(isMute()||ST.ph==='end')&&i===ST.cu,me=ME.pid;
   const canAcc=ST.ph==='talk'&&inGame()&&!isMute()&&ST.lv[me]>0&&!failed&&ST.acT!==ST.t;
   pr.innerHTML=`<div class="pc">${photoTag(ST.ids[i])}<div class="ttl">${charLine(i)}${cul?' <span class="tag">犯人</span>':''}${failed?' <span class="tag g">無罪</span>':''}</div>${pf(i)}
@@ -1661,7 +1700,7 @@ function guide(msg,o){o=o||{};const me=ST&&inGame()?nmOf(ME.pid):'',tm=ST&&ST.dl
 function remSec(){if(!ST||!ST.dl)return null;const now=Date.now()+(isHost?0:skew);return Math.max(0,Math.min(ST.dur,Math.ceil((ST.dl-now)/1000)))}
 function updTimer(){const e=$('tmrT');if(!e)return;const r=remSec();if(r===null){e.parentNode.style.display='none';return}
   e.textContent=`残り ${r}秒`;$('tmrB').style.width=(r/ST.dur*100)+'%';e.parentNode.classList.toggle('low',r<=10);
-  if(r!==lastTick){if(r<=5&&r>0&&lastTick!==-1&&!$('rev').classList.contains('on'))blip(1100);lastTick=r}}
+  if(r!==lastTick){if(r<=10&&r>0&&lastTick!==-1&&!$('rev').classList.contains('on')){if(r<=5)blip(1100);else SF.clock()}lastTick=r}}
 setInterval(updTimer,250);
 function gaugeHtml(v){return `<div class="gauge"><i style="left:${v}%"></i></div><div class="gl"><span>そう思わない</span><span>どちらとも</span><span>そう思う</span></div>`}
 function curRec(){return {g:ST.g,cid:ST.ids[ST.cu],ci:ST.cu,mu:nmOf(ST.mu),log:ST.log.map(l=>({qs:l.qs.slice(),v:l.v})),acc:ST.acc.map(a=>({by:nmOf(a.by),cid:ST.ids[a.i],i:a.i,ok:a.ok,g:a.g,t:a.t})),win:ST.win?nmOf(ST.win):null,gain:ST.gain||0}}
@@ -1784,7 +1823,7 @@ function pCards(){
     h+=hand.map(q=>`<button class="card ${UI.card===q?'on':''}" data-q="${q}"><b>Q</b>${esc(QS[q])}</button>`).join('')+
      `<button class="red w mt" id="sb" ${UI.card===null?'disabled':''}>${UI.card===null?'質問カードを選んでね':'提出する'}</button><p class="sub">ライフ ${lives(me)}　手札 ${hand.length}枚</p>`}
   h+=memoHint()+hostForce('（ホスト）未提出の人のカードをランダムに出して進める')+accHtml()+logHtml();panel.innerHTML=h;
-  panel.querySelectorAll('.card[data-q]').forEach(b=>b.onclick=()=>{const q=+b.dataset.q;UI.card=UI.card===q?null:q;render()});
+  panel.querySelectorAll('.card[data-q]').forEach(b=>b.onclick=()=>{const q=+b.dataset.q;UI.card=UI.card===q?null:q;SF.card();render()});
   const sb=$('sb');if(sb){sb.onclick=()=>{const q=UI.card;fx(()=>playSubmit(q));act('sub',{q})}}bindForce()}
 function pMute(){
   const qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]);let h='';
@@ -1795,7 +1834,7 @@ function pMute(){
     <div class="box"><p class="big" id="vl">${gLabel(UI.gauge)}</p><input type="range" id="rg" min="0" max="100" value="${UI.gauge}" aria-label="回答ゲージ"><div class="gl"><span>そう思わない</span><span>そう思う</span></div></div>
     <button class="red w" id="gd">この回答で提出する</button>`;
   h+=accHtml()+logHtml();panel.innerHTML=h;
-  const rg=$('rg');if(rg){rg.oninput=()=>{UI.gauge=+rg.value;$('vl').textContent=gLabel(UI.gauge)};$('gd').onclick=()=>{$('gd').disabled=true;const v=UI.gauge;fx(()=>playAns(v));act('gauge',{v})}}}
+  const rg=$('rg');if(rg){rg.oninput=()=>{const ov=UI.gauge;UI.gauge=+rg.value;$('vl').textContent=gLabel(UI.gauge);if(Math.round(ov/5)!==Math.round(UI.gauge/5))SF.tick()};$('gd').onclick=()=>{$('gd').disabled=true;const v=UI.gauge;fx(()=>playAns(v));act('gauge',{v})}}}
 function pTalk(){
   const me=ME.pid,last=ST.log[ST.log.length-1],accDone=ST.acT===ST.t,canAcc=!isMute()&&ST.lv[me]>0&&!accDone,rd=ST.rdy.includes(me),nx=ST.t>=TURNS?'捜査を終える':'次のターンへ';let h='';
   if(isMute())h+=guide(`回答を提出しました。捜査官が告発するか考えています（${accDone?'次へ':'告発しない'} ${ST.rdy.length}/${elig().length}）`,{wait:1})+muteInfo();
@@ -1810,7 +1849,7 @@ function pTalk(){
   else if(!isMute())h+=`<div class="grid2"><button class="red" id="ac" ${canAcc?'':'disabled'}>告発する</button><button class="${rd?'on':''}" id="rd" ${ST.lv[me]>0?'':'disabled'}>${accDone?(rd?nx+' ✓':nx):(rd?'告発しない ✓':'告発しない')}</button></div><p class="sub">ライフ ${lives(me)}　告発は1ターンに1回まで（チーム全体で）。${accDone?'全員が「'+nx+'」を押すと次へ進みます':'告発に成功するか、全員が「告発しない」を選ぶと次へ進みます'}</p>`;
   h+=memoHint()+accHtml()+hostForce('（ホスト）全員を待たずに進める')+logHtml();panel.innerHTML=h;
   const ac=$('ac');if(ac){ac.onclick=()=>{UI.acc=true;UI.accSel=null;render()};$('rd').onclick=()=>act('rdy',{on:!(ST.rdy||[]).includes(ME.pid)})}
-  panel.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{UI.accSel=+b.dataset.i;render()});
+  panel.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{UI.accSel=+b.dataset.i;SF.tone&&SF.ok()&&SF.tone(300,120,.25,'square',.06);render()});
   const cf=$('cf');if(cf){cf.onclick=()=>{if(UI.accSel===null)return;cf.disabled=true;const i=UI.accSel;UI.acc=false;UI.accSel=null;act('acc',{i})};$('cx').onclick=()=>{UI.acc=false;UI.accSel=null;render()}}
   bindForce()}
 function pEnd(){
@@ -1833,15 +1872,15 @@ const back=SS.get('mc_code');
 /* ===== スタジオロゴ（R C J → Right Click Jumpers） ===== */
 /* ===== 住民50枚のフラッシュ → 最後の1匹が見つめる ===== */
 let INTRO=null;
-async function playIntro(){const t=$('tap');if(t)t.classList.add('hold');
+async function playIntro(){
   const d=document.createElement('div');d.id='intro';d.innerHTML='<div class="phw"></div><p class="cnt"></p><div class="fl"></div><div class="blk"></div>';document.body.appendChild(d);
   const TSL=/slowintro/.test(location.hash)?6:1,w=ms=>new Promise(r=>setTimeout(r,ms*TSL)),ids=shuffle(CH.map(c=>c.id)),W=d.querySelector('.phw'),cnt=d.querySelector('.cnt'),fl=d.querySelector('.fl');
-  let dl=300;
+  let dl=300;SF.riser(5.4);
   for(let k=0;k<ids.length;k++){const c=CH[ids[k]];
     W.innerHTML=`<div class="ph" style="--r:${(Math.random()*8-4).toFixed(1)}deg">${photoTag(c.id)}<p><b>No.${String(k+1).padStart(2,'0')}</b>${esc(c.name)}</p></div>`;
-    cnt.textContent=`SUSPECT ${k+1} / ${ids.length}`;fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');blip(500+k*14);
+    cnt.textContent=`SUSPECT ${k+1} / ${ids.length}`;fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');SF.shutter(k===ids.length-1);
     if(k<ids.length-1){await w(Math.max(28,dl));dl*=.93}}
-  await w(1000);
+  SF.heart();await w(1000);
   const last=CH[ids[ids.length-1]];cnt.textContent='';
   if(window.THREE&&R&&SG){try{
     const sc=new THREE.Scene();sc.background=new THREE.Color('#050304');
@@ -1859,31 +1898,36 @@ async function playIntro(){const t=$('tap');if(t)t.classList.add('hold');
       cm.updateProjectionMatrix();
       if(I.ph>=1){const u=Math.min(1,(tt-I.t1)/.22),r=I.ph===2?.2+Math.min(1,(tt-I.t2))*.12:.2*(u<1?1.15*Math.sin(u*Math.PI/2):1);I.eyes.forEach(e=>e.scale.set(r,r*1.12,r*.6))}
       for(const m of [I.g]){const hd=m.userData.head;m.rotation.y=I.ph===0?Math.max(0,.45-el*.9):0;if(hd){hd.rotation.z=Math.sin(tt*1.3)*.015+(I.ph?0.03:0);hd.rotation.x=I.ph?-.02:0}m.position.y=Math.sin(tt*2)*.008}};
-    d.classList.add('clear');W.classList.add('fade');W.style.transition='opacity .25s,transform .25s';W.style.opacity=0;W.style.transform='scale(1.4)';
+    d.classList.add('clear');W.classList.add('fade');W.style.transition='opacity .25s,transform .25s';W.style.opacity=0;W.style.transform='scale(1.4)';SF.heart();
     await w(1000);
-    INTRO.t1=clock/TSL;INTRO.ph=1;red.intensity=1.2;try{AC&&AC.state==='running'&&thump(SEO())}catch(e){}
+    INTRO.t1=clock/TSL;INTRO.ph=1;red.intensity=1.2;SF.sting();
     await w(700);
-    INTRO.ph=2;INTRO.t2=clock/TSL;
+    INTRO.ph=2;INTRO.t2=clock/TSL;SF.whoosh(.95*TSL);
     await w(900);d.querySelector('.blk').classList.add('on');await w(450);
     INTRO=null;sc.remove(g);bm.dispose();for(const m of [g,wall])m.traverse(o=>{if(o.geometry&&![SG,SGL,CY,CN,BX].includes(o.geometry)&&o.geometry.dispose)o.geometry.dispose()});
   }catch(e){INTRO=null}}
   else{const p=W.querySelector('.ph');p.classList.add('big');p.style.transform='scale(4)';await w(700);d.querySelector('.blk').classList.add('on');await w(500)}
-  if(t)t.classList.remove('hold');d.style.transition='opacity .6s';d.style.opacity=0;await w(650);d.remove()}
+  finishBoot();d.style.transition='opacity .6s';d.style.opacity=0;await w(650);d.remove()}
 async function playRCJ(){const d=document.createElement('div');d.id='rcj';
   d.innerHTML=`<div class="l1"><b>R</b><b>C</b><b>J</b></div><div class="lg"><svg class="ms" viewBox="0 0 60 90" aria-hidden="true"><rect x="3" y="3" width="54" height="84" rx="27" fill="#111" stroke="#fff" stroke-width="4"/><path d="M30 5v32" stroke="#fff" stroke-width="3"/><path class="rb" d="M31.5 6.2A25 25 0 0 1 55 30v6H31.5z"/><path d="M5 37h50" stroke="#fff" stroke-width="3"/></svg>
    <div class="wd"><span><b>R</b>ight</span><span><b>C</b>lick</span><span><b>J</b>umpers</span><small>PRESENTS</small></div></div>`;
   document.body.appendChild(d);const w=ms=>new Promise(r=>setTimeout(r,ms));
-  await w(300);for(const b of d.querySelectorAll('.l1 b')){b.classList.add('on');blip(440);await w(320)}
-  await w(700);d.classList.add('p2');await w(400);for(const sp of d.querySelectorAll('.wd span')){sp.classList.add('on');await w(180)}
-  const ms=d.querySelector('.ms');await w(250);ms.classList.add('clk');blip(880);await w(160);ms.classList.remove('clk');ms.classList.add('jmp');
-  d.querySelector('.wd small').classList.add('on');await w(1500);playIntro();await w(100);d.classList.add('out');await w(850);d.remove()}
-function showTap(){const t=document.createElement('div');t.id='tap';
-  t.innerHTML=`<div style="text-align:center"><h1 class="flk">ミュートコード</h1><p class="tg2">証人は、しゃべれない。</p></div><p class="ts">タップしてスタート</p><p class="cp">© Right Click Jumpers</p>`;
+  await w(300);let pf=380;for(const b of d.querySelectorAll('.l1 b')){b.classList.add('on');SF.pop(pf);pf*=1.26;await w(320)}
+  await w(700);d.classList.add('p2');SF.shimmer();await w(400);for(const sp of d.querySelectorAll('.wd span')){sp.classList.add('on');SF.tick();await w(180)}
+  const ms=d.querySelector('.ms');await w(250);ms.classList.add('clk');SF.mclick();await w(160);ms.classList.remove('clk');ms.classList.add('jmp');SF.boing();
+  d.querySelector('.wd small').classList.add('on');await w(1500);playIntro().catch(()=>finishBoot());await w(100);d.classList.add('out');await w(850);d.remove()}
+function showTap(){const t=document.createElement('div');t.id='tap';t.className='boot';
+  t.innerHTML=`<div></div><p class="ts">タップしてスタート</p><p class="cp">🔊 サウンドONで遊んでね　© Right Click Jumpers</p>`;
   document.body.appendChild(t);document.body.classList.add('tapping');
-  const go=()=>{t.onclick=null;document.body.classList.remove('tapping');try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}
-    unlockVoice();setTimeout(()=>{try{AC&&AC.state==='running'&&thump(SEO());bgmStart()}catch(e){}},60);t.classList.add('out');setTimeout(()=>t.remove(),750)};
+  const go=()=>{t.onclick=null;BOOT=true;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}
+    prime();setTimeout(()=>SF.tap(),30);t.classList.add('out');setTimeout(()=>t.remove(),750);
+    if(/skipintro/.test(location.hash)){finishBoot();return}setTimeout(()=>{playRCJ().catch(()=>finishBoot())},500);setTimeout(finishBoot,45000)};
   t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')go()};t.tabIndex=0}
-showTap();playRCJ();
+let booted=false;
+function finishBoot(){if(booted)return;booted=true;BOOT=false;document.body.classList.remove('tapping');
+  const lg=document.querySelector('.tlogo');if(lg){lg.classList.remove('tin');void lg.offsetWidth;lg.classList.add('tin')}
+  setTimeout(()=>{SF.title();bgmStart();unlockVoice()},150)}
+showTap();
 if(back){title();enter(back,SS.get('mc_role_'+back)==='host')}else{title();hashJoin()}
 }
 </script>
