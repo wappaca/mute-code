@@ -1838,16 +1838,18 @@ async function playIntro(){const t=$('tap');if(t)t.classList.add('hold');
     const cm=new THREE.PerspectiveCamera(28,1,.05,40);
     INTRO={sc,cm,g,gh,H,t0:clock,ph:0,z0:4.6};
     INTRO.upd=tt=>{const I=INTRO,el=tt-I.t0,cv=R.domElement;cm.aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
-      const hz=I.ph<2?I.z0-el*.25:I.zz;cm.position.set(0,I.H-.03,hz);cm.lookAt(0,I.H-.18,0);
-      const f=cm.aspect<.8?36:28;cm.fov=I.ph===2?Math.max(8,f-(tt-I.t2)*30):f;cm.updateProjectionMatrix();
+      const f=cm.aspect<.8?36:28;
+      if(I.ph<2){cm.position.set(0,I.H-.03,I.z0-el*.25);cm.lookAt(0,I.H-.12,0);cm.fov=f;I.p0=cm.position.clone()}
+      else{const u=Math.min(1,(tt-I.t2)/1),e=u*u*u,ex=.2,ey=I.H+.05,ez=.5;
+        cm.position.set(I.p0.x+(ex-I.p0.x)*e,I.p0.y+(ey-I.p0.y)*e,I.p0.z+(ez+.12-I.p0.z)*e);cm.lookAt(ex*Math.min(1,u*2),I.H-.12+(ey-(I.H-.12))*Math.min(1,u*2),ez*u);cm.fov=f}
+      cm.updateProjectionMatrix();
       for(const m of [I.g,I.gh]){const hd=m.userData.head;m.rotation.y=I.ph===0?Math.max(0,.45-el*.9):0;if(hd){hd.rotation.z=Math.sin(tt*1.3)*.015+(I.ph?0.03:0);hd.rotation.x=I.ph?-.02:0}m.position.y=Math.sin(tt*2)*.008}};
-    d.classList.add('clear');W.classList.add('fade');W.style.transition='opacity .5s';W.style.opacity=0;
+    d.classList.add('clear');W.classList.add('fade');W.style.transition='opacity .25s,transform .25s';W.style.opacity=0;W.style.transform='scale(1.4)';
     await w(1000);
     g.visible=false;gh.visible=true;INTRO.ph=1;red.intensity=1.2;try{AC&&AC.state==='running'&&thump(SEO())}catch(e){}
     await w(700);
-    INTRO.ph=2;INTRO.t2=clock;INTRO.zz=cm.position.z;const zs=INTRO.zz,ts=clock;
-    const zm=setInterval(()=>{if(!INTRO){clearInterval(zm);return}const u=Math.min(1,(clock-ts)/.9);INTRO.zz=zs-(zs-(gh.position.z+.7))*u*u},16);
-    await w(650);d.querySelector('.blk').classList.add('on');await w(450);clearInterval(zm);
+    INTRO.ph=2;INTRO.t2=clock;
+    await w(900);d.querySelector('.blk').classList.add('on');await w(450);
     INTRO=null;sc.remove(g);sc.remove(gh);for(const m of [g,gh,wall])m.traverse(o=>{if(o.geometry&&![SG,SGL,CY,CN,BX].includes(o.geometry)&&o.geometry.dispose)o.geometry.dispose()});
   }catch(e){INTRO=null}}
   else{const p=W.querySelector('.ph');p.classList.add('big');p.style.transform='scale(4)';await w(700);d.querySelector('.blk').classList.add('on');await w(500)}
