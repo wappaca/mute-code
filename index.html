@@ -33,6 +33,10 @@ h1,h2,.mincho{font-family:"Shippori Mincho B1",serif}
 .pill.r{background:var(--red);border-color:var(--red);color:#fff}
 #sndSlot{position:fixed;top:44px;right:8px;width:40px;height:40px;z-index:6;pointer-events:none}
 #volB{pointer-events:auto;min-height:30px;padding:2px 10px;font-size:14px;border-radius:6px;margin-left:auto}
+.hist summary{cursor:pointer;line-height:1.6}.hist summary .mincho{font-weight:800;margin-right:6px;color:#ff6b6b}
+.hc{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;margin-top:10px;align-items:start}.hc img,.hc .noimg{width:96px;aspect-ratio:4/5;object-fit:cover;border:4px solid #e6dfcf;border-bottom-width:12px;display:block}
+.hc .pf{margin:0}.ht{border-top:1px dashed #4a3a3f;padding:8px 0}.hq{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:3px 0}.hq small{flex:none;color:#bbb}.hq em{font-style:normal;font-weight:800}.hq em.y{color:#ff8a8a}.hq em.n{color:#8ab4ff}
+.ha{margin-top:6px;font-size:13px;color:#ddd}.ha p{margin:2px 0 0;text-align:center;font-weight:800}
 #volM{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.75);display:none;place-items:center;padding:16px}#volM.on{display:grid}
 #volM .vc{width:min(92vw,380px);background:var(--pan2);border:1px solid #4a3a3f;border-radius:8px;padding:16px}
 #volM .vr{display:grid;grid-template-columns:5.5em 1fr 2.4em;align-items:center;gap:8px;margin:8px 0}#volM .vr b{text-align:right}
@@ -1008,7 +1012,7 @@ function lobbyList(){const m=new Map();for(const p of peers){const pr=p.presence
 function hostStart(){const l=lobbyList().slice(0,6);if(l.length<(CPU?1:2))return;setOpen(null);ST.cpu=CPU;ST.tl=TL;ST.pl=l.map(p=>({id:p.id,nm:p.nm,pt:0}));if(CPU)ST.pl.push({id:'cpu',nm:'CPUミュート',pt:0,cpu:1});ST.ord=shuffle(ST.pl.map(p=>p.id).filter(id=>id!=='cpu'));ST.g=0;newRound();commit()}
 function newRound(){
   const deck=shuffle(QS.map((_,i)=>i));Object.assign(ST,{ph:'cards',ids:shuffle(CH.map(c=>c.id)).slice(0,10),cu:Math.floor(Math.random()*10),mu:ST.cpu?'cpu':ST.ord[ST.g%ST.ord.length],
-    t:1,hands:{},lv:{},sub:{},log:[],fail:[],acc:[],rdy:[],win:null,acT:0,tmsg:''});setDL(30,28);
+    t:1,hands:{},lv:{},sub:{},log:[],fail:[],acc:[],rdy:[],win:null,acT:0,tmsg:'',gain:0});setDL(30,28);
   ST.deck=deck;ST.pl.forEach(p=>{if(p.id!==ST.mu)ST.lv[p.id]=LIVES});dealHands()}
 function liveInv(){return inv().filter(id=>ST.lv[id]>0)}
 function dealHands(){inv().forEach(id=>{if(ST.lv[id]<=0){ST.hands[id]=[];return}if(ST.deck.length<3)ST.deck=shuffle(QS.map((_,i)=>i));ST.hands[id]=ST.deck.splice(0,3)})}
@@ -1019,8 +1023,8 @@ function doGauge(v){const subs=inv().filter(id=>ST.sub[id]>=0);subs.forEach(id=>
   ST.log.push({qs:shuffle(subs.map(id=>ST.sub[id])),by:subs,v});ST.ph='talk';ST.rdy=[];setDL(60,14)}
 const PTS=t=>t<=2?3:t<=4?2:1;
 function doAcc(pid,i){ST.acT=ST.t;
-  if(i===ST.cu){const g=PTS(ST.t);ST.acc.push({by:pid,i,ok:1,g});ST.gain=g;ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid||p.id===ST.mu)p.pt+=g})}
-  else{ST.acc.push({by:pid,i,ok:0});ST.lv[pid]--;ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else{const el=elig();ST.rdy=ST.rdy.filter(id=>el.includes(id));if(el.every(id=>ST.rdy.includes(id)))nextTurn(9);else setDL(60,9)}}}
+  if(i===ST.cu){const g=PTS(ST.t);ST.acc.push({by:pid,i,ok:1,g,t:ST.t});ST.gain=g;ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid||p.id===ST.mu)p.pt+=g})}
+  else{ST.acc.push({by:pid,i,ok:0,t:ST.t});ST.lv[pid]--;ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else{const el=elig();ST.rdy=ST.rdy.filter(id=>el.includes(id));if(el.every(id=>ST.rdy.includes(id)))nextTurn(9);else setDL(60,9)}}}
 function elig(){return inv().filter(id=>ST.lv[id]>0)}
 function onTimeout(){
   if(!ST||!ST.dl||Date.now()<ST.dl)return;const ph=ST.ph;ST.dl=0;
@@ -1039,8 +1043,8 @@ function handle(pid,a){
   if(a.t==='acc'&&ST.ph==='talk'&&isInv&&ST.lv[pid]>0&&ST.acT!==ST.t){const i=+a.i;if(i>=0&&i<10&&!ST.fail.includes(i)){doAcc(pid,i);ch=true}}
   if(a.t==='rdy'&&ST.ph==='talk'&&isInv){const on=a.on===undefined?!ST.rdy.includes(pid):!!a.on;ST.rdy=ST.rdy.filter(x=>x!==pid);if(on)ST.rdy.push(pid);if(elig().every(id=>ST.rdy.includes(id)))nextTurn();ch=true}
   if(pid===ME.pid&&a.t==='force'){if(ST.ph==='cards'){liveInv().forEach(id=>{if(ST.sub[id]===undefined){const h=ST.hands[id]||[];ST.sub[id]=h.length?h[Math.random()*h.length|0]:-1}});afterCards()}else if(ST.ph==='talk')nextTurn();ch=true}
-  if(pid===ME.pid&&a.t==='next'&&ST.ph==='end'){ST.tmsg='';if(ST.g>=TOTAL-1)ST.ph='final';else{ST.g++;newRound()}ch=true}
-  if(pid===ME.pid&&a.t==='again'&&ST.ph==='final'){ST.pl.forEach(p=>p.pt=0);ST.ord=shuffle(ST.pl.map(p=>p.id).filter(id=>id!=='cpu'));ST.g=0;newRound();ch=true}
+  if(pid===ME.pid&&a.t==='next'&&ST.ph==='end'){ST.tmsg='';ST.hist=(ST.hist||[]).concat([curRec()]);if(ST.g>=TOTAL-1)ST.ph='final';else{ST.g++;newRound()}ch=true}
+  if(pid===ME.pid&&a.t==='again'&&ST.ph==='final'){ST.hist=[];ST.pl.forEach(p=>p.pt=0);ST.ord=shuffle(ST.pl.map(p=>p.id).filter(id=>id!=='cpu'));ST.g=0;newRound();ch=true}
   if(ch)commit();
 }
 
@@ -1660,6 +1664,16 @@ function updTimer(){const e=$('tmrT');if(!e)return;const r=remSec();if(r===null)
   if(r!==lastTick){if(r<=5&&r>0&&lastTick!==-1&&!$('rev').classList.contains('on'))blip(1100);lastTick=r}}
 setInterval(updTimer,250);
 function gaugeHtml(v){return `<div class="gauge"><i style="left:${v}%"></i></div><div class="gl"><span>そう思わない</span><span>どちらとも</span><span>そう思う</span></div>`}
+function curRec(){return {g:ST.g,cid:ST.ids[ST.cu],ci:ST.cu,mu:nmOf(ST.mu),log:ST.log.map(l=>({qs:l.qs.slice(),v:l.v})),acc:ST.acc.map(a=>({by:nmOf(a.by),cid:ST.ids[a.i],i:a.i,ok:a.ok,g:a.g,t:a.t})),win:ST.win?nmOf(ST.win):null,gain:ST.gain||0}}
+function histHtml(r,open){const c=CH[r.cid],res=r.win?`<b style="color:#ffd34d">${esc(r.win)} が正解（+${r.gain||1}）</b>`:'<span class="sub">迷宮入り</span>';
+  const turns=r.log.map((l,i)=>{const ac=r.acc.filter(a=>a.t===i+1);
+    return `<div class="ht"><b class="mincho">ターン${i+1}</b>${l.v===null?'<p class="sub">質問なし</p>':
+      l.qs.map(q=>{const jv=judge(q,c);return `<div class="hq"><span>Q ${esc(QS[q])}</span><small>犯人なら：<em class="${jv>=60?'y':jv<=40?'n':''}">${gLabel(jv)}</em></small></div>`}).join('')+
+      `<div class="ha">ミュート（${esc(r.mu)}）の回答 ${gaugeHtml(l.v)}<p>「${gLabel(l.v)}」</p></div>`}
+      ${ac.map(a=>`<div class="ev ${a.ok?'ok':''}">${esc(a.by)} が ${esc(CH[a.cid].name)} を告発 → ${a.ok?`<b>有罪</b>（+${a.g||1}）`:'無罪'}</div>`).join('')}</div>`}).join('');
+  return `<details class="hist box" ${open?'open':''}><summary><span class="mincho">第${r.g+1}試合</span> 犯人：<b>${esc(c.name)}</b>（${esc(SP[c.sp].jp)}）　${res}</summary>
+   <div class="hc">${photoTag(r.cid)}<div><p style="margin:0 0 4px;font-weight:800">${esc(c.name)}（${esc(SP[c.sp].jp)}）</p>${pf(0,[r.cid])}<p class="sub" style="margin:4px 0 0">ミュート：${esc(r.mu)}</p></div></div>
+   <p class="sub" style="margin:10px 0 4px">▼ 質問とミュートの回答（「犯人なら」はプロフィールから見た目安）</p>${turns||'<p class="sub">記録なし</p>'}</details>`}
 function logHtml(){if(!ST.log.length)return'';return `<h2 class="mt">捜査記録</h2>${ST.log.map((l,i)=>`<div class="box"><b class="mincho">ターン${i+1}</b>
   ${l.v===null?'<p class="sub">質問なし</p>':l.qs.map(q=>`<p>・${esc(QS[q])}</p>`).join('')+gaugeHtml(l.v)+`<p class="sub" style="text-align:center">→「${gLabel(l.v)}」</p>`}</div>`).reverse().join('')}`}
 function accHtml(){return (ST.acc||[]).map(a=>`<div class="ev ${a.ok?'ok':''}">${esc(nmOf(a.by))} が No.${a.i+1} ${esc(CH[ST.ids[a.i]].name)} を告発 → ${a.ok?`<b>有罪</b>（+${a.g||1}）`:'無罪'}</div>`).join('')}
@@ -1802,12 +1816,12 @@ function pTalk(){
 function pEnd(){
   const c=ST.cu,last=ST.g>=TOTAL-1;
   panel.innerHTML=guide(ST.win?`告発成功！ <em>${esc(nmOf(ST.win))}</em> さんとミュートの <em>${esc(nmOf(ST.mu))}</em> さんに${ST.gain||1}ポイント。`:'犯人は闇に消えた……。今回は誰にもポイントは入りません。')+
-   `<div class="box"><p class="sub">犯人は――</p><p style="font-weight:800;font-size:18px">${charLine(c)}</p>${pf(c)}</div>${accHtml()}${scoreTable()}
+   `<div class="box"><p class="sub">犯人は――</p><p style="font-weight:800;font-size:18px">${charLine(c)}</p>${pf(c)}</div>${scoreTable()}<h2 class="mt">このゲームの答え合わせ</h2>${histHtml(curRec(),true)}
    ${isHost?`<button class="red w" id="nx">${last?'最終結果へ':`第${ST.g+2}試合へ`}</button>`:guide('ホストが次へ進めるのを待っています',{wait:1})}`;
   const nx=$('nx');if(nx)nx.onclick=()=>act('next')}
 function pFinal(){
   const top=Math.max(...ST.pl.map(p=>p.pt)),win=ST.pl.filter(p=>p.pt===top);
-  panel.innerHTML=`<h1>結果発表</h1><p class="big">${win.map(p=>esc(p.nm)).join('・')} の勝利</p>${scoreTable()}
+  panel.innerHTML=`<h1>結果発表</h1><p class="big">${win.map(p=>esc(p.nm)).join('・')} の勝利</p>${scoreTable()}${(ST.hist||[]).length?`<h2 class="mt">全ゲームの記録</h2><p class="sub">タップで開くと、各ゲームの犯人・質問・ミュートの回答が見られます。</p>${ST.hist.map(r=>histHtml(r,false)).join('')}`:''}
    ${isHost?'<button class="red w" id="ag">同じメンバーでもう一度</button>':guide('ホストの操作を待っています',{wait:1})}<button class="w mt" id="lv">退出</button>`;
   const ag=$('ag');if(ag)ag.onclick=()=>act('again');$('lv').onclick=leave}
 
