@@ -1038,7 +1038,7 @@ function handle(pid,a){
   if(a.t==='gauge'&&ST.ph==='mute'&&pid===ST.mu){doGauge(Math.max(0,Math.min(100,+a.v||0)));ch=true}
   if(a.t==='acc'&&ST.ph==='talk'&&isInv&&ST.lv[pid]>0&&ST.acT!==ST.t){const i=+a.i;if(i>=0&&i<10&&!ST.fail.includes(i)){doAcc(pid,i);ch=true}}
   if(a.t==='rdy'&&ST.ph==='talk'&&isInv){const on=a.on===undefined?!ST.rdy.includes(pid):!!a.on;ST.rdy=ST.rdy.filter(x=>x!==pid);if(on)ST.rdy.push(pid);if(elig().every(id=>ST.rdy.includes(id)))nextTurn();ch=true}
-  if(pid===ME.pid&&a.t==='force'){if(ST.ph==='cards'){liveInv().forEach(id=>{if(ST.sub[id]===undefined)ST.sub[id]=-1});afterCards()}else if(ST.ph==='talk')nextTurn();ch=true}
+  if(pid===ME.pid&&a.t==='force'){if(ST.ph==='cards'){liveInv().forEach(id=>{if(ST.sub[id]===undefined){const h=ST.hands[id]||[];ST.sub[id]=h.length?h[Math.random()*h.length|0]:-1}});afterCards()}else if(ST.ph==='talk')nextTurn();ch=true}
   if(pid===ME.pid&&a.t==='next'&&ST.ph==='end'){ST.tmsg='';if(ST.g>=TOTAL-1)ST.ph='final';else{ST.g++;newRound()}ch=true}
   if(pid===ME.pid&&a.t==='again'&&ST.ph==='final'){ST.pl.forEach(p=>p.pt=0);ST.ord=shuffle(ST.pl.map(p=>p.id).filter(id=>id!=='cpu'));ST.g=0;newRound();ch=true}
   if(ch)commit();
@@ -1716,7 +1716,7 @@ function title(v){
 function saveNm(){const n=$('nm');if(n&&n.type!=='hidden'){ME.nm=n.value.trim().slice(0,8);LS.set('mc_name',ME.nm)}}
 const RULESHTML=`<details class="box mt"><summary class="mincho" style="cursor:pointer">ルール</summary>
   <p>① 50人の住民から10人が選ばれ、その中に犯人が1人。</p><p>② 1人がミュート、残りが捜査官。犯人を知るのはミュートだけ（ミュートの画面には常に犯人が表示されます）。</p>
-  <p>③ 捜査官には毎ターン新しい質問カードが3枚配られ（ターンごとに入れ替え）、1人1枚まで出せます（パス可）。</p><p>④ ミュートは出た質問を見て「そう思わない〜そう思う」のゲージを1本だけ決めます。どの質問への答えかは明かされません。</p>
+  <p>③ 捜査官には毎ターン新しい質問カードが3枚配られ（ターンごとに入れ替え）、毎ターン必ず1人1枚出します。</p><p>④ ミュートは出た質問を見て「そう思わない〜そう思う」のゲージを1本だけ決めます。どの質問への答えかは明かされません。</p>
   <p>⑤ 捜査官は回答の後に告発できます（1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートにポイント。<b>早く当てるほど高得点</b>（1〜2ターン目：3点／3〜4ターン目：2点／5ターン目：1点）。無罪ならライフが1つ減ります。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>`;
 function CPUPARTHTML(){return `<p class="sub mt">ミュート役</p><div class="grid2" id="cpuSel"><button data-c="0" class="${CPU?'':'on'}">プレイヤー</button><button data-c="1" class="${CPU?'on':''}">🤖 CPU</button></div><p class="sub" style="margin-top:4px">${CPU?'CPUが犯人と質問の関係を判断してゲージで答えます。1人からでも遊べます。':'プレイヤーの1人がミュートになります（2人から）。'}</p>
   <p class="sub mt">制限時間（1回の行動ごと）</p><div class="grid2" id="tlSel" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[60,120,300,0].map(v=>`<button data-t="${v}" class="${TL===v?'on':''}">${tlName(v)}</button>`).join('')}</div><p class="sub" style="margin-top:4px">質問カードの提出・ミュートの回答・告発の判断それぞれにかかります。${TL?'時間切れはランダムに決まります。':'時間切れはありません。'}</p>`}
@@ -1766,12 +1766,12 @@ function pCards(){
   if(isMute())h+=guide(`あなたはミュートです。捜査官が質問カードを選んでいます（${done}/${tot}）。少し待っていてください`,{wait:1})+muteInfo();
   else if(ST.sub[me]!==undefined)h+=guide(`${ST.sub[me]>=0?'質問カードを提出しました':'このターンはパスしました'}。他の捜査官を待っています（${done}/${tot}）`,{wait:1})+(ST.sub[me]>=0?`<div class="card st"><b>Q</b>${esc(QS[ST.sub[me]])}</div>`:'');
   else{const hand=ST.hands[me]||[];
-    h+=guide(hand.length?`あなたは<em>捜査官</em>です。質問カードを1枚選んで<em>提出</em>してください。`:'質問カードはもうありません。<em>パス</em>を押してください。');
+    h+=guide(hand.length?`あなたは<em>捜査官</em>です。質問カードを1枚選んで<em>提出</em>してください。`:'質問カードはもうありません。他の捜査官を待っています。');
     h+=hand.map(q=>`<button class="card ${UI.card===q?'on':''}" data-q="${q}"><b>Q</b>${esc(QS[q])}</button>`).join('')+
-     `<div class="grid2 mt"><button class="red" id="sb" ${UI.card===null?'disabled':''}>提出する</button><button id="ps">パス</button></div><p class="sub">ライフ ${lives(me)}　手札 ${hand.length}枚</p>`}
-  h+=memoHint()+hostForce('（ホスト）未提出の人をパス扱いにして進める')+accHtml()+logHtml();panel.innerHTML=h;
+     `<button class="red w mt" id="sb" ${UI.card===null?'disabled':''}>${UI.card===null?'質問カードを選んでね':'提出する'}</button><p class="sub">ライフ ${lives(me)}　手札 ${hand.length}枚</p>`}
+  h+=memoHint()+hostForce('（ホスト）未提出の人のカードをランダムに出して進める')+accHtml()+logHtml();panel.innerHTML=h;
   panel.querySelectorAll('.card[data-q]').forEach(b=>b.onclick=()=>{const q=+b.dataset.q;UI.card=UI.card===q?null:q;render()});
-  const sb=$('sb');if(sb){sb.onclick=()=>{const q=UI.card;fx(()=>playSubmit(q));act('sub',{q})};$('ps').onclick=()=>{fx(()=>playSubmit(-1));act('sub',{q:-1})}}bindForce()}
+  const sb=$('sb');if(sb){sb.onclick=()=>{const q=UI.card;fx(()=>playSubmit(q));act('sub',{q})}}bindForce()}
 function pMute(){
   const qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]);let h='';
   if(isMute())h+=guide(`質問カードが提出されました。犯人ならどう答えるか、<em>回答を選び、提出</em>してください。`)+muteInfo();
