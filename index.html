@@ -122,6 +122,12 @@ img.mos{image-rendering:pixelated}
   <div id="panel"><h1 style="font-size:40px;margin:6px 0">ミュートコード</h1><p style="color:#9a8f84">読みこみ中…</p></div>
 </div>
 <style>
+#tap{position:fixed;inset:0;z-index:55;display:grid;grid-template-rows:1fr auto auto;place-items:center;padding:12vh 16px 9vh;background:radial-gradient(ellipse at 50% 40%,transparent 20%,rgba(0,0,0,.75) 85%);cursor:pointer;transition:opacity .7s;user-select:none;-webkit-user-select:none}
+#tap.out{opacity:0;pointer-events:none}
+body.tapping #panel,body.tapping #hud{opacity:0;pointer-events:none}#panel,#hud{transition:opacity .6s}
+#tap h1{font-size:clamp(46px,13vw,84px);margin:0;white-space:nowrap;align-self:center}#tap .tg2{margin:8px 0 0;color:#cbb;letter-spacing:.35em;font-family:"Shippori Mincho B1",serif;text-shadow:0 0 8px #000;text-align:center}
+#tap .ts{font-weight:800;font-size:clamp(17px,4.6vw,22px);letter-spacing:.3em;color:#fff;text-shadow:0 0 12px #c8182a,0 2px 4px #000;animation:tsb 1.6s ease-in-out infinite}@keyframes tsb{50%{opacity:.25}}
+#tap .cp{margin-top:18px;font-size:11px;color:#777;letter-spacing:.2em}
 #rcj{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center;transition:opacity .8s;font-family:"Helvetica Neue",Arial,sans-serif}#rcj.out{opacity:0;pointer-events:none}
 #rcj .l1{display:flex;gap:.5em;font-size:clamp(56px,18vw,120px);font-weight:900;color:#fff;letter-spacing:.02em;transition:opacity .5s,transform .6s}
 #rcj .l1 b{opacity:0;transform:translateY(20px) scale(.6);transition:opacity .35s,transform .45s cubic-bezier(.2,1.6,.4,1)}#rcj .l1 b.on{opacity:1;transform:none}
@@ -1798,7 +1804,13 @@ async function playRCJ(){const d=document.createElement('div');d.id='rcj';
   await w(700);d.classList.add('p2');await w(400);for(const sp of d.querySelectorAll('.wd span')){sp.classList.add('on');await w(180)}
   const ms=d.querySelector('.ms');await w(250);ms.classList.add('clk');blip(880);await w(160);ms.classList.remove('clk');ms.classList.add('jmp');
   d.querySelector('.wd small').classList.add('on');await w(1500);d.classList.add('out');await w(850);d.remove()}
-playRCJ();
+function showTap(){const t=document.createElement('div');t.id='tap';
+  t.innerHTML=`<div style="text-align:center"><h1 class="flk">ミュートコード</h1><p class="tg2">証人は、しゃべれない。</p></div><p class="ts">タップしてスタート</p><p class="cp">© Right Click Jumpers</p>`;
+  document.body.appendChild(t);document.body.classList.add('tapping');
+  const go=()=>{t.onclick=null;document.body.classList.remove('tapping');try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}
+    unlockVoice();setTimeout(()=>{try{AC&&AC.state==='running'&&thump(SEO());bgmStart()}catch(e){}},60);t.classList.add('out');setTimeout(()=>t.remove(),750)};
+  t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')go()};t.tabIndex=0}
+showTap();playRCJ();
 if(back){title();enter(back,SS.get('mc_role_'+back)==='host')}else{title();hashJoin()}
 }
 </script>
