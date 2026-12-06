@@ -207,15 +207,94 @@ function mkPeer(id){return new Promise((res,rej)=>{let p;try{p=id?new Peer(id,IC
   let done=false;const t=setTimeout(()=>{if(!done){done=true;try{p.destroy()}catch(e){}rej({code:'timeout'})}},12000);
   p.on('open',()=>{if(done)return;done=true;clearTimeout(t);res(p)});
   p.on('error',e=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch(x){}rej({code:e&&e.type||'error'})})})}
-function netClose(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null}
-function send(o){if(conn&&conn.open)try{conn.send(o)}catch(e){}}
+/* Claude上では room（同時に開いている人とつながる仕組み）、普通のWebではPeerJSを使う */
+let RT=null,rtReady=false;
+const rtP=(window.claude&&typeof claude.use==='function')
+  ?Promise.race([Promise.resolve().then(()=>claude.use('room')),new Promise(r=>setTimeout(()=>r(null),11000))]).catch(()=>null)
+  :Promise.resolve(null);
+rtP.then(r=>{RT=r;rtReady=true});
+let LINK=null;      // {send(o),close()}
+function netClose(){try{LINK&&LINK.close()}catch(e){}LINK=null}
+function send(o){if(LINK)try{LINK.send(o)}catch(e){}}
+
+/* ---- PeerJS ---- */
+async function peerHost(cb){
+  let p=null,c='';
+  for(let i=0;i<5&&!p;i++){c=mkCode();try{p=await mkPeer(PFX+c)}catch(e){if(e.code!=='unavailable-id')throw e}}
+  if(!p)throw {code:'busy'};
+  let conn=null;
+  LINK={send(o){if(conn&&conn.open)conn.send(o)},close(){try{conn&&conn.close()}catch(e){}try{p.destroy()}catch(e){}}};
+  p.on('connection',cn=>{
+    if(conn&&conn.open){cn.on('open',()=>{try{cn.send({t:'full'})}catch(e){}setTimeout(()=>cn.close(),300)});return}
+    conn=cn;
+    cn.on('open',()=>cb.join());
+    cn.on('data',d=>{if(d&&typeof d==='object')cb.msg(d)});
+    const gone=()=>{if(conn===cn)cb.leave()};cn.on('close',gone);cn.on('error',gone)});
+  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+  return c;
+}
+async function peerJoin(c,cb){
+  const p=await mkPeer(null);
+  const conn=await new Promise((res,rej)=>{let cn,done=false;try{cn=p.connect(PFX+c,{reliable:true,serialization:'json'})}catch(e){rej({code:'connect'});return}
+    const t=setTimeout(()=>{if(!done){done=true;rej({code:'timeout'})}},15000);
+    cn.on('open',()=>{if(done)return;done=true;clearTimeout(t);res(cn)});
+    p.on('error',e=>{if(done)return;done=true;clearTimeout(t);rej({code:e&&e.type||'error'})})}).catch(e=>{try{p.destroy()}catch(x){}throw e});
+  LINK={send(o){if(conn.open)conn.send(o)},close(){try{conn.close()}catch(e){}try{p.destroy()}catch(e){}}};
+  conn.on('data',d=>{if(d&&typeof d==='object')cb.msg(d)});
+  const gone=()=>cb.leave();conn.on('close',gone);conn.on('error',gone);
+}
+
+/* ---- Claude の room（presence だけで通信：ホストは盤面、ゲストは操作を載せる） ---- */
+const rName=c=>'sp-'+c.toLowerCase();
+async function roomHost(cb){
+  const c=mkCode();const r=await RT.join(rName(c));
+  let gp=null,prev=null,stOut={};
+  r.presence({role:'host',g:null});
+  const un=r.onPeers(ch=>{
+    if(gp&&ch.left.some(x=>x.peer===gp)){gp=null;prev=null;cb.leave();return}
+    if(!gp){const g=ch.peers.find(x=>!x.isMe&&x.presence&&x.presence.role==='guest'&&x.presence.want===c);
+      if(g){gp=g.peer;prev=null;r.presence({role:'host',g:gp});cb.join()}}
+    if(!gp)return;const g=ch.peers.find(x=>x.peer===gp);if(!g)return;
+    const n=g.presence&&g.presence.in;if(!n||typeof n!=='object')return;
+    const o=prev||{d:-1,n:0,ag:0};
+    if(n.d>=0&&n.n!==o.n)cb.msg({t:'g',x:+n.gx,y:+n.gy});
+    if(n.d>=0)cb.msg({t:'m',x:+n.x,y:+n.y});
+    if(n.d<0&&o.d>=0){cb.msg({t:'m',x:+n.x,y:+n.y});cb.msg({t:'r'})}
+    if((n.ag|0)!==(o.ag|0))cb.msg({t:'again'});
+    prev={d:+n.d,n:n.n,ag:n.ag|0}});
+  LINK={send(o){r.presence({role:'host',g:gp,s:o}).catch(()=>{})},close(){un();r.leave().catch(()=>{})}};
+  return c;
+}
+async function roomJoin(c,cb){
+  const r=await RT.join(rName(c));
+  const inp={d:-1,n:0,gx:0,gy:0,x:0,y:0,ag:0};
+  r.presence({role:'guest',want:c,in:inp});
+  let me=null,hp=null,ok=false,seen=false;
+  const t=setTimeout(()=>{if(!ok){cb.fail(seen?'full':'peer-unavailable')}},9000);
+  const un=r.onPeers(ch=>{
+    if(!me){const m=ch.peers.find(x=>x.sameTab);if(m)me=m.peer}
+    if(hp&&ch.left.some(x=>x.peer===hp)){cb.leave();return}
+    const h=ch.peers.find(x=>!x.isMe&&x.presence&&x.presence.role==='host');
+    if(!h)return;seen=true;
+    if(h.presence.g&&h.presence.g!==me){if(!ok){clearTimeout(t);cb.fail('full')}return}
+    if(h.presence.g!==me)return;
+    hp=h.peer;if(!ok){ok=true;clearTimeout(t);cb.msg({t:'hi'})}
+    if(h.presence.s)cb.msg(h.presence.s)});
+  LINK={send(o){
+      if(o.t==='g'){inp.d=1;inp.n++;inp.gx=inp.x=o.x;inp.gy=inp.y=o.y}
+      else if(o.t==='m'){inp.x=o.x;inp.y=o.y}
+      else if(o.t==='r'){inp.d=-1}
+      else if(o.t==='again'){inp.ag++}
+      r.presence({in:Object.assign({},inp)}).catch(()=>{})},
+    close(){clearTimeout(t);un();r.leave().catch(()=>{})}};
+}
 
 /* ================= 画面状態 ================= */
 let MODE='title';   // title | cpu | host | guest
 let ME=0;           // 自分は0（下）か1（上）か
 let G=null;         // ホスト・練習での正のゲーム状態
 let V=null;         // ゲスト側の表示用状態
-let SCORE=[0,0],CODE='',lastRecv=0,lastSent=0;
+let SCORE=[0,0],CODE='',lastRecv=0,lastSent=0,lastEv=-1,EVN=0,EVQ=[],FRAME=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -245,50 +324,39 @@ function startCpu(){MODE='cpu';ME=0;SCORE=[0,0];G=newGame();CPU.st='wait';CPU.t=
 async function host(){
   MODE='host';ME=0;SCORE=[0,0];
   ov(`<h2>部屋を作っています…</h2>`);
-  let p=null,c='';
-  for(let i=0;i<5&&!p;i++){c=mkCode();try{p=await mkPeer(PFX+c)}catch(e){if(e.code!=='unavailable-id'){title(netErr(e.code));return}}}
-  if(!p){title('部屋を作れませんでした。もう一度ためしてください。');return}
-  if(MODE!=='host'){try{p.destroy()}catch(e){}return}
-  peer=p;CODE=c;
-  const url=location.origin+location.pathname+'?r='+c;
-  ov(`<h2>相手を待っています</h2><p class="sub">このコードかリンクを友達に送ってね</p><div class="code">${c}</div>
-    <button id="bCopy">招待リンクをコピー</button><button class="g" id="bBack">やめる</button><div class="msg" id="hm"></div>`);
-  $('bCopy').onclick=()=>{const done=()=>{$('bCopy').textContent='コピーしました！'};
-    if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,()=>prompt('このリンクを送ってね',url));else prompt('このリンクを送ってね',url)};
-  $('bBack').onclick=()=>title();
-  peer.on('connection',cn=>{
-    if(conn&&conn.open){cn.on('open',()=>{try{cn.send({t:'full'})}catch(e){}setTimeout(()=>cn.close(),300)});return}
-    conn=cn;
-    cn.on('open',()=>{G=newGame();inGame();send({t:'hi',sc:SCORE})});
-    cn.on('data',d=>{if(!d||typeof d!=='object'||!G)return;lastRecv=performance.now();
+  await rtP;
+  const cb={join(){if(MODE!=='host')return;G=newGame();inGame();lastRecv=performance.now();send({t:'hi'})},
+    msg(d){if(MODE!=='host'||!G)return;lastRecv=performance.now();
       if(d.t==='g')grab(G,1,+d.x,+d.y);
       else if(d.t==='m'){const dr=G.drag[1];if(dr){dr.tx=+d.x;dr.ty=+d.y;dr.ox=dr.oy=0}}
-      else if(d.t==='r')release(G,1);
-      else if(d.t==='again'&&G.ph==='end')again()});
-    const gone=()=>{if(MODE==='host'&&conn===cn)title('相手が切断しました。')};
-    cn.on('close',gone);cn.on('error',gone);
-  });
-  peer.on('disconnected',()=>{try{peer&&peer.reconnect()}catch(e){}});
+      else if(d.t==='r'){const dr=G.drag[1];if(dr){const p=G.pk[dr.i];if(p&&Math.hypot(p.x-dr.tx,p.y-dr.ty)<60){p.x=dr.tx;p.y=Math.min(dr.ty,MID-WT-R)}}release(G,1)}
+      else if(d.t==='again'&&G.ph==='end')again()},
+    leave(){if(MODE==='host')title('相手が切断しました。')}};
+  let c;
+  try{c=RT?await roomHost(cb):await peerHost(cb)}catch(e){if(MODE==='host')title(netErr(e&&e.code||'error'));return}
+  if(MODE!=='host'){netClose();return}
+  CODE=c;
+  const url=RT?'':location.origin+location.pathname+'?r='+c;
+  ov(`<h2>相手を待っています</h2><p class="sub">${RT?'友達にこのページを開いてもらい、<br>「入る」にこのコードを入れてもらってね':'このコードかリンクを友達に送ってね'}</p><div class="code">${c}</div>
+    ${url?'<button id="bCopy">招待リンクをコピー</button>':''}<button class="g" id="bBack">やめる</button>`);
+  if(url)$('bCopy').onclick=()=>{const done=()=>{$('bCopy').textContent='コピーしました！'};
+    if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,()=>prompt('このリンクを送ってね',url));else prompt('このリンクを送ってね',url)};
+  $('bBack').onclick=()=>title();
 }
-function netErr(k){return k==='peer-unavailable'?'その部屋が見つかりませんでした。コードを確認してね。':k==='timeout'?'つながるまで時間がかかりすぎました。回線を変えて（Wi-Fi⇔モバイル）もう一度ためしてね。':k==='no_peerjs'?'通信ライブラリを読み込めませんでした。ページを再読み込みしてね。':'つながりませんでした（'+k+'）。'}
+function netErr(k){return k==='peer-unavailable'?'その部屋が見つかりませんでした。コードを確認してね。':k==='full'?'その部屋はもう満員です。':k==='timeout'?'つながるまで時間がかかりすぎました。回線を変えて（Wi-Fi⇔モバイル）もう一度ためしてね。':k==='no_peerjs'?'通信ライブラリを読み込めませんでした。ページを再読み込みしてね。':k==='not_permitted'||k==='not_granted'?'このページではオンライン対戦につなげません。':'つながりませんでした（'+k+'）。'}
 async function join(c){
-  MODE='guest';ME=1;
+  MODE='guest';ME=1;V=null;lastEv=-1;
   ov(`<h2>部屋「${esc(c)}」に入っています…</h2>`);
-  let p;try{p=await mkPeer(null)}catch(e){title(netErr(e.code));return}
-  peer=p;
-  try{conn=await new Promise((res,rej)=>{let cn,done=false;try{cn=p.connect(PFX+c,{reliable:true,serialization:'json'})}catch(e){rej({code:'connect'});return}
-    const t=setTimeout(()=>{if(!done){done=true;rej({code:'timeout'})}},15000);
-    cn.on('open',()=>{if(done)return;done=true;clearTimeout(t);res(cn)});
-    p.on('error',e=>{if(done)return;done=true;clearTimeout(t);rej({code:e&&e.type||'error'})})})}
-  catch(e){title(netErr(e.code));return}
-  if(MODE!=='guest')return;
+  await rtP;
+  const cb={msg(d){if(MODE!=='guest')return;lastRecv=performance.now();
+      if(d.t==='full'){title('その部屋はもう満員です。');return}
+      if(d.t==='hi'){inGame();return}
+      if(d.t==='s')recvState(d)},
+    leave(){if(MODE==='guest')title('ホストが部屋を閉じました。')},
+    fail(k){if(MODE==='guest')title(netErr(k))}};
+  try{RT?await roomJoin(c,cb):await peerJoin(c,cb)}catch(e){if(MODE==='guest')title(netErr(e&&e.code||'error'));return}
+  if(MODE!=='guest'){netClose();return}
   CODE=c;lastRecv=performance.now();
-  conn.on('data',d=>{if(!d||typeof d!=='object')return;lastRecv=performance.now();
-    if(d.t==='full'){title('その部屋はもう満員です。');return}
-    if(d.t==='hi'){inGame();return}
-    if(d.t==='s')recvState(d)});
-  const gone=()=>{if(MODE==='guest')title('ホストが部屋を閉じました。')};
-  conn.on('close',gone);conn.on('error',gone);
 }
 function again(){G=newGame();ovOff();if(MODE==='cpu'){CPU.st='wait';CPU.t=1}}
 
@@ -302,11 +370,11 @@ function recvState(d){
     Object.assign(V.pk[i],q);V.pk[i].at=now}
   V.pk.length=a.length/4;
   V.ph=d.ph;V.t=d.c;V.win=d.w;V.sc=d.sc;V.dr=d.dr;
-  if(d.ev&&d.ev.length)playEv(d.ev);
+  if(Array.isArray(d.ev)){const nw=d.ev.filter(e=>e[0]>lastEv);if(lastEv>=0&&nw.length)playEv(nw.map(e=>e.slice(1)));for(const e of d.ev)lastEv=Math.max(lastEv,e[0]);if(lastEv<0)lastEv=0}
 }
 function packState(){
   const a=[];for(const p of G.pk)a.push(Math.round(p.x*10)/10,Math.round(p.y*10)/10,Math.round(p.vx),Math.round(p.vy));
-  return {t:'s',p:a,ph:G.ph,c:Math.round(G.t*100)/100,w:G.win,sc:SCORE,dr:[G.drag[0]?G.drag[0].i:-1,G.drag[1]?G.drag[1].i:-1]};
+  return {t:'s',k:++FRAME,ev:EVQ.slice(),p:a,ph:G.ph,c:Math.round(G.t*100)/100,w:G.win,sc:SCORE,dr:[G.drag[0]?G.drag[0].i:-1,G.drag[1]?G.drag[1].i:-1]};
 }
 
 /* ================= 入力 ================= */
@@ -332,8 +400,9 @@ const up=e=>{if(e.pointerId!==local.pid)return;
   if(MODE==='guest'){send({t:'m',x:local.x,y:local.y});send({t:'r'})}else if(G)release(G,ME);
   local={i:-1,pid:null}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-$('bQuit').onclick=()=>{if(confirmQuit())title()};
-function confirmQuit(){return MODE==='cpu'||confirm('対戦をやめてタイトルにもどりますか？')}
+let quitT=0;
+$('bQuit').onclick=()=>{const b=$('bQuit');if(MODE==='cpu'||performance.now()-quitT<3000){b.textContent='やめる';quitT=0;title();return}
+  quitT=performance.now();b.textContent='本当にやめる？';setTimeout(()=>{if(performance.now()-quitT>=2900)b.textContent='やめる'},3000)};
 $('bSnd').onclick=()=>{SND=!SND;$('bSnd').textContent=SND?'🔊':'🔇';au()};
 
 /* ================= 描画 ================= */
@@ -432,7 +501,7 @@ function loop(now){
     if(n===4)acc=0;
     const ev=G.ev;G.ev=[];
     if(ev.length)playEv(ev);
-    if(MODE==='host'){sendT+=dt;if(sendT>=1/30||ev.length){sendT=0;const st=packState();st.ev=ev.length?ev:undefined;send(st)}}
+    if(MODE==='host'){for(const e of ev){EVQ.push([++EVN,...e]);if(EVQ.length>12)EVQ.shift()}sendT+=dt;if(sendT>=1/30){sendT=0;send(packState())}}
     for(const p of G.pk){p.rx=p.x;p.ry=p.y}
     const di=G.drag[ME]?G.drag[ME].i:-1;
     draw(G,di);hudUpdate(G,G.ph,G.t,G.win);
