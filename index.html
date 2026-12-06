@@ -659,7 +659,7 @@ function animal(ch,opt){
   if(ex==='owl'){sph(g,'#ffffff',.17,-.18,H+.05,.43,[1,1,.4]);sph(g,'#ffffff',.17,.18,H+.05,.43,[1,1,.4])}
   if(S==='gorilla'){sph(g,'#6b625c',.42,0,H-.08,.24,[1.05,.9,.72]);box(shade(f,-.05),0,H+.17,.47,[.64,.12,.16])}
   // 目
-  if(opt&&opt.horror){for(const s of [-1,1])sph(g,'#000000',.16,s*.2,H+.05,.42,[1,1.12,.6])}
+  if(opt&&opt.horror){for(const s of [-1,1])sph(g,'#000000',.17,s*.2,H+.05,.5,[1,1.12,.6])}
   else if(ex==='frog'){for(const s of [-1,1]){sph(g,f,.17,s*.24,H+.42,.18);sph(g,'#ffffff',.12,s*.24,H+.45,.3);
       if(T.has('warts')||ch.sp==='toad'){sph(g,'#d6b43a',.09,s*.24,H+.46,.36);box(blk,s*.24,H+.46,.44,[.12,.025,.02])}else sph(g,blk,.06,s*.24,H+.46,.41)}}
   else if(ex==='croc'){for(const s of [-1,1]){sph(g,f,.14,s*.2,H+.3,.2);sph(g,'#e8d44d',.08,s*.2,H+.34,.3);sph(g,blk,.07,s*.2,H+.34,.33,[.25,1,.5])}}
@@ -1137,6 +1137,8 @@ const SF={ok:()=>AC&&AC.state==='running',
     o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.connect(lp);lp.connect(g);g.connect(SEO());o.start(t);o.stop(t+1.9)});
     SF.nz(.5,'lowpass',2500,.7,.5,2,t);SF.tone(120,35,.9,'sine',.45,t)},
   whoosh(dur){if(!SF.ok())return;const t=AC.currentTime,x=SF.nz(dur,'bandpass',200,1.5,.0001,0);x.g.gain.setValueAtTime(.0001,t);x.g.gain.exponentialRampToValueAtTime(.6,t+dur*.9);x.g.gain.linearRampToValueAtTime(0,t+dur);x.f.frequency.setValueAtTime(200,t);x.f.frequency.exponentialRampToValueAtTime(3000,t+dur)},
+  applause(dur){if(!SF.ok())return;const t0=AC.currentTime;for(let i=0;i<dur*55;i++){const at=t0+Math.random()*dur,fade=Math.min(1,(t0+dur-at)/1.2);
+      SF.nz(.03,'bandpass',900+Math.random()*1800,1.2,(.05+Math.random()*.08)*fade,6,at)}},
   title(){if(!SF.ok())return;const t=AC.currentTime;SF.tone(80,28,2.2,'sine',.55,t);SF.nz(1.2,'lowpass',600,.7,.35,2,t);bell(110,SEO(),.22);bell(164.8,SEO(),.14);setTimeout(()=>{try{bell(146.8,SEO(),.1)}catch(e){}},900)}
 };
 // どのボタンを押しても小さなクリック音（個別の音があるものは除く）
@@ -1381,7 +1383,7 @@ function testBar(){
   panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ME.pid=b.dataset.v;UI.acc=false;UI.accSel=null;UI.card=null;render()});
   $('au').onchange=e=>{AUTO=e.target.checked};$('tq').onclick=leave}
 /* ================= 回答発表・告発の演出 ================= */
-let revRun=0,revSeen='',accSeen='';
+let revRun=0,revSeen='',accSeen='',finSeen='';
 function showRev(html){const r=$('rev');r.innerHTML=`<div class="rin">${html}</div>`;r.classList.add('on');r.onclick=null}
 
 function holo(nm){return `<div class="holo" id="holo"><svg viewBox="0 0 300 360" role="img" aria-label="ミュートのホログラム">
@@ -1613,6 +1615,59 @@ function playGameOver(g){return new Promise(done=>{
     if(t>10){revDone(run);done();return}
     requestAnimationFrame(frame)}
   requestAnimationFrame(frame)})}
+/* ===== 最終結果：掲示板に「業績結果」を張り出し、黒い目の捜査官たちが拍手 ===== */
+function boardCanvas(rows){const c=document.createElement('canvas');c.width=1024;c.height=720;const x=c.getContext('2d');
+  // コルク
+  x.fillStyle='#6e4a2c';x.fillRect(0,0,1024,720);for(let i=0;i<2600;i++){x.fillStyle=`rgba(${Math.random()<.5?'40,25,12':'150,110,70'},${Math.random()*.35})`;x.fillRect(Math.random()*1024,Math.random()*720,2,2)}
+  x.strokeStyle='#3b2615';x.lineWidth=26;x.strokeRect(13,13,998,694);
+  // 紙
+  x.save();x.translate(512,372);x.rotate(-.012);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(-372,-292,760,600);x.fillStyle='#f4efe2';x.fillRect(-380,-300,760,600);
+  x.fillStyle='#1b1416';x.textAlign='center';x.font='900 46px "Shippori Mincho B1",serif';x.fillText('業 績 結 果',0,-232);
+  x.font='700 20px "Zen Kaku Gothic New",sans-serif';x.fillStyle='#6a5a50';x.fillText('── 捜査一課　事件解決ポイント ──',0,-198);
+  x.strokeStyle='#1b1416';x.lineWidth=2;x.beginPath();x.moveTo(-330,-180);x.lineTo(330,-180);x.stroke();
+  const n=Math.min(rows.length,6),top=Math.max(1,...rows.map(r=>r.pt)),rh=Math.min(70,330/n);
+  rows.slice(0,6).forEach((r,k)=>{const y=-140+k*rh;x.textAlign='left';x.fillStyle=k===0?'#a3121f':'#1b1416';x.font=`900 ${k===0?34:28}px "Shippori Mincho B1",serif`;
+    x.fillText(`${k+1}位`,-330,y+rh*.55);x.font=`800 ${k===0?30:26}px "Zen Kaku Gothic New",sans-serif`;x.fillStyle='#1b1416';x.fillText(r.nm.slice(0,8),-240,y+rh*.55);
+    const bw=Math.max(6,260*Math.max(0,r.pt)/top);x.fillStyle=k===0?'#c8182a':'#7a6a5e';x.fillRect(-20,y+rh*.2,bw,rh*.48);
+    x.textAlign='right';x.fillStyle='#1b1416';x.font='900 30px "Zen Kaku Gothic New",sans-serif';x.fillText(`${r.pt}pt`,340,y+rh*.55);
+    x.strokeStyle='rgba(0,0,0,.15)';x.lineWidth=1;x.beginPath();x.moveTo(-330,y+rh-4);x.lineTo(330,y+rh-4);x.stroke()});
+  // 判子
+  x.save();x.translate(250,-235);x.rotate(.25);x.strokeStyle='rgba(200,24,42,.85)';x.lineWidth=6;x.beginPath();x.arc(0,0,58,0,Math.PI*2);x.stroke();x.fillStyle='rgba(200,24,42,.85)';x.textAlign='center';
+  x.font='900 26px "Shippori Mincho B1",serif';x.fillText('最優秀',0,-4);x.fillText('捜査官',0,26);x.restore();x.restore();
+  // ピン
+  for(const [px,py] of [[150,92],[874,92],[150,650],[874,650]]){x.fillStyle='#b0181f';x.beginPath();x.arc(px,py,13,0,Math.PI*2);x.fill();x.fillStyle='rgba(255,255,255,.5)';x.beginPath();x.arc(px-4,py-4,4,0,Math.PI*2);x.fill()}
+  return c}
+function playFinal(rows){return new Promise(done=>{
+  const run=++revRun,alive=()=>run===revRun,top=rows[0];
+  const cv=boardCanvas(rows);
+  if(!(window.THREE&&SG)){(async()=>{showRev(`<p class="rh">最終結果</p><img src="${cv.toDataURL('image/jpeg',.85)}" style="width:min(92vw,720px);border-radius:6px;box-shadow:0 20px 60px #000"><p class="ans2 go">👏 ${esc(top.nm)} が最優秀捜査官！</p>`);SF.applause(5);fanfare();say(`最終結果。最優秀捜査官は、${top.nm}さん。`);await wait(6000);revDone(run);done()})();return}
+  showRev(`<p class="rh">最終結果</p><div class="ex" id="ex" style="width:min(94vw,900px);max-width:none;height:min(62vh,560px)"></div><p class="ans2" id="fnB" style="opacity:0;transition:opacity .6s">👏 最優秀捜査官は <b style="color:#ffd34d">${esc(top.nm)}</b>（${top.pt}pt）</p>`);
+  const box=$('ex');if(!AR){AR=new THREE.WebGLRenderer({antialias:true});AR.setPixelRatio(Math.min(innerWidth<700?1.5:2,devicePixelRatio))}
+  box.appendChild(AR.domElement);const W=box.clientWidth||360,HH=box.clientHeight||360;AR.setSize(W,HH,false);
+  const sc=new THREE.Scene();sc.background=new THREE.Color('#0b0708');sc.fog=new THREE.Fog('#0b0708',8,20);
+  const cm=new THREE.PerspectiveCamera(W/HH<1?58:44,W/HH,.1,60);
+  sc.add(new THREE.HemisphereLight('#8a7a90','#140a0e',.45));
+  const sp=new THREE.SpotLight('#ffe6b8',1.6,20,.5,.5,1);sp.position.set(0,6,4);sp.target.position.set(0,2.2,-3);sc.add(sp,sp.target);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30),M('#1f1a18'));fl.rotation.x=-Math.PI/2;sc.add(fl);
+  const wl=new THREE.Mesh(new THREE.PlaneGeometry(18,8),new THREE.MeshLambertMaterial({map:wallTex(false)}));wl.position.set(0,4,-3.2);sc.add(wl);
+  const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;const bd=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.4),new THREE.MeshLambertMaterial({map:tex}));bd.position.set(0,2.35,-3.1);sc.add(bd);
+  // 群衆（黒い大きな目の捜査官）
+  const pool=shuffle(CH.map(c=>c.id)).slice(0,10),crowd=[];
+  pool.forEach((id,k)=>{const side=k%2?1:-1,row=k>>1,ang=(row/4)*1.1+.25;
+    const a=animal(Object.assign({},CH[id],{cloth:'#a88a5c'}),{horror:true});dressDet(a);
+    a.position.set(side*(2.05+row*.62),0,-2.5+row*.62+(Math.random()-.5)*.15);a.lookAt(0,0,4);a.rotation.y+=(Math.random()-.5)*.25;sc.add(a);
+    const hands=a.children.filter(c=>Math.abs(c.position.y-.85)<.02&&Math.abs(c.position.x)>.4);hands.forEach(h=>{h.userData.x0=h.position.x});
+    crowd.push({a,hands,ph:Math.random()*6,sp:6.5+Math.random()*2,hd:a.userData.head})});
+  let t0=performance.now();const fn=$('fnB');let shown=false;SF.applause(7.5);setTimeout(()=>{if(alive())fanfare()},900);say(`最終結果。最優秀捜査官は、${top.nm}さん。`);
+  function frame(now){if(!alive()){end();return}const t=(now-t0)/1000;
+    const u=Math.min(1,t/6.5),e=1-Math.pow(1-u,3);cm.position.set(Math.sin(t*.25)*.25,2.0+.4*(1-e),7.4-3.6*e);cm.lookAt(0,1.9,-3.1);
+    crowd.forEach(c=>{const v=(Math.sin(t*c.sp+c.ph)+1)/2;c.hands.forEach(h=>{const s=Math.sign(h.userData.x0);h.position.x=s*(.14+.36*v);h.position.y=1.0+.05*v;h.position.z=.38-.25*v});
+      if(c.hd){c.hd.rotation.z=Math.sin(t*1.7+c.ph)*.04;c.hd.rotation.x=-.05}c.a.position.y=Math.abs(Math.sin(t*c.sp*.5+c.ph))*.03});
+    if(t>2.2&&!shown){shown=true;if(fn)fn.style.opacity=1}
+    AR.render(sc,cm);if(t<8.2)requestAnimationFrame(frame);else end()}
+  let ended=false;function end(){if(ended)return;ended=true;try{box.removeChild(AR.domElement)}catch(e){}
+    sc.traverse(o=>{if(o.geometry&&![SG,SGL,CY,CN,BX].includes(o.geometry)&&o.geometry.dispose)o.geometry.dispose()});tex.dispose();revDone(run);done()}
+  requestAnimationFrame(frame)})}
 async function playAcc(a){
   if(window.THREE&&SG){try{await playAcc3D(a);return}catch(e){}}
   const run=++revRun,alive=()=>run===revRun,c=CH[a.cid];
@@ -1790,6 +1845,7 @@ function render(){
     if(ak!==accSeen){accSeen=ak;revSeen=rk;const a=ST.acc[ST.acc.length-1],others=shuffle(inv().filter(id=>id!==a.by)),outs=shuffle(CH.map(c=>c.id).filter(id=>!ST.ids.includes(id))),sn=[a.by].concat(others).slice(0,2),d={i:a.i,ok:a.ok,cid:ST.ids[a.i],bn:nmOf(a.by),sh:sn.map((p,k)=>outs[k]),shn:sn.map(nmOf)};fx(()=>playAcc(d));if(!a.ok&&ST.lv[a.by]===0){const g={nm:nmOf(a.by),me:a.by===ME.pid,mu:nmOf(ST.mu),av:d.sh[0]};fx(()=>playGameOver(g))}if(a.ok){const w={cid:ST.ids[a.i],ci:a.i,bn:nmOf(a.by),mn:nmOf(ST.mu),g:a.g||1,rows:ST.pl.slice().sort((x,y)=>y.pt-x.pt).map(p=>({nm:p.nm,pt:p.pt,win:p.id===a.by||p.id===ST.mu,role:p.id===ST.mu?'ミュート':'捜査官'}))};fx(()=>playWin(w))}}
     else if(rk!==revSeen){revSeen=rk;if(last&&last.v!==null){const l={qs:last.qs.slice(),v:last.v,mu:nmOf(ST.mu),m:!!isMute()};fx(()=>playReveal(l))}}
     const tk=ST.g+'-'+ST.t;if(ST.ph==='cards'&&tk!==turnSeen&&!ST.tut){turnSeen=tk;const tt=ST.t;fx(()=>playTurn(tt))}
+    if(ST.ph==='final'){const fk=(ST.hist||[]).length+'-'+ST.pl.map(p=>p.id+p.pt).join('.');if(fk!==finSeen){finSeen=fk;const rows=ST.pl.filter(p=>p.id!=='cpu'||true).map(p=>({nm:p.nm,pt:p.pt,me:p.id===ME.pid})).sort((a,b)=>b.pt-a.pt);fx(()=>playFinal(rows))}}
     const ak2=ST.g+'-'+ST.t;if(ST.ph==='mute'&&allSeen!==ak2){allSeen=ak2;const qs=inv().filter(id=>ST.sub[id]>=0).map(id=>ST.sub[id]),m=!!isMute();fx(()=>playAllIn(qs,m))}}
   renderBoard();
   const hostHere=isHost||peers.some(p=>p.presence&&p.presence.host&&p.presence.st);
