@@ -108,12 +108,12 @@ img.mos{image-rendering:pixelated}
 #rev .gover{font-family:"Shippori Mincho B1",serif;font-size:clamp(44px,13vw,76px);color:#ff2a3c;letter-spacing:.08em;margin:10px 0 0;opacity:0;text-shadow:0 1px 0 #6a0a14,0 2px 0 #5a0810,0 3px 0 #4a060c,0 4px 0 #3a0408,0 5px 0 #2a0206,0 12px 24px #000,0 0 30px rgba(255,30,50,.7)}
 #rev .gover.go{animation:slam .6s cubic-bezier(.2,1.6,.4,1) both,flk 3s 1s infinite}
 #rev.alarm{animation:alarm .5s steps(2) infinite}
-@keyframes alarm{50%{background:rgba(70,0,8,.97)}}
+@keyframes alarm{50%{background:#460008}}
 #rev .ans.go,#rev .gover.go,#rev .stampY.go,#rev .pr em.go{opacity:1}
 #rev .hbig .hwrap{max-width:min(100%,76vh);margin:0 auto}
 @media (min-aspect-ratio:5/4){#stage{container-type:size}#board{left:0;right:0;bottom:auto;margin:0 auto;width:min(calc(100cqw - 24px),calc((100cqh - 60px)*1.7));aspect-ratio:1.7;top:max(44px,calc((100cqh - min(calc(100cqw - 24px),calc((100cqh - 60px)*1.7))/1.7)/2 + 16px))}}
 @media (max-width:600px){#bgmB .t,#vcB .t{display:none}#hud .pill{padding:3px 6px;font-size:11px}#hud .pill.rm{display:none}#hud{gap:4px;flex-wrap:nowrap}#hud button{padding:2px 8px;font-size:12px;min-height:28px}}
-#rev.flash{background:rgba(120,0,10,.9)!important;transition:background .1s}
+#rev.flash{background:#78000a!important;transition:background .1s}
 .ph .tg{position:absolute;top:2px;right:-4px;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:2px;display:none;z-index:2}
 .ph.cul{outline-color:var(--red2);animation:pulse 1.6s infinite}.ph.cul .tg{display:block}
 @keyframes pulse{50%{box-shadow:0 0 22px 4px rgba(255,40,60,.7)}}
@@ -242,8 +242,9 @@ video.pv{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radiu
 #tarr{position:fixed;z-index:31;pointer-events:none;transform:translateX(-50%);font-size:38px;color:#ffcc33;text-shadow:0 0 12px #ffcc33,0 2px 0 #000;display:none;animation:tar .7s ease-in-out infinite alternate}#tarr.on{display:block}@keyframes tar{to{margin-top:12px}}
 @keyframes blk{50%{opacity:.3}}
 #tend{position:fixed;inset:0;z-index:33;background:#000e;display:none;place-content:center;text-align:center;padding:20px}#tend.on{display:grid}#tend .mincho{font-size:34px;font-weight:800;margin:0 0 8px}
-#rev{position:fixed;inset:0;z-index:18;display:none;background:rgba(5,3,4,.97);overflow-y:auto;padding:24px 18px;cursor:pointer}
+#rev{position:fixed;inset:0;z-index:18;display:none;background:#050304;overflow-y:auto;padding:24px 18px;cursor:pointer}
 #rev.on{display:block}
+body:has(#rev.on) #panel,body:has(#rev.on) #board{visibility:hidden}
 #rev .rin{max-width:480px;margin:6vh auto 0;text-align:center}
 #rev .rh{font-family:"Shippori Mincho B1",serif;font-size:15px;letter-spacing:.3em;color:var(--red2);animation:qin .5s both}
 #rev .qc{display:block;background:var(--paper);color:#1b1416;font-weight:800;padding:12px 14px;margin:12px auto;border-radius:3px;text-align:left;box-shadow:0 6px 0 #000;animation:qin .55s both}
@@ -1026,7 +1027,7 @@ function doGauge(v){const subs=inv().filter(id=>ST.sub[id]>=0);subs.forEach(id=>
   ST.log.push({qs:shuffle(subs.map(id=>ST.sub[id])),by:subs,v});ST.ph='talk';ST.rdy=[];setDL(60,14)}
 const PTS=t=>t<=2?3:t<=4?2:1;
 function doAcc(pid,i){ST.acT=ST.t;ST.acd=(ST.acd||[]).concat([pid]);
-  if(i===ST.cu){const g=PTS(ST.t);ST.acc.push({by:pid,i,ok:1,g,t:ST.t});ST.gain=g;ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid||p.id===ST.mu)p.pt+=g})}
+  if(i===ST.cu){const g=PTS(ST.t);ST.acc.push({by:pid,i,ok:1,g,t:ST.t});ST.gain=g;ST.win=pid;ST.ph='end';ST.dl=0;ST.pl.forEach(p=>{if(p.id===pid)p.pt+=g;else if(p.id===ST.mu)p.pt+=1})}
   else{ST.acc.push({by:pid,i,ok:0,t:ST.t});ST.lv[pid]--;ST.fail.push(i);if(!inv().some(id=>ST.lv[id]>0)){ST.ph='end';ST.win=null;ST.dl=0}else{const el=elig();ST.rdy=ST.rdy.filter(id=>el.includes(id));if(el.every(id=>ST.rdy.includes(id)))nextTurn(9);else setDL(60,9)}}}
 function elig(){return inv().filter(id=>ST.lv[id]>0)}
 function onTimeout(){
@@ -1438,10 +1439,10 @@ async function playWin(w){
   const run=++revRun,alive=()=>run===revRun,c=CH[w.cid];
   showRev(`<p class="rh">CASE CLOSED</p><div class="coin"><b>+${w.g}</b><b>+${w.g}</b><i></i><i></i><i></i></div><p class="win">告発成功！</p>
     <div class="wph">${photoTag(w.cid)}<div class="stampY" id="stY">有罪</div><p>No.${w.ci+1} ${esc(c.name)}（${esc(SP[c.sp].jp)}）</p></div>
-    <div class="pts">${w.rows.map((r,k)=>`<div class="pr ${r.win?'w':''}" id="pr${k}"><span>${esc(r.nm)}<small>${r.role}</small></span><em id="pe${k}">${r.win?'+'+w.g:''}</em><b id="pb${k}">${r.pt-(r.win?w.g:0)}</b></div>`).join('')}</div>
-    <p class="rto" style="margin-top:14px">${esc(w.bn)}さんと、ミュートの${esc(w.mn)}さんに <b style="color:#ffd34d">${w.g}ポイント</b>！</p>`);
+    <div class="pts">${w.rows.map((r,k)=>`<div class="pr ${r.win?'w':''}" id="pr${k}"><span>${esc(r.nm)}<small>${r.role}</small></span><em id="pe${k}">${r.win?'+'+(r.gg||w.g):''}</em><b id="pb${k}">${r.pt-(r.win?(r.gg||w.g):0)}</b></div>`).join('')}</div>
+    <p class="rto" style="margin-top:14px">${esc(w.bn)}さんに <b style="color:#ffd34d">${w.g}ポイント</b>、ミュートの${esc(w.mn)}さんに <b style="color:#ffd34d">1ポイント</b>！</p>`);
   fanfare();confetti(70);
-  await wait(1100);if(!alive())return;$('stY').classList.add('go');hit();say(`告発成功。${w.bn}さんと、ミュートの${w.mn}さんに、${w.g}ポイント。`);
+  await wait(1100);if(!alive())return;$('stY').classList.add('go');hit();say(`告発成功。${w.bn}さんに${w.g}ポイント、ミュートの${w.mn}さんに1ポイント。`);
   await wait(700);for(let k=0;k<w.rows.length;k++){if(!alive())return;$('pr'+k).classList.add('in');await wait(120)}
   await wait(500);if(!alive())return;
   w.rows.forEach((r,k)=>{if(r.win){$('pe'+k).classList.add('go');$('pb'+k).textContent=r.pt;blip(1200)}});confetti(40);
@@ -1825,7 +1826,7 @@ function saveNm(){const n=$('nm');if(n&&n.type!=='hidden'){ME.nm=n.value.trim().
 const RULESHTML=`<details class="box mt"><summary class="mincho" style="cursor:pointer">ルール</summary>
   <p>① 50人の住民から10人が選ばれ、その中に犯人が1人。</p><p>② 1人がミュート、残りが捜査官。犯人を知るのはミュートだけ（ミュートの画面には常に犯人が表示されます）。</p>
   <p>③ 捜査官には毎ターン新しい質問カードが3枚配られ（ターンごとに入れ替え）、毎ターン必ず1人1枚出します。</p><p>④ ミュートは出た質問を見て「そう思わない〜そう思う」のゲージを1本だけ決めます。どの質問への答えかは明かされません。</p>
-  <p>⑤ 捜査官は回答の後に告発できます（1人につき1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートにポイント。<b>早く当てるほど高得点</b>（1〜2ターン目：3点／3〜4ターン目：2点／5ターン目：1点）。無罪ならライフが1つ減ります。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>`;
+  <p>⑤ 捜査官は回答の後に告発できます（1人につき1ターンに1回まで）。ライフは1人2つ。ライフが0になるとゲームオーバーで、そのゲームには参加できません（次のゲームはライフ2で復活）。有罪なら告発者とミュートにポイント。告発者は<b>早く当てるほど高得点</b>（1〜2ターン目：3点／3〜4ターン目：2点／5ターン目：1点）、ミュートはいつでも<b>1点</b>。無罪ならライフが1つ減ります。</p><p>⑦ 制限時間：ホーム画面で1分・2分・5分・無制限から選べます（質問カードの提出・ミュートの回答・告発の判断それぞれ）。時間切れになると、ランダムに決まります。</p><p>⑥ 5ターン以内に当てられなければ得点なし。3試合の合計で勝負！</p></details>`;
 function CPUPARTHTML(){return `<p class="sub mt">ミュート役</p><div class="grid2" id="cpuSel"><button data-c="0" class="${CPU?'':'on'}">プレイヤー</button><button data-c="1" class="${CPU?'on':''}">🤖 CPU</button></div><p class="sub" style="margin-top:4px">${CPU?'CPUが犯人と質問の関係を判断してゲージで答えます。1人からでも遊べます。':'プレイヤーの1人がミュートになります（2人から）。'}</p>
   <p class="sub mt">制限時間（1回の行動ごと）</p><div class="grid2" id="tlSel" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[60,120,300,0].map(v=>`<button data-t="${v}" class="${TL===v?'on':''}">${tlName(v)}</button>`).join('')}</div><p class="sub" style="margin-top:4px">質問カードの提出・ミュートの回答・告発の判断それぞれにかかります。${TL?'時間切れはランダムに決まります。':'時間切れはありません。'}</p>`}
 function render(){
@@ -1842,7 +1843,7 @@ function render(){
   if(ST&&ST.log&&ST.ph!=='lobby'){
     if(ST.tmsg&&(ST.tmo||0)+''!==tmoSeen){tmoSeen=(ST.tmo||0)+'';const m=ST.tmsg;fx(()=>playTimeout(m))}
     const rk=ST.g+'-'+ST.log.length,ak=ST.g+'-'+ST.acc.length,last=ST.log[ST.log.length-1];
-    if(ak!==accSeen){accSeen=ak;revSeen=rk;const a=ST.acc[ST.acc.length-1],others=shuffle(inv().filter(id=>id!==a.by)),outs=shuffle(CH.map(c=>c.id).filter(id=>!ST.ids.includes(id))),sn=[a.by].concat(others).slice(0,2),d={i:a.i,ok:a.ok,cid:ST.ids[a.i],bn:nmOf(a.by),sh:sn.map((p,k)=>outs[k]),shn:sn.map(nmOf)};fx(()=>playAcc(d));if(!a.ok&&ST.lv[a.by]===0){const g={nm:nmOf(a.by),me:a.by===ME.pid,mu:nmOf(ST.mu),av:d.sh[0]};fx(()=>playGameOver(g))}if(a.ok){const w={cid:ST.ids[a.i],ci:a.i,bn:nmOf(a.by),mn:nmOf(ST.mu),g:a.g||1,rows:ST.pl.slice().sort((x,y)=>y.pt-x.pt).map(p=>({nm:p.nm,pt:p.pt,win:p.id===a.by||p.id===ST.mu,role:p.id===ST.mu?'ミュート':'捜査官'}))};fx(()=>playWin(w))}}
+    if(ak!==accSeen){accSeen=ak;revSeen=rk;const a=ST.acc[ST.acc.length-1],others=shuffle(inv().filter(id=>id!==a.by)),outs=shuffle(CH.map(c=>c.id).filter(id=>!ST.ids.includes(id))),sn=[a.by].concat(others).slice(0,2),d={i:a.i,ok:a.ok,cid:ST.ids[a.i],bn:nmOf(a.by),sh:sn.map((p,k)=>outs[k]),shn:sn.map(nmOf)};fx(()=>playAcc(d));if(!a.ok&&ST.lv[a.by]===0){const g={nm:nmOf(a.by),me:a.by===ME.pid,mu:nmOf(ST.mu),av:d.sh[0]};fx(()=>playGameOver(g))}if(a.ok){const w={cid:ST.ids[a.i],ci:a.i,bn:nmOf(a.by),mn:nmOf(ST.mu),g:a.g||1,rows:ST.pl.slice().sort((x,y)=>y.pt-x.pt).map(p=>({nm:p.nm,pt:p.pt,win:p.id===a.by||p.id===ST.mu,gg:p.id===ST.mu?1:(a.g||1),role:p.id===ST.mu?'ミュート':'捜査官'}))};fx(()=>playWin(w))}}
     else if(rk!==revSeen){revSeen=rk;if(last&&last.v!==null){const l={qs:last.qs.slice(),v:last.v,mu:nmOf(ST.mu),m:!!isMute()};fx(()=>playReveal(l))}}
     const tk=ST.g+'-'+ST.t;if(ST.ph==='cards'&&tk!==turnSeen&&!ST.tut){turnSeen=tk;const tt=ST.t;fx(()=>playTurn(tt))}
     if(ST.ph==='final'){const fk=(ST.hist||[]).length+'-'+ST.pl.map(p=>p.id+p.pt).join('.');if(fk!==finSeen){finSeen=fk;const rows=ST.pl.filter(p=>p.id!=='cpu'||true).map(p=>({nm:p.nm,pt:p.pt,me:p.id===ME.pid})).sort((a,b)=>b.pt-a.pt);fx(()=>playFinal(rows))}}
@@ -1910,7 +1911,7 @@ function pTalk(){
   bindForce()}
 function pEnd(){
   const c=ST.cu,last=ST.g>=TOTAL-1;
-  panel.innerHTML=guide(ST.win?`告発成功！ <em>${esc(nmOf(ST.win))}</em> さんとミュートの <em>${esc(nmOf(ST.mu))}</em> さんに${ST.gain||1}ポイント。`:'犯人は闇に消えた……。今回は誰にもポイントは入りません。')+
+  panel.innerHTML=guide(ST.win?`告発成功！ <em>${esc(nmOf(ST.win))}</em> さんに${ST.gain||1}ポイント、ミュートの <em>${esc(nmOf(ST.mu))}</em> さんに1ポイント。`:'犯人は闇に消えた……。今回は誰にもポイントは入りません。')+
    `<div class="box"><p class="sub">犯人は――</p><p style="font-weight:800;font-size:18px">${charLine(c)}</p>${pf(c)}</div>${scoreTable()}<h2 class="mt">このゲームの答え合わせ</h2>${histHtml(curRec(),true)}
    ${isHost?`<button class="red w" id="nx">${last?'最終結果へ':`第${ST.g+2}試合へ`}</button>`:guide('ホストが次へ進めるのを待っています',{wait:1})}`;
   const nx=$('nx');if(nx)nx.onclick=()=>act('next')}
