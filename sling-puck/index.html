@@ -19,13 +19,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:8px 10px;pointer-events:none;z-index:2}
 #hud[hidden]{display:none}
-.hp{background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:4px 10px 6px;min-width:128px;font-weight:700;font-size:13px;transition:background .15s}
+.hp{background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:4px 10px 6px;flex:0 1 160px;min-width:0;font-weight:700;font-size:13px;transition:background .15s}
 .hp.hit{background:rgba(200,30,20,.75)}
-.hp .t{display:flex;justify-content:space-between;gap:8px}.hp b{font-size:16px}
+.hp .t{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.hp b{font-size:16px}
 .hp .bar{height:7px;border-radius:9px;background:#3a2c20;margin-top:3px;overflow:hidden}.hp .bar i{display:block;height:100%;border-radius:9px;transition:width .4s}
 #hpMe .bar i{background:linear-gradient(90deg,#ffcf5a,#ff8a2a)}#hpOp .bar i{background:linear-gradient(90deg,#a99cff,#6b5cff)}
 #hpMe{text-align:right}#hpMe .t{flex-direction:row-reverse}
-#mid{background:rgba(0,0,0,.55);border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;white-space:nowrap;margin-top:6px}
+#mid{background:rgba(0,0,0,.55);border-radius:999px;padding:3px 10px;font-weight:700;font-size:12px;white-space:nowrap;margin-top:6px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 #big{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;font-weight:900;font-size:min(28vw,180px);color:#fff;text-shadow:0 6px 0 rgba(0,0,0,.5),0 0 40px rgba(255,181,71,.6);opacity:0;transition:opacity .2s}
 #big.on{opacity:1}
 #ov{position:fixed;inset:0;z-index:5;display:none;place-items:center;padding:14px;overflow-y:auto;background:radial-gradient(ellipse at 50% 30%,rgba(60,40,20,.72),rgba(10,7,5,.93))}
@@ -57,6 +57,20 @@ input{font:inherit;font-weight:900;font-size:26px;letter-spacing:.3em;text-align
 <canvas id="cv"></canvas>
 
 <style>
+/* ガチャ画面 */
+.gm{position:relative;border-radius:18px;padding:16px 8px;margin:4px 0 10px;background:radial-gradient(ellipse at 50% 0%,#5a3a1c,#221810);border:2px solid #6a4a28;overflow:hidden}
+.gw{position:absolute;inset:0;background:conic-gradient(from 0deg,transparent,rgba(255,210,120,.18),transparent 30%);opacity:0;transition:opacity .3s}
+.gm.go .gw{opacity:1;animation:gsp 1.2s linear infinite}
+@keyframes gsp{to{transform:rotate(1turn)}}
+.cap{position:relative;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff,#bbb);border:3px solid #fff;color:#666;font-weight:900;font-size:22px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.cap .coin{width:100%;max-width:none;font-size:14px;line-height:1;flex-direction:column;display:flex;align-items:center;justify-content:center;border-width:3px}
+.cap .coin small{font-size:10px;font-weight:700;margin-bottom:1px}
+.cap.roll{animation:shk .12s linear infinite}
+@keyframes shk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(4deg)}}
+.cap.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+.cap.rare{box-shadow:0 0 0 3px #ffd54a,0 0 22px #ffd54a}
+.cap.rare::after{content:"レア";position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;color:#2a1606;background:#ffd54a;border-radius:8px;padding:0 6px;white-space:nowrap}
 /* 選択画面 */
 .tray{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}
 .slot{width:50px;height:50px;border-radius:50%;border:2px dashed #6a5440;display:grid;place-items:center;font-size:12px;color:#7d6c58}
@@ -72,9 +86,9 @@ input{font:inherit;font-weight:900;font-size:26px;letter-spacing:.3em;text-align
 </style>
 
 <div id="hud" hidden>
-  <div class="hp" id="hpOp"><div class="t"><span>あいて <span id="xOp">0/5</span></span><b id="nOp">2000</b></div><div class="bar"><i id="bOp" style="width:100%"></i></div></div>
+  <div class="hp" id="hpOp"><div class="t"><span>あいて <span id="xOp">残り5</span></span><b id="nOp">2000</b></div><div class="bar"><i id="bOp" style="width:100%"></i></div></div>
   <div id="mid">—</div>
-  <div class="hp" id="hpMe"><div class="t"><span>じぶん <span id="xMe">0/5</span></span><b id="nMe">2000</b></div><div class="bar"><i id="bMe" style="width:100%"></i></div></div>
+  <div class="hp" id="hpMe"><div class="t"><span>じぶん <span id="xMe">残り5</span></span><b id="nMe">2000</b></div><div class="bar"><i id="bMe" style="width:100%"></i></div></div>
 </div>
 <div id="big"></div>
 <div id="corner"><button class="g" id="bSnd">🔊</button><button class="g" id="bQuit">やめる</button></div>
@@ -91,19 +105,19 @@ const K=520;                  // ゴムの強さ
 const DEC=300,LD=1.2;         // 摩擦
 const EW=.42,EP=.9;           // 反発（壁・コイン同士）
 const HP0=2000;               // プレイヤーのHP
-const COST=3000;              // 5枚のATK合計の上限
-const BATV=140;               // これより速くぶつかるとバトル
+const CONV=40;                // 相手の陣地でこれより遅くなったら、その陣地の人のコインになる
+const BATV=60;                // これより速くぶつかるとバトル
+const inGap=(x,y)=>Math.abs(x-W/2)<GAP/2+R*.6&&Math.abs(y-MID)<WT+R+6; // バトルは真ん中の穴だけ
 const EL=['火','草','水'];
 const sideOf=p=>p.y>MID?0:1;  // コインがどちらの陣地にあるか
 // コインID: 属性*10 + (ATK/100-1)  → 30枚
 const cEl=id=>Math.floor(id/10),cAtk=id=>(id%10+1)*100;
 // aがbの弱点をつくか（草は火が弱点、火は水が弱点、水は草が弱点）
 const adv=(a,b)=>(a===0&&b===1)||(a===2&&b===0)||(a===1&&b===2);
-function validPick(c){return Array.isArray(c)&&c.length===N&&new Set(c).size===N&&c.every(x=>Number.isInteger(x)&&x>=0&&x<30)&&c.reduce((s,x)=>s+cAtk(x),0)<=COST}
+function validPick(c){return Array.isArray(c)&&c.length===N&&new Set(c).size===N&&c.every(x=>Number.isInteger(x)&&x>=0&&x<30)}
 function randPick(){
-  for(let t=0;t<500;t++){const ids=[];while(ids.length<N){const x=Math.random()*30|0;if(!ids.includes(x))ids.push(x)}
-    const s=ids.reduce((a,x)=>a+cAtk(x),0);if(s<=COST&&s>=COST-400)return ids}
-  return [0,11,22,3,14];
+  const ids=[];while(ids.length<N){const x=Math.random()*30|0;if(!ids.includes(x))ids.push(x)}
+  return ids;
 }
 
 function pickState(){return {ph:'pick',picks:[null,null],hp:[HP0,HP0],pk:[],drag:[null,null],ev:[],win:-1,clr:[0,0],t:0}}
@@ -141,7 +155,7 @@ function landSpot(G,o,self){
   return {x:R+6+Math.random()*(W-2*R-12),y:(y0+y1)/2};
 }
 function launchHome(G,p){
-  const s=landSpot(G,p.o,p);p.fly={fx:p.x,fy:p.y,tx:s.x,ty:s.y,u:0};p.vx=p.vy=0;
+  const s=landSpot(G,p.o,p);p.fly={fx:p.x,fy:p.y,tx:s.x,ty:s.y,u:0};p.vx=p.vy=0;p.shot=0;
   for(let pl=0;pl<2;pl++)if(G.drag[pl]&&G.pk[G.drag[pl].i]===p)G.drag[pl]=null;
 }
 function battle(G,a,b){
@@ -174,9 +188,10 @@ function step(G,dt){
         const la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
         let nx=ax/la+bx/lb,ny=ay/la+by/lb;const ln=Math.hypot(nx,ny)||1;nx/=ln;ny/=ln;
         p.vx+=nx*K*s*dt;p.vy+=ny*K*s*dt;p.band=1;
-      }else if(p.band){p.band=0;const v=Math.hypot(p.vx,p.vy);if(v>250)G.ev.push(['s',Math.min(1,v/1000)])}
+      }else if(p.band){p.band=0;const v=Math.hypot(p.vx,p.vy);if(v>250){p.shot=1;G.ev.push(['s',Math.min(1,v/1000)])}}
       const v=Math.hypot(p.vx,p.vy);
       if(v>0){const nv=Math.max(0,v-DEC*dt)*(1-LD*dt);p.vx*=nv/v;p.vy*=nv/v}
+      if(p.shot&&v<60)p.shot=0; // 止まりかけたら「はじいたコイン」ではなくなる
     }
     p.x+=p.vx*dt;p.y+=p.vy*dt;
   }
@@ -187,7 +202,8 @@ function step(G,dt){
       if(d>=2*R)continue;if(d<1e-6){dx=1;dy=0;d=1e-6}else{dx/=d;dy/=d}
       const ia=dragged.has(i)?0:1,ib=dragged.has(j)?0:1;if(!ia&&!ib)continue;
       const rv=(b.vx-a.vx)*dx+(b.vy-a.vy)*dy;
-      if(a.o!==b.o&&-rv>BATV&&G.ph==='play'){battle(G,a,b);if(a.fly||b.fly)continue}
+      // バトルは、はじいたコインどうしが真ん中の穴でぶつかった時だけ
+      if(a.o!==b.o&&a.shot&&b.shot&&-rv>BATV&&inGap((a.x+b.x)/2,(a.y+b.y)/2)&&G.ph==='play'){battle(G,a,b);if(a.fly||b.fly)continue}
       const ov=2*R-d,sum=ia+ib;a.x-=dx*ov*ia/sum;a.y-=dy*ov*ia/sum;b.x+=dx*ov*ib/sum;b.y+=dy*ov*ib/sum;
       if(rv<0){const jm=-(1+EP)*rv/sum;a.vx-=jm*ia*dx;a.vy-=jm*ia*dy;b.vx+=jm*ib*dx;b.vy+=jm*ib*dy;if(it===0&&-rv>60)G.ev.push(['h',Math.min(1,-rv/900)])}
     }
@@ -202,16 +218,19 @@ function step(G,dt){
       if(it===0&&hit>80)G.ev.push(['w',Math.min(1,hit/1000)]);
     }
   }
+  for(let i=0;i<pk.length;i++){const p=pk[i];if(p.fly||dragged.has(i))continue;const sd=sideOf(p);
+    if(sd!==p.o&&Math.hypot(p.vx,p.vy)<CONV){p.o=sd;G.ev.push(['c',Math.round(p.x),Math.round(p.y),sd])}}
 }
 // 相手陣地に渡った自分のコインの数
-function crossed(S,pl){let n=0;for(const p of S.pk)if(p.o===pl&&!p.fly&&!(p.h>0)&&sideOf({y:p.ry??p.y})!==pl)n++;return n}
+// 自分の陣地にあるコインの数（飛んで戻っている途中のものも数える）
+function fieldCount(S,pl){let n=0;for(const p of S.pk){if(p.fly||p.h>0){if(p.o===pl)n++}else if(sideOf({y:p.ry??p.y})===pl)n++}return n}
 function tick(G,dt){
   if(G.ph==='cd'){G.t-=dt;if(G.t<=0){G.ph='play';G.t=0;G.ev.push(['go',1])}}
   const sub=4,h=dt/sub;for(let k=0;k<sub;k++)step(G,h);
   if(G.ph==='play'){
     for(let pl=0;pl<2;pl++)if(G.hp[1-pl]<=0){G.ph='end';G.win=pl;G.why='hp'}
-    if(G.ph==='play')for(let pl=0;pl<2;pl++){G.clr[pl]=crossed(G,pl)===N?G.clr[pl]+dt:0;
-      if(G.clr[pl]>.45&&G.ph==='play'){G.ph='end';G.win=pl;G.why='all'}}
+    if(G.ph==='play')for(let pl=0;pl<2;pl++){G.clr[pl]=fieldCount(G,pl)===0?G.clr[pl]+dt:0;
+      if(G.clr[pl]>.45&&G.ph==='play'){G.ph='end';G.win=pl;G.why='clear'}}
     if(G.ph==='end'){G.drag=[null,null];G.ev.push(['end',G.win])}
   }
 }
@@ -259,6 +278,10 @@ function snd(type,v){if(!SND||!AC)return;const t=AC.currentTime;
   else if(type==='l'){noise(.08,.35,900);tone(300,.1,.12,'triangle')}
   else if(type==='b'){noise(.25,.7,1800);tone(880,.12,.2,'square',440);tone(1320,.25,.12,'triangle',null,.08)}
   else if(type==='hurt'){tone(200,.35,.22,'sawtooth',80)}
+  else if(type==='tick'){tone(1200+Math.random()*400,.03,.05,'square')}
+  else if(type==='pop'){tone(660,.12,.15,'triangle',990)}
+  else if(type==='rare'){[784,988,1319].forEach((f,i)=>tone(f,.3,.15,'triangle',null,i*.07))}
+  else if(type==='conv'){tone(520,.15,.1,'sine',780)}
   else if(type==='cd'){tone(660,.12,.18,'square')}
   else if(type==='go'){tone(990,.3,.2,'square')}
   else if(type==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,.4,.18,'triangle',null,i*.11))}
@@ -269,6 +292,7 @@ function playEv(ev){const now=performance.now();for(const e of ev){
   if(e[0]==='end'){snd(e[1]===ME?'win':'lose');continue}
   if(e[0]==='go'){snd('go');continue}
   if(e[0]==='b'){snd('b');showBattle(e);continue}
+  if(e[0]==='c'){snd('conv');CONVS.push({x:e[1],y:e[2],o:e[3],t:0});continue}
   if((e[0]==='h'||e[0]==='w')&&now-lastSnd<25)continue;lastSnd=now;snd(e[0],e[1])}}
 
 /* ================= 通信 ================= */
@@ -368,7 +392,6 @@ let ME=0;           // 自分は0（下）か1（上）か
 let G=null;         // ホスト・練習での正のゲーム状態
 let V=null;         // ゲスト側の表示用状態
 let SCORE=[0,0],CODE='',lastRecv=0,lastSent=0,lastEv=-1,EVN=0,EVQ=[],FRAME=0;
-let MYPICK=null;    // 前回えらんだ5枚
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -377,16 +400,16 @@ function ovOff(){$('ov').classList.remove('on');OVK=''}
 let OVK='';         // いま出している札の種類
 const CYC=`<p class="cyc"><span class="e0">火</span> は <span class="e1">草</span> に強い ・ <span class="e1">草</span> は <span class="e2">水</span> に強い ・ <span class="e2">水</span> は <span class="e0">火</span> に強い</p>`;
 const RULES=`<div class="rules">
-<p>🪙 ATK100〜1000・<b>火/草/水</b>の30枚から<b>5枚</b>えらぶ（ATK合計${COST}まで）。</p>
+<p>🎰 はじめに<b>ガチャ</b>で、ATK100〜1000・<b>火/草/水</b>の30枚から<b>5枚</b>が決まる。</p>
 <p>🖐 自分の陣地のコインをつかんで後ろのゴムまで引き、はなすと発射。</p>
-<p>⚔ 相手のコインにぶつかると<b>バトル</b>。ATKが高い方の勝ち。弱点をついた側はATK<b>2倍</b>。負けたコインは持ち主の陣地へ飛んで戻り、<b>ATKの差</b>がその人のHP（${HP0}）から減る。</p>
-<p>🏆 相手のHPを0にするか、自分の5枚を全部相手の陣地に送りこんだら勝ち。</p></div>`;
+<p>⚔ はじいたコインどうしが<b>真ん中の穴</b>でぶつかると<b>バトル</b>。ATKが高い方の勝ち。弱点をついた側はATK<b>2倍</b>。負けたコインは持ち主の陣地へ飛んで戻り、<b>ATKの差</b>がその人のHP（${HP0}）から減る。</p>
+<p>🔄 相手の陣地に入って止まったコインは、<b>その陣地の人のコイン</b>になる。</p><p>🏆 相手のHPを0にするか、自分の陣地を空っぽにしたら勝ち。</p></div>`;
 
 function title(msg){
   netClose();$('big').classList.remove('on');cdShown=-1;endShown=false;OVK='';
   MODE='title';G=V=null;$('hud').hidden=true;$('corner').classList.remove('on');
   const lv=['よわい','ふつう','つよい'].map((n,i)=>`<button class="${i===CPU.lv?'on':''}" data-lv="${i}">${n}</button>`).join('');
-  ov(`<h1>スリングパック</h1><p class="sub">ゴムではじく、属性コインバトル</p>
+  ov(`<h1>スリングパック</h1><p class="sub">ゴムではじく、ガチャ属性コインバトル</p>
   <button id="bHost">部屋を作る</button>
   <div class="row"><input id="iCode" maxlength="4" placeholder="CODE" autocomplete="off"><button class="g" id="bJoin" style="flex:.6">入る</button></div>
   <div class="msg">${msg?esc(msg):''}</div>
@@ -402,27 +425,29 @@ function title(msg){
 function inGame(){$('hud').hidden=false;$('corner').classList.add('on')}
 function startCpu(){MODE='cpu';ME=0;SCORE=[0,0];G=pickState();CPU.st='wait';CPU.t=1;inGame()}
 
-/* 5枚えらぶ画面 */
-let SEL=[],sentPick=false;
+/* ガチャ画面 */
+let SEL=[],sentPick=false,gachaT=[];
 function pickUI(){
-  OVK='pick';sentPick=false;
-  SEL=(MYPICK&&validPick(MYPICK))?MYPICK.slice():[];
-  const rows=[0,1,2].map(e=>`<div class="erow"><span class="e${e}">${EL[e]}</span><div class="coins">${Array.from({length:10},(_,k)=>{const id=e*10+k;return `<button class="coin c${e}" data-id="${id}" aria-label="${EL[e]} ${cAtk(id)}">${cAtk(id)}</button>`}).join('')}</div></div>`).join('');
-  ov(`<h2>コインを5枚えらぶ</h2>${CYC}<div class="tray" id="tray"></div><div class="cost" id="cost"></div>${rows}
-    <div class="row" style="margin-top:8px"><button class="g" id="bRand">おまかせ</button><button id="bOk">これで戦う</button></div><div class="wait" id="pw"></div>`);
-  document.querySelectorAll('.coin').forEach(b=>b.onclick=()=>{if(sentPick)return;const id=+b.dataset.id,i=SEL.indexOf(id);
-    if(i>=0)SEL.splice(i,1);else if(SEL.length<N)SEL.push(id);pickDraw()});
-  $('bRand').onclick=()=>{if(sentPick)return;SEL=randPick();pickDraw()};
-  $('bOk').onclick=()=>{if(sentPick||!validPick(SEL))return;sentPick=true;MYPICK=SEL.slice();submitPick(SEL.slice());pickDraw()};
-  pickDraw();
+  OVK='pick';sentPick=false;SEL=[];gachaT.forEach(clearTimeout);gachaT=[];
+  ov(`<h2>コインガチャ</h2>${CYC}<div class="gm" id="gm"><div class="gw"></div><div class="tray" id="tray">${Array.from({length:N},(_,i)=>`<div class="cap" id="cap${i}"><span>?</span></div>`).join('')}</div></div>
+    <p class="sub" id="gs">30枚の中から5枚が出るよ</p>
+    <button id="bSpin">ガチャを回す！</button><button id="bOk" hidden>これで戦う</button><div class="wait" id="pw"></div>`);
+  $('bSpin').onclick=()=>{au();$('bSpin').disabled=true;spin()};
+  $('bOk').onclick=()=>{if(sentPick||!validPick(SEL))return;sentPick=true;$('bOk').disabled=true;submitPick(SEL.slice());if(MODE!=='cpu')$('pw').textContent='相手のガチャを待っています…'};
 }
-function pickDraw(){
-  const sum=SEL.reduce((s,x)=>s+cAtk(x),0);
-  $('tray').innerHTML=Array.from({length:N},(_,i)=>SEL[i]!==undefined?`<div class="coin c${cEl(SEL[i])} on" style="width:50px;max-width:50px">${cAtk(SEL[i])}</div>`:`<div class="slot">${i+1}</div>`).join('');
-  const c=$('cost');c.textContent=`ATK合計 ${sum} / ${COST}`;c.classList.toggle('over',sum>COST);
-  document.querySelectorAll('.coin[data-id]').forEach(b=>{const id=+b.dataset.id,on=SEL.includes(id);b.classList.toggle('on',on);b.classList.toggle('off',!on&&(SEL.length>=N||sum+cAtk(id)>COST||sentPick))});
-  $('bOk').disabled=sentPick||!validPick(SEL);$('bRand').disabled=sentPick;
-  if(sentPick)$('pw').textContent=MODE==='cpu'?'':'相手がえらぶのを待っています…';
+function capHTML(id){return `<div class="coin c${cEl(id)}"><small>${EL[cEl(id)]}</small>${cAtk(id)}</div>`}
+function spin(){
+  SEL=randPick();$('gm').classList.add('go');
+  SEL.forEach((id,i)=>{
+    const t0=450+i*650;
+    gachaT.push(setTimeout(()=>{const c=$('cap'+i);if(!c)return;c.classList.add('roll');
+      let k=0;const iv=setInterval(()=>{if(!$('cap'+i)){clearInterval(iv);return}c.innerHTML=capHTML(Math.random()*30|0);if(++k%2)snd('tick')},60);
+      gachaT.push(setTimeout(()=>{clearInterval(iv);if(!$('cap'+i))return;c.classList.remove('roll');c.classList.add('pop');if(cAtk(id)>=900)c.classList.add('rare');
+        c.innerHTML=capHTML(id);snd(cAtk(id)>=900?'rare':'pop',1)},420))},t0));
+  });
+  gachaT.push(setTimeout(()=>{if(!$('bOk'))return;$('gm').classList.remove('go');
+    const sum=SEL.reduce((s,x)=>s+cAtk(x),0);$('gs').textContent=`ATK合計 ${sum}`;
+    $('bSpin').hidden=true;$('bOk').hidden=false},450+N*650+250));
 }
 function submitPick(c){
   if(MODE==='guest'){send({t:'pick',c});return}
@@ -523,23 +548,26 @@ $('bQuit').onclick=()=>{const b=$('bQuit');if(MODE==='cpu'||performance.now()-qu
 $('bSnd').onclick=()=>{SND=!SND;$('bSnd').textContent=SND?'🔊':'🔇';au()};
 
 /* ================= バトル演出 ================= */
-let POPS=[];
+let POPS=[],CONVS=[];
 function showBattle(e){
   const [,x,y,ao,ael,aatk,aeff,bo,bel,batk,beff,lose,dmg]=e;
   // 自分のコインを左に
   const L=ao===ME?{el:ael,atk:aatk,eff:aeff,o:ao}:{el:bel,atk:batk,eff:beff,o:bo};
   const Rr=ao===ME?{el:bel,atk:batk,eff:beff,o:bo}:{el:ael,atk:aatk,eff:aeff,o:ao};
-  POPS.push({x,y,L,R:Rr,lose,dmg,t:0});
+  const busy=new Set(POPS.filter(q=>q.t<1.8).map(q=>q.slot));let slot=0;while(busy.has(slot))slot++;
+  POPS.push({x,y,L,R:Rr,lose,dmg,t:0,slot});
   if(lose>=0){const el=$(lose===ME?'hpMe':'hpOp');el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),350);if(lose===ME)setTimeout(()=>snd('hurt'),120)}
 }
 const ECOL=[['#ffb38a','#d9381a'],['#b6f0a0','#2a8a35'],['#a9dcff','#1d5fc4']];
 function drawPops(dt){
   ctx.setTransform(DPR,0,0,DPR,0,0);
+  CONVS=CONVS.filter(c=>(c.t+=dt)<.6);
+  for(const c of CONVS){const [x,y]=toScreen(c.x,c.y),u=c.t/.6;ctx.strokeStyle=c.o===ME?`rgba(255,213,74,${1-u})`:`rgba(160,145,255,${1-u})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,(R+4+u*22)*VIEW.s,0,7);ctx.stroke()}
   POPS=POPS.filter(p=>(p.t+=dt)<2.2);
   for(const p of POPS){
     const [sx,sy0]=toScreen(p.x,p.y),k=Math.min(1,p.t/.18),fade=p.t>1.8?1-(p.t-1.8)/.4:1;
     const sc=.6+.4*k+(p.t<.3?Math.sin(p.t/.3*Math.PI)*.12:0),sy=sy0-30-p.t*14;
-    const bw=210,bh=74,cx=Math.max(bw/2+6,Math.min(innerWidth-bw/2-6,sx)),cy=Math.max(bh/2+50,Math.min(innerHeight-bh/2-60,sy));
+    const bw=210,bh=74,cx=Math.max(bw/2+6,Math.min(innerWidth-bw/2-6,sx)),cy=Math.max(bh/2+50,Math.min(innerHeight-bh/2-60,sy))+(p.slot||0)*(bh+12);
     ctx.save();ctx.globalAlpha=fade;ctx.translate(cx,cy);ctx.scale(sc,sc);
     ctx.fillStyle='rgba(20,14,9,.92)';ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;
     rrc(-bw/2,-bh/2,bw,bh,14);ctx.fill();ctx.stroke();
@@ -629,6 +657,9 @@ function draw(S,dragI){
     const g=ctx.createLinearGradient(0,MID-WT,0,MID+WT);g.addColorStop(0,'#b0743a');g.addColorStop(1,'#7a4a22');ctx.fillStyle=g;rr(x0,MID-WT,x1-x0,WT*2,3);ctx.fill();
     ctx.strokeStyle='rgba(255,230,180,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0+3,MID-WT+1.5);ctx.lineTo(x1-3,MID-WT+1.5);ctx.stroke()};
   wall(-2,W/2-GAP/2);wall(W/2+GAP/2,W+2);
+  {const t=performance.now()/1000,a=.18+.08*Math.sin(t*3),g=ctx.createRadialGradient(W/2,MID,2,W/2,MID,GAP*.8);
+   g.addColorStop(0,`rgba(255,120,40,${a+.1})`);g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(W/2,MID,GAP*.8,WT+R+6,0,0,7);ctx.fill();
+   ctx.save();ctx.translate(W/2,MID);if(VIEW.f<0)ctx.rotate(Math.PI);ctx.fillStyle=`rgba(120,40,10,${.35+a})`;ctx.font='900 9px "Zen Maru Gothic",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚔',0,0);ctx.restore()}
   // 飛んでいるコインは最後（上）に描く
   const order=S.pk.map((p,i)=>i).sort((a,b)=>(S.pk[a].h||0)-(S.pk[b].h||0));
   for(const i of order)drawCoin(S.pk[i],i===dragI);
@@ -640,8 +671,8 @@ function hudUpdate(S,ph,t,win,why){
   const hp=S.hp||[HP0,HP0];
   $('nMe').textContent=hp[ME];$('nOp').textContent=hp[1-ME];
   $('bMe').style.width=(hp[ME]/HP0*100)+'%';$('bOp').style.width=(hp[1-ME]/HP0*100)+'%';
-  $('xMe').textContent=crossed(S,ME)+'/5';$('xOp').textContent=crossed(S,1-ME)+'/5';
-  $('mid').textContent=MODE==='cpu'?`練習 ${['よわい','ふつう','つよい'][CPU.lv]}  ${SCORE[0]}-${SCORE[1]}`:`${SCORE[ME]} - ${SCORE[1-ME]}`;
+  $('xMe').textContent='残り'+fieldCount(S,ME);$('xOp').textContent='残り'+fieldCount(S,1-ME);
+  $('mid').textContent=MODE==='cpu'?`CPU ${SCORE[0]}-${SCORE[1]}`:`${SCORE[ME]} - ${SCORE[1-ME]}`;
   const big=$('big');
   if(ph==='pick'){
     if(OVK!=='pick')pickUI();
@@ -652,7 +683,7 @@ function hudUpdate(S,ph,t,win,why){
   else if(cdShown>0){cdShown=0;big.textContent='GO!';big.classList.add('on');setTimeout(()=>{if(cdShown===0)big.classList.remove('on')},600)}
   if(ph==='end'&&!endShown){endShown=true;local={i:-1,pid:null};
     const wonMe=win===ME;
-    const reason=why==='hp'?(wonMe?'相手のHPを0にした！':'HPが0になった…'):(wonMe?'5枚ぜんぶ相手の陣地に送りこんだ！':'相手に5枚ぜんぶ送りこまれた…');
+    const reason=why==='hp'?(wonMe?'相手のHPを0にした！':'HPが0になった…'):(wonMe?'自分の陣地を空っぽにした！':'相手が先に陣地を空っぽにした…');
     setTimeout(()=>{if(MODE==='title')return;OVK='end';ov(`<h2 style="font-size:40px;color:${wonMe?'var(--acc)':'var(--blue)'}">${wonMe?'かち！':'まけ…'}</h2>
       <p class="sub">${reason}</p><div class="code" style="letter-spacing:.1em">${SCORE[ME]} - ${SCORE[1-ME]}</div>
       <button id="bAgain">もう一回（コインをえらびなおす）</button><button class="g" id="bTitle">タイトルへ</button><div class="msg" id="am"></div>`);
@@ -694,7 +725,7 @@ let DEMO=null,demoT=0;
 function demoTick(dt){demoT-=dt;
   if(demoT<=0){demoT=.9;const pl=Math.random()<.5?0:1;const mine=DEMO.pk.filter(p=>p.o===pl&&!p.fly&&sideOf(p)===pl);
     if(mine.length){const p=mine[Math.random()*mine.length|0];p.vx=(Math.random()-.5)*300;p.vy=(pl===0?-1:1)*(650+Math.random()*350)}}
-  if(crossed(DEMO,0)===N||crossed(DEMO,1)===N||DEMO.hp[0]<=0||DEMO.hp[1]<=0){DEMO=newGame([randPick(),randPick()]);DEMO.ph='play'}
+  if(fieldCount(DEMO,0)===0||fieldCount(DEMO,1)===0||DEMO.hp[0]<=0||DEMO.hp[1]<=0){DEMO=newGame([randPick(),randPick()]);DEMO.ph='play'}
   const sub=4;for(let k=0;k<sub;k++)step(DEMO,dt/sub);DEMO.ev=[];
 }
 requestAnimationFrame(loop);
@@ -706,7 +737,7 @@ if(qr&&/^[A-Z0-9]{4}$/i.test(qr)){title();
   $('bGo').onclick=()=>{au();history.replaceState(null,'',location.pathname);join(qr.toUpperCase())};
   $('bNo').onclick=()=>{history.replaceState(null,'',location.pathname);title()};
 }else title();
-window.__SP={get G(){return G},get V(){return V},get MODE(){return MODE},step,newGame,pickState,tick,grab,moveTo,release,crossed,bandS,battle,adv,randPick,validPick,BY,R,MID};
+window.__SP={get G(){return G},get V(){return V},get MODE(){return MODE},step,newGame,pickState,tick,grab,moveTo,release,fieldCount,bandS,battle,adv,randPick,validPick,BY,R,MID};
 </script>
 </body>
 </html>
