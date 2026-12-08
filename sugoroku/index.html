@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8ec5ff;color:var(--in
 </head>
 <body>
 <style>
-#view{position:fixed;inset:0;touch-action:none}
+#view{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
 #hud{position:fixed;left:0;right:0;top:0;padding:10px 10px 0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 #top{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .pc{background:var(--card);border-radius:12px;padding:5px 10px 5px 6px;display:flex;gap:6px;align-items:center;box-shadow:0 2px 0 rgba(0,0,0,.12);border:2px solid transparent;font-size:13px}
@@ -476,7 +476,7 @@ cv.addEventListener('pointermove',e=>{
 cv.addEventListener('wheel',e=>{e.preventDefault();view.dist=Math.min(70,Math.max(4,view.dist*(1+e.deltaY*.001)))},{passive:false});
 $('bReset').onclick=()=>{view=DEF();viewAll=false};
 
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?62:50;cam.updateProjectionMatrix()}
+function resize(){const w=$('view').clientWidth||innerWidth,h=$('view').clientHeight||innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?62:50;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 const ray=new THREE.Raycaster(),towerMat=tower.material;
 const wrap=x=>((x+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
