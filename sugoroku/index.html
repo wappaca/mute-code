@@ -47,6 +47,7 @@ button.sub{background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 #box h2{margin:0 0 6px;font-size:22px}
 #box p{margin:0 0 12px}
 #btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#croon[hidden]{display:none}
 #croon{display:block;margin:0 auto 8px;width:240px;height:240px}
 #rules{text-align:left;font-size:14px;margin:0 0 12px;padding-left:1.2em}
 .pc.off{opacity:.5}
@@ -207,7 +208,7 @@ for(let s=0;s<4;s++){
   const lc=document.createElement('canvas');lc.width=lc.height=128;const x=lc.getContext('2d');
   x.fillStyle=SIDE_COL[s];x.beginPath();x.arc(64,64,58,0,7);x.fill();x.fillStyle='#1d2433';x.font='800 70px "M PLUS Rounded 1c",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s+1,64,70);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(lc)}));
-  sp.position.copy(cellPos(s*8+4)).addScaledVector(n,3.2);sp.position.y+=3.2;sp.scale.set(1.3,1.3,1);scene.add(sp);
+  sp.position.copy(cellPos(s*8+4)).addScaledVector(n,-.4);sp.position.y+=4.6;sp.scale.set(.9,.9,1);scene.add(sp);
 }
 
 function animal(c){
@@ -480,7 +481,7 @@ addEventListener('resize',resize);resize();
 const ray=new THREE.Raycaster(),towerMat=tower.material;
 const wrap=x=>((x+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 function activeSide(){if(camSide!==null)return camSide;if(!P.length)return 0;const i=P[cur].pos;return i>=GOAL?3:sideOf(i)}
-const target=()=>viewAll||!P.length?new THREE.Vector3(0,GOAL*H/2,0):(ball.visible?ball.position:P[cur].obj.position).clone().add(new THREE.Vector3(0,.7,0));
+const target=()=>viewAll||!P.length?new THREE.Vector3(0,GOAL*H/2,0):(ball.visible?ball.position:camSide!==null?cellPos(camSide*8+4):P[cur].obj.position).clone().add(new THREE.Vector3(0,.7,0));
 const S={yaw:0,pitch:.5,dist:14,T:target()};S.yaw=Math.atan2(N[0][0],N[0][1]);
 function loop(){
   const s=activeSide(),base=Math.atan2(N[s][0],N[s][1]);
