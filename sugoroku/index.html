@@ -444,7 +444,7 @@ async function replay(info,pf,s){
 }
 async function animSwitch(on){
   const back=new V(Math.sin(S.yaw),0,Math.cos(S.yaw));
-  camOv=()=>({pos:SW.pos.clone().addScaledVector(back,13).add(new V(0,9,0)),look:SW.pos.clone().add(new V(0,4,0)),k:.05});
+  camOv=()=>({pos:SW.pos.clone().addScaledVector(back,20).add(new V(0,13,0)),look:SW.pos.clone().add(new V(0,5,0)),k:.05});
   await wait(1500);sfx('lever');
   const a0=lever.rotation.z,a1=on?.65:-.65;
   await tween(900,t=>lever.rotation.z=a0+(a1-a0)*(1-(1-t)**3));
