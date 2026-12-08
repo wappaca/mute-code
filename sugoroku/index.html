@@ -290,6 +290,7 @@ for(let s=0;s<4;s++){
 }
 
 {const g=new THREE.BufferGeometry(),n=500,pa=new Float32Array(n*3);for(let i=0;i<n;i++){pa[i*3]=Math.random()*80-40;pa[i*3+1]=BASE-8+Math.random()*40;pa[i*3+2]=Math.random()*80-40}g.setAttribute('position',new THREE.BufferAttribute(pa,3));var windMat=new THREE.PointsMaterial({color:'#c9d6ff',size:.08,transparent:true,opacity:.3,depthWrite:false});var wind=new THREE.Points(g,windMat);scene.add(wind)}
+const lamp=new THREE.PointLight('#ffd9a0',1.4,9,1.6);scene.add(lamp);
 /* ===== 天空クルーン（白＝外周レール行き／紫＝赤マスのシュート行き）とスイッチ ===== */
 const coneY=r=>Math.max(0,(r-.9)/2.6*1.5);
 const CR=[{c:new V(-4.6,TOP+8,0),white:true,col:'#ffffff'},{c:new V(4.6,TOP+8,0),white:false,col:'#b48af0'}];
@@ -601,6 +602,7 @@ function loop(){
   ray.set(cam.position,dir.normalize());ray.far=len;
   const hide=len>0&&ray.intersectObject(tower).length>0;
   towerMat.transparent=hide;towerMat.opacity+=((hide?.18:1)-towerMat.opacity)*.2;towerMat.depthWrite=!hide;
+  if(P[cur]){lamp.position.copy(P[cur].obj.position).add(new V(0,3.2,0))}
   updateDice(now);wind.position.x=((now/40)%60)-30;windMat.opacity=.25+.1*Math.sin(now/700);beacons.forEach(b=>b.visible=Math.floor(now/900)%2===0);
   renderer.render(scene,cam);requestAnimationFrame(loop);
 }
