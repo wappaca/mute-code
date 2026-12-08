@@ -499,6 +499,7 @@ function loop(){
   lamp.scale.setScalar(dangerOn?1+Math.sin(performance.now()/150)*.12:1);
   renderer.render(scene,cam);requestAnimationFrame(loop);
 }
+window.__dbg=()=>JSON.stringify({S,view,cam:cam.position,started,aspect:cam.aspect,fov:cam.fov,cur,P:P.map(p=>p.pos)});
 hud();loop();
 }
 </script>
