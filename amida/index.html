@@ -50,7 +50,10 @@ h1 span{color:var(--acc)}
 .arw{position:absolute;width:30px;height:30px;padding:0;border-radius:8px;background:#3d3960;color:var(--ink);font-size:14px}
 .arw.on{background:var(--acc);color:#2b1d00}
 .mark{position:absolute;display:grid;place-items:center;font-size:24px}
-.mark.start{font-size:13px;font-weight:800;color:#2b1d00;background:var(--acc);border-radius:99px;padding:2px 8px}
+.stb{position:absolute;width:52px;height:28px;padding:0;font-size:12px;border-radius:99px;background:#3d3960;color:var(--ink);z-index:70}
+.stb.on{background:var(--acc);color:#2b1d00;animation:pulse 1s infinite}
+.stb.sel{background:var(--acc);color:#2b1d00;opacity:1}
+@keyframes pulse{50%{transform:scale(1.1)}}
 #trace{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:60}
 #trace polyline{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(255,183,3,.8))}
 #info{width:min(420px,100%);background:var(--panel);border-radius:14px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:12px;min-height:78px}
@@ -91,7 +94,7 @@ h1 span{color:var(--acc)}
       <li>あみだくじのカード20枚（横4×縦5）が表で並ぶ。<b>30秒</b>でみんなで覚える。</li>
       <li>カードが裏返る。手番の人はサイコロ（1〜3）を振り、<b>行か列を1本</b>選んで出目の分だけずらす。はみ出したカードは反対側から戻ってくる。</li>
       <li>直前の人の操作をそのまま元に戻すずらし方はできない。</li>
-      <li>全員が1回ずつ動かしたら表にして、スタートからあみだくじをたどる。</li>
+      <li>全員が1回ずつ動かしたら、<b>最後に動かした人</b>がスタートの場所を決める。そこから表にしてあみだくじをたどる。</li>
       <li>👑王冠に着いたら1点、💣爆弾なら0点。手番の順番をずらしながら<b>4ラウンド</b>で<b>3点</b>取ればクリア！</li>
       <li>カードの横線は<b>右どなりの列</b>につながる。いちばん右の列の横線は行き止まり。</li>
       <li>ずらしている間は<b>しゃべるの禁止</b>（ジェスチャーもなし）。</li>
@@ -111,13 +114,13 @@ h1 span{color:var(--acc)}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const COLS=4,ROWS=5,START=1,CROWN=2,MEMO_MS=30000,ROUNDS=4,TARGET=3;
+const COLS=4,ROWS=5,CROWN=2,MEMO_MS=30000,ROUNDS=4,TARGET=3;
 const NAMES=['あか','あお','みどり','きいろ'],COLORS=['#ff6b6b','#4dabf7','#51cf66','#fcc419'];
 const rnd=n=>Math.floor(Math.random()*n),mod=(a,n)=>((a%n)+n)%n,wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ===== ルール（ホストとローカルで実行） ===== */
-function trace(b){
-  let c=START;const pts=[[c,0]];
+function trace(b,s){
+  let c=s;const pts=[[c,0]];
   for(let r=0;r<ROWS;r++)for(let h=0;h<3;h++){
     const y=r+(h+1)/4;
     if(c<COLS-1&&b[r*COLS+c].h===h){pts.push([c,y]);c++;pts.push([c,y])}
@@ -125,7 +128,7 @@ function trace(b){
   }
   pts.push([c,ROWS]);return{col:c,pts};
 }
-function newBoard(){let b;for(let t=0;t<300;t++){b=[...Array(COLS*ROWS)].map((_,i)=>({id:i,h:rnd(3)}));if(trace(b).col!==CROWN)break}return b}
+function newBoard(){return[...Array(COLS*ROWS)].map((_,i)=>({id:i,h:rnd(3)}))}
 function shift(b,ax,idx,dir,k){
   const n=b.slice();
   if(ax==='r')for(let c=0;c<COLS;c++)n[idx*COLS+c]=b[idx*COLS+mod(c-dir*k,COLS)];
@@ -139,7 +142,7 @@ let S=null,memoT=null;
 function hostNewGame(n){S={n,online:[...Array(n)].map(()=>true),round:0,score:0,results:[],seq:0};startRound()}
 function startRound(){
   S.round++;S.board=newBoard();S.prev=null;S.last=null;S.phase='memo';S.memoEnd=Date.now()+MEMO_MS;
-  S.first=(S.round-1)%S.n;S.turn=0;S.cur=S.first;S.dice=0;S.res=null;S.seq++;
+  S.first=(S.round-1)%S.n;S.turn=0;S.cur=S.first;S.dice=0;S.res=null;S.start=null;S.picker=null;S.seq++;
   clearTimeout(memoT);memoT=setTimeout(endMemo,MEMO_MS);push();
 }
 function endMemo(){if(!S||S.phase!=='memo')return;clearTimeout(memoT);S.phase='move';S.dice=1+rnd(3);S.seq++;push()}
@@ -150,9 +153,14 @@ function hostMove(seat,ax,idx,dir){
   if(!legal(ax,idx,dir))return;
   S.prev=S.board;S.board=shift(S.board,ax,idx,dir,S.dice);
   S.last={ax,idx,dir,k:S.dice,who:S.cur};S.seq++;S.turn++;
-  if(S.turn>=S.n){S.phase='reveal';const t=trace(S.board);S.res={col:t.col,crown:t.col===CROWN};if(S.res.crown)S.score++;S.results.push(S.res.crown)}
+  if(S.turn>=S.n){S.phase='pick';S.picker=S.last.who}
   else{S.cur=(S.first+S.turn)%S.n;S.dice=1+rnd(3)}
   push();
+}
+function hostPick(seat,col){
+  if(!S||S.phase!=='pick'||!(col>=0&&col<COLS))return;
+  const ok=mode==='local'||seat===S.picker||(seat===0&&!S.online[S.picker]);if(!ok)return;
+  S.start=col;S.phase='reveal';S.seq++;const t=trace(S.board,col);S.res={col:t.col,crown:t.col===CROWN};if(S.res.crown)S.score++;S.results.push(S.res.crown);push();
 }
 function hostNext(){if(!S)return;if(S.phase==='reveal'){if(S.round>=ROUNDS){S.phase='end';S.seq++;push()}else startRound()}else if(S.phase==='end')hostNewGame(S.n)}
 function pub(){const o={...S};delete o.memoEnd;o.memoLeft=Math.max(0,S.memoEnd-Date.now());return o}
@@ -168,13 +176,14 @@ function sizes(){
 const gx=c=>A+c*(W+G),gy=r=>TOP+A+r*(H+G);
 function py(y){const r=Math.min(Math.floor(y),ROWS-1);return gy(r)+(y-r)*H}
 function buildBoard(){
-  sizes();const bd=$('board');bd.querySelectorAll('.card,.arw,.mark').forEach(e=>e.remove());cards={};
+  sizes();const bd=$('board');bd.querySelectorAll('.card,.arw,.mark,.stb').forEach(e=>e.remove());cards={};
   for(let i=0;i<COLS*ROWS;i++){const el=document.createElement('div');el.className='card';el.style.width=W+'px';el.style.height=H+'px';
     el.innerHTML=`<svg width="${W}" height="${H}"><line class="v" x1="${W/2}" y1="0" x2="${W/2}" y2="${H}" stroke="#2b2540" stroke-width="4"/><line class="hz" stroke="#2b2540" stroke-width="4" stroke-linecap="round"/><circle class="dot" r="4" fill="#ff5d5d"/></svg><div class="back">?</div>`;
     bd.appendChild(el);cards[i]=el}
   for(let r=0;r<ROWS;r++)for(const d of[-1,1])arrow('r',r,d,d<0?A-32:gx(COLS-1)+W+2,gy(r)+H/2-15,d<0?'◀':'▶');
   for(let c=0;c<COLS;c++)for(const d of[-1,1])arrow('c',c,d,gx(c)+W/2-15,d<0?TOP+1:gy(ROWS-1)+H+3,d<0?'▲':'▼');
-  mark('start','スタート',gx(START)+W/2,TOP/2);
+  for(let c=0;c<COLS;c++){const b=document.createElement('button');b.className='stb';b.textContent='ここ';b.style.left=(gx(c)+W/2-26)+'px';b.style.top='2px';b.dataset.c=c;
+    b.onclick=()=>{if(!canPick()||busy)return;if(mode==='guest')hostConn&&hostConn.send({t:'pick',col:c});else hostPick(mode==='local'?S.picker:0,c)};$('board').appendChild(b)}
   for(let c=0;c<COLS;c++)mark('',c===CROWN?'👑':'💣',gx(c)+W/2,gy(ROWS-1)+H+A+BOT/2);
   const t=$('trace');t.setAttribute('width',bd.style.width);t.setAttribute('height',bd.style.height);
 }
@@ -199,12 +208,14 @@ function layout(b,last,oldB){
 function faces(down,anim){Object.values(cards).forEach(el=>{if(el.classList.contains('down')===down)return;if(anim){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}el.classList.toggle('down',down)})}
 function clearTrace(){$('trace').innerHTML=''}
 async function drawTrace(){
-  const t=trace(V.board),p=t.pts.map(([c,y])=>[gx(c)+W/2,py(y)]);
-  p.unshift([gx(START)+W/2,TOP/2+10]);p.push([p[p.length-1][0],gy(ROWS-1)+H+A+BOT/2-14]);
+  const t=trace(V.board,V.start),p=t.pts.map(([c,y])=>[gx(c)+W/2,py(y)]);
+  p.unshift([gx(V.start)+W/2,TOP/2+10]);p.push([p[p.length-1][0],gy(ROWS-1)+H+A+BOT/2-14]);
   const s=$('trace');s.innerHTML=`<polyline points="${p.map(q=>q.join(',')).join(' ')}"/>`;
   const pl=s.querySelector('polyline'),L=pl.getTotalLength();pl.style.strokeDasharray=L;pl.style.strokeDashoffset=L;
   pl.getBoundingClientRect();pl.style.transition='stroke-dashoffset 2.2s linear';pl.style.strokeDashoffset=0;await wait(2300);
 }
+function canPick(){if(!V||V.phase!=='pick')return false;if(mode==='local')return true;if(mode==='host')return V.picker===0||!V.online[V.picker];return V.picker===mySeat}
+function starts(){const on=canPick()&&!busy;$('board').querySelectorAll('.stb').forEach(b=>{const c=+b.dataset.c,chosen=V.start===c&&(V.phase==='reveal'||V.phase==='end');b.disabled=!on;b.classList.toggle('on',on);b.classList.toggle('sel',chosen);b.textContent=chosen?'スタート':'ここ';b.style.visibility=(on||chosen)?'visible':'hidden'})}
 function canAct(){if(!V||V.phase!=='move')return false;if(mode==='local')return true;if(mode==='host')return V.cur===0||!V.online[V.cur];return V.cur===mySeat}
 const nm=i=>NAMES[i]+((mode!=='local'&&i===mySeat)?'（あなた）':'');
 function hud(){
@@ -218,12 +229,14 @@ const isHost=()=>mode!=='guest';
 function info(){
   clearInterval(memoTick);
   if(V.phase==='memo'){$('die').textContent='?';
-    const tick=()=>{const s=Math.max(0,Math.ceil((V._end-Date.now())/1000));setMsg(`<b>覚えて！</b> 残り ${s} 秒<small>スタートから王冠への道を、みんなで頭に入れよう</small>`,isHost()?'覚えた！':'',()=>endMemo())};
+    const tick=()=>{const s=Math.max(0,Math.ceil((V._end-Date.now())/1000));setMsg(`<b>覚えて！</b> 残り ${s} 秒<small>王冠につながる道を、みんなで頭に入れよう</small>`,isHost()?'覚えた！':'',()=>endMemo())};
     tick();memoTick=setInterval(tick,250);
   }else if(V.phase==='move'){
     const me=canAct(),who=`<span style="color:${COLORS[V.cur]}">${NAMES[V.cur]}</span>`;
     const off=!V.online[V.cur]?'（通信切れ：ホストが代わりに動かせる）':'';
     setMsg(me?`${mode==='local'?who+'の番！':'あなたの番！'} 出目は <b>${V.dice}</b><small>矢印で行か列を選んで ${V.dice} マスずらす。しゃべっちゃダメ！</small>`:`${who}が考え中…${off}<small>しゃべるの禁止。じっと見守ろう</small>`);
+  }else if(V.phase==='pick'){const who=`<span style="color:${COLORS[V.picker]}">${NAMES[V.picker]}</span>`;
+    setMsg(canPick()?`${mode==='local'?who:'あなた'}がスタートを決める番！<small>王冠につながると思う列の「ここ」をタップ</small>`:`${who}がスタートの場所を考え中…<small>しゃべるの禁止</small>`);
   }else if(V.phase==='reveal'){setMsg('答え合わせ…')}
   else setMsg('');
 }
@@ -233,7 +246,7 @@ function banner(big,txt,btn,fn){$('bnBig').textContent=big;$('bnTxt').innerHTML=
 function rollDie(v){const d=$('die');d.textContent=v;d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')}
 
 function enqueue(st){Q.push(st);if(!busy)drain()}
-async function drain(){busy=true;while(Q.length){await apply(Q.shift())}busy=false;if(V){arrows();info()}}
+async function drain(){busy=true;while(Q.length){await apply(Q.shift())}busy=false;if(V){arrows();starts();info()}}
 async function apply(st){
   st._end=Date.now()+(st.memoLeft||0);
   const prevV=V;V=st;
@@ -241,15 +254,17 @@ async function apply(st){
   if(!prevV||!$('board').querySelector('.card'))buildBoard();
   hud();
   const newRound=!prevV||prevV.round!==V.round||prevV.phase==='end';
-  if(V.phase==='memo'){$('banner').classList.add('hidden');clearTrace();if(newRound){faces(false,false);layout(V.board)}faces(false,true);info();arrows();return}
+  if(V.phase==='memo'){$('banner').classList.add('hidden');clearTrace();if(newRound){faces(false,false);layout(V.board)}faces(false,true);info();arrows();starts();return}
   if(V.phase==='move'){
     if(prevV&&prevV.phase==='memo'){faces(true,true);await wait(350)}
     if(V.last&&prevV&&prevV.phase==='move'&&prevV.board){layout(V.board,V.last,prevV.board);await wait(450)}else layout(V.board);
     faces(true,false);rollDie(V.dice);info();arrows();await wait(300);return;
   }
+  if(V.phase==='pick'){arrows();
+    if(prevV&&prevV.phase==='move'&&V.last){layout(V.board,V.last,prevV.board);await wait(450)}else layout(V.board);
+    faces(true,false);info();starts();return}
   if(V.phase==='reveal'){
-    arrows();
-    if(prevV&&prevV.phase==='move'&&V.last){layout(V.board,V.last,prevV.board);await wait(600)}else layout(V.board);
+    arrows();starts();layout(V.board);
     faces(false,true);info();await wait(600);await drawTrace();
     const last=V.round>=ROUNDS;
     banner(V.res.crown?'👑':'💣',V.res.crown?'王冠にたどり着いた！ +1点':'ドカーン！ 爆弾でした…',isHost()?(last?'結果を見る':'次のラウンド'):'',hostNext);return;
@@ -293,7 +308,7 @@ async function createRoom(){
       if(g>=3){conn.send({t:'full',why:'部屋がいっぱいです（4人まで）'});setTimeout(()=>conn.close(),500);return}
       c.online=true;c.seat=g+1;conns.push(c);conn.send({t:'seat',seat:c.seat});lobbySend();
     });
-    conn.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='move')hostMove(c.seat,d.ax,d.idx|0,d.dir|0)});
+    conn.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='move')hostMove(c.seat,d.ax,d.idx|0,d.dir|0);if(d.t==='pick')hostPick(c.seat,d.col|0)});
     conn.on('close',()=>{
       c.online=false;
       if(!S){conns=conns.filter(x=>x.online);conns.forEach((x,i)=>{x.seat=i+1;x.conn.send({t:'seat',seat:i+1})});lobbySend();return}
