@@ -34,6 +34,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070a12;color:var(--in
 #stat{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;width:min(94vw,520px)}
 .pill{color:var(--ink);background:var(--card);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:800;white-space:nowrap}
 .pill.dg{background:var(--red);color:#fff}
+.pill.mb{background:#d9691c;color:#fff}
+.pill[hidden]{display:none}
 #log{background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px}
 #replay{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:800;font-size:22px;padding:6px 18px;border-radius:12px;letter-spacing:.06em;pointer-events:none}
 #replay[hidden]{display:none}
@@ -80,7 +82,7 @@ button.sub{background:#262c38;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.5)
 </style>
 <canvas id="view"></canvas>
 <div id="hud"><div id="top"></div>
-<div id="stat"><span class="pill" id="sw">デンジャー OFF</span><span id="log">ジャンプしてサイコロを止めよう</span></div></div>
+<div id="stat"><span class="pill" id="sw">デンジャー OFF</span><span class="pill mb" id="mb" hidden>ボール×2</span><span id="log">ジャンプしてサイコロを止めよう</span></div></div>
 <div id="replay" hidden></div>
 <div id="side"><button class="sub" id="bView" aria-label="全体を見る">全</button><button class="sub" id="bReset" aria-label="視点を戻す">↺</button><button class="sub" id="bSet" aria-label="音量">♪</button><button class="sub" id="bHelp" aria-label="ルール">?</button></div>
 <div id="bot"><div class="die" id="d1">?</div><div class="die" id="d2">?</div><button id="roll">ジャンプ！</button></div>
@@ -108,8 +110,9 @@ button.sub{background:#262c38;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.5)
 <li>キャラの頭の上でサイコロ2個（1・2・3・1・2・EV）が回っている。ジャンプで止めて、合計だけ進む。EVは0マス。</li>
 <li>ビルを1周して、スタートの真上のゴールに着いたら勝ち。</li>
 <li>緑のマス：透明カードがもらえる（持てるのは1枚まで）。取られたマスはふつうのマスになる。</li>
-<li>赤のマス：止まるたびにデンジャースイッチが切り替わる。次に誰かが赤マスに止まるまでそのまま。</li>
-<li>EVが出ると、屋上の天空クルーンから巨大ボールが出る。スイッチOFFなら紫クルーン→赤マスのシュート、ONなら白クルーン→その辺の白レール。どの辺かはクルーンの穴で決まる。</li>
+<li>オレンジの×2マス（1か所）：誰かがこのマスにいる間は、EVで出る巨大ボールが2個になる。</li>
+<li>赤のマス（各辺に2個）：止まるたびにデンジャースイッチが切り替わる。次に誰かが赤マスに止まるまでそのまま。</li>
+<li>EVが出ると、屋上の天空クルーンから巨大ボールが出る。スイッチOFFなら紫クルーン→どれか1つの赤マスのシュート（穴は8つ）、ONなら白クルーン→どれか1辺の白レール（穴は4つ）。どこに行くかはクルーンの穴で決まる。</li>
 <li>当たったコマはスタートへ戻る。透明カードを持っていると自動で使われて、すり抜ける。</li></ul><div id="btns"></div></div></div>
 <div id="setp"><div class="box"><h2>音量</h2>
 <label class="vol">BGM<input type="range" id="vBgm" min="0" max="1" step="0.05"><output id="oBgm"></output></label>
@@ -136,7 +139,9 @@ function cellPos(i){
   const s=Math.floor(i/8),t=(i%8)/8,a=C[s],b=C[(s+1)%4];
   return new V(a[0]+(b[0]-a[0])*t,BASE+i*H,a[1]+(b[1]-a[1])*t);
 }
-const kind=i=>i===0?'start':i===GOAL?'goal':i%8===0?'corner':(i%8===2||i%8===6)?'lucky':i%8===4?'danger':'plain';
+const MULTI=22,DOFF=[3,5];
+const kind=i=>i===0?'start':i===GOAL?'goal':i%8===0?'corner':i===MULTI?'multi':(i%8===2||i%8===6)?'lucky':DOFF.includes(i%8)?'danger':'plain';
+const dangerCell=h=>(h>>1)*8+DOFF[h&1];
 const v3=a=>new V(a[0],0,a[1]);
 const UP=new V(0,1,0);
 
@@ -234,13 +239,13 @@ for(let k=0;k<26;k++){
   scene.add(mesh(new THREE.BoxGeometry(4+Math.random()*4,h,4+Math.random()*4),new THREE.MeshStandardMaterial({color:'#20242c',map:t,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.45,roughness:.9}),Math.cos(a)*r,h/2-1,Math.sin(a)*r));
 }
 
-const TILE_COL={start:'#c9a646',goal:'#c9a646',corner:'#4a505b',lucky:'#1f9e7a',danger:'#c62828',plain:'#5a616d'};
+const TILE_COL={multi:'#d9691c',start:'#c9a646',goal:'#c9a646',corner:'#4a505b',lucky:'#1f9e7a',danger:'#c62828',plain:'#5a616d'};
 function iconTex(txt,bg,fg,size=64){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.fillStyle=bg;x.fillRect(0,0,128,128);x.fillStyle=fg;x.font=`800 ${size}px "M PLUS Rounded 1c",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,64,68);
   return new THREE.CanvasTexture(c);
 }
-const ICON={start:'S',goal:'G',lucky:'★',danger:'!'};
+const ICON={start:'S',goal:'G',lucky:'★',danger:'!',multi:'×2'};
 const tiles=[],tileTop=[],plainTop=mat(TILE_COL.plain),plainSide=mat('#2f343d');
 for(let i=0;i<=GOAL;i++){
   const p=cellPos(i),k=kind(i),s=sideOf(i);
@@ -273,7 +278,8 @@ for(let s=0;s<4;s++){
     rod(a.clone().add(o).add(y),exit.clone().add(o).add(y),.07,'#d9dde3');
   }
   WHITE.push([entry,a,b,exit,exit.clone().addScaledVector(d,-4).addScaledVector(n,2).add(new V(0,-9,0))]);
-  const p=cellPos(s*8+4);
+  for(const dof of DOFF){
+  const p=cellPos(s*8+dof);
   const st=p.clone().addScaledVector(n,-(R-WALL)-.2).add(new V(0,2.6,0));
   const mid=p.clone().add(new V(0,.65,0)),en=p.clone().addScaledVector(n,1.6).add(new V(0,.5,0));
   for(const off of[-.6,.6]){
@@ -283,6 +289,7 @@ for(let s=0;s<4;s++){
   const door=mesh(new THREE.BoxGeometry(1.6,1.6,.2),'#2a2140');door.position.copy(st).addScaledVector(n,-.05);
   if(Math.abs(n.x))door.rotation.y=Math.PI/2;scene.add(door);
   PURP.push([st,mid,en,en.clone().addScaledVector(n,4).add(new V(0,-9,0))]);
+  }
   const lc=document.createElement('canvas');lc.width=lc.height=128;const x=lc.getContext('2d');
   x.fillStyle=SIDE_COL[s];x.beginPath();x.arc(64,64,58,0,7);x.fill();x.fillStyle='#1d2433';x.font='800 70px "M PLUS Rounded 1c",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s+1,64,70);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(lc)}));
@@ -303,11 +310,12 @@ for(const cr of CR){
   cr.lampMat=new THREE.MeshStandardMaterial({color:'#555',emissive:'#000'});
   const lamp=mesh(new THREE.SphereGeometry(.45,16,12),cr.lampMat);lamp.position.copy(cr.c).add(new V(0,2.6,0));scene.add(lamp);
   cr.holes=[];cr.pipes=[];
-  for(let k=0;k<4;k++){
-    const entry=cr.white?WHITE[k][0]:PURP[k][0],ang=Math.atan2(entry.z-cr.c.z,entry.x-cr.c.x),hr=2.4;
+  for(let h=0;h<(cr.white?4:8);h++){
+    const k=cr.white?h:h>>1,entry=cr.white?WHITE[h][0]:PURP[h][0],sm=cellPos(k*8+4);
+    const ang=cr.white?Math.atan2(entry.z-cr.c.z,entry.x-cr.c.x):Math.atan2(sm.z-cr.c.z,sm.x-cr.c.x)+((h&1)?.36:-.36)*(k===1||k===2?-1:1),hr=cr.white?2.4:2.55,hs=cr.white?1:.66;
     const hp=new V(cr.c.x+Math.cos(ang)*hr,cr.c.y+coneY(hr)+.03,cr.c.z+Math.sin(ang)*hr);
-    const hole=mesh(new THREE.CircleGeometry(.8,24),new THREE.MeshBasicMaterial({color:'#1d2433',side:THREE.DoubleSide}));hole.position.copy(hp);hole.rotation.x=-Math.PI/2;scene.add(hole);
-    const ring=mesh(new THREE.TorusGeometry(.85,.1,8,24),SIDE_COL[k]);ring.position.copy(hp).add(new V(0,.04,0));ring.rotation.x=Math.PI/2;scene.add(ring);
+    const hole=mesh(new THREE.CircleGeometry(.8*hs,24),new THREE.MeshBasicMaterial({color:'#1d2433',side:THREE.DoubleSide}));hole.position.copy(hp);hole.rotation.x=-Math.PI/2;scene.add(hole);
+    const ring=mesh(new THREE.TorusGeometry(.85*hs,.1,8,24),SIDE_COL[k]);ring.position.copy(hp).add(new V(0,.04,0));ring.rotation.x=Math.PI/2;scene.add(ring);
     const n=v3(N[k]);let pts2;
     if(cr.white)pts2=[hp.clone(),hp.clone().add(new V(0,-2,0)),new V(entry.x*1.12,TOP+2.5,entry.z*1.12),new V(entry.x*1.08,entry.y+2.5,entry.z*1.08),entry.clone()];
     else{const o=entry.clone().addScaledVector(n,1.3);pts2=[hp.clone(),hp.clone().add(new V(0,-2,0)),new V(o.x,TOP+2.2,o.z),new V(o.x,entry.y+1.6,o.z),entry.clone()]}
@@ -386,7 +394,7 @@ function refreshRoll(){
 }
 function hud(){
   $('top').innerHTML=P.map(p=>`<div class="pc${p.k===cur?' on':''}${p.off?' off':''}"><i style="background:${p.cl}"></i><b>${p.n}${mode!=='local'&&p.k===mySeat?'（あなた）':''}</b>${p.cpu?'<em>CPU</em>':''}<span>${p.pos}/32</span>${p.cards?'<span class="cd">透明カード</span>':''}</div>`).join('');
-  const sw=$('sw');sw.textContent='デンジャー '+(dangerOn?'ON':'OFF');sw.classList.toggle('dg',dangerOn);
+  const sw=$('sw');sw.textContent='デンジャー '+(dangerOn?'ON':'OFF');sw.classList.toggle('dg',dangerOn);$('mb').hidden=!P.some(p=>p.pos===MULTI);
   refreshRoll();
 }
 const say=t=>$('log').textContent=t;
@@ -466,22 +474,23 @@ async function animSwitch(on){
   await wait(1800);camOv=null;syncS();
 }
 async function ballSequence(e){
-  const cr=CR[e.white?0:1],hole=cr.holes[e.s],curve=cr.pipes[e.s];
+  const cr=CR[e.white?0:1],hole=cr.holes[e.s],curve=cr.pipes[e.s],side=e.white?e.s:e.s>>1;
+  if(e.of>1&&e.n===1){say('×2マスに誰かがいる！ 巨大ボールが2個！');sfx('alarm');await wait(2000)}
   if(e.ghosts.length){e.ghosts.forEach(k=>{P[k].cards=0;setGhost(P[k],true)});hud();sfx('card');say(e.ghosts.map(k=>P[k].n).join('・')+'の透明カードが発動！');await wait(1500)}
-  say(e.white?'白い天空クルーンから巨大ボール！':'紫の天空クルーンから巨大ボール！');
+  say((e.of>1?`${e.n}球目：`:'')+(e.white?'白い天空クルーンから巨大ボール！':'紫の天空クルーンから巨大ボール！'));
   const back=new V(Math.sin(S.yaw),0,Math.cos(S.yaw));
   ball.visible=true;rumble(true);
   const a1=hole.ang,a0=a1-Math.PI*2*3-Math.random()*Math.PI;
   camOv=()=>({pos:cr.c.clone().addScaledVector(back,10).add(new V(0,8,0)),look:cr.c.clone().add(new V(0,1,0)),k:.05});
   await tween(5200,t=>{const q=1-(1-t)**2,a=a0+(a1-a0)*q,r=3.1-.7*q;ball.position.set(cr.c.x+Math.cos(a)*r,cr.c.y+coneY(r)+.8,cr.c.z+Math.sin(a)*r);ball.rotation.y-=.15});
-  sfx('drop');camSide=e.s;
+  sfx('drop');camSide=side;
   camOv=()=>{const b=ball.position,o=new V(b.x,0,b.z);if(o.lengthSq()<1)o.copy(back);o.normalize();return{pos:b.clone().addScaledVector(o,10).add(new V(0,3,0)),look:b.clone(),k:.12}};
   let prev=ball.position.clone();
   await tween(e.white?3200:2800,t=>{ball.position.copy(curve.getPointAt(Math.min(1,t*t*.55+t*.45)));spinBall(new V().subVectors(ball.position,prev));prev.copy(ball.position)});
   camOv=null;syncS();
   const hits=e.hits.map(k=>P[k]);
   const res=await rollBall(e.white?WHITE[e.s]:PURP[e.s],hits,e.white?4800:2800);
-  if(res.info.length)await replay(res.info,res.pf,e.s);
+  if(res.info.length)await replay(res.info,res.pf,side);
   camOv=null;syncS();camSide=null;P.forEach(q=>q.ghost&&setGhost(q,false));hud();
   say(hits.length?hits.map(q=>q.n).join('・')+'は弾き飛ばされてスタートへ！':'だれにも当たらなかった！');await wait(1600);
 }
@@ -532,10 +541,13 @@ async function hostTurn(){
   if(kd==='lucky'&&!used.has(p.pos))await ev({t:'lucky',k,i:p.pos,full:p.cards>0});
   if(kd==='danger')await ev({t:'danger',k,on:!dangerOn});
   if(evt){
-    const s=rnd(4),white=dangerOn;
-    const range=white?[...Array(9)].map((_,i)=>s*8+i):[s*8+4];
-    const inPath=P.filter(q=>range.includes(q.pos)&&q.pos<GOAL),ghosts=inPath.filter(q=>q.cards>0).map(q=>q.k);
-    await ev({t:'ball',s,white,ghosts,hits:inPath.filter(q=>!ghosts.includes(q.k)).map(q=>q.k),k});
+    const white=dangerOn,of=P.some(q=>q.pos===MULTI)?2:1,pool=[...Array(white?4:8).keys()];
+    for(let n=1;n<=of;n++){
+      const s=pool.splice(rnd(pool.length),1)[0];
+      const range=white?[...Array(9)].map((_,i)=>s*8+i):[dangerCell(s)];
+      const inPath=P.filter(q=>range.includes(q.pos)&&q.pos<GOAL),ghosts=inPath.filter(q=>q.cards>0).map(q=>q.k);
+      await ev({t:'ball',s,white,ghosts,hits:inPath.filter(q=>!ghosts.includes(q.k)).map(q=>q.k),k,n,of});
+    }
   }
   await ev({t:'next',cur:(k+1)%P.length,k});
   broadcast({t:'sync',st:snapshot()});
