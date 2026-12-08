@@ -112,7 +112,7 @@ button.sub{background:#262c38;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.5)
 <li>緑のマス：透明カードがもらえる（持てるのは1枚まで）。取られたマスはふつうのマスになる。</li>
 <li>オレンジの×2マス（1か所）：誰かがこのマスにいる間は、EVで出る巨大ボールが2個になる。</li>
 <li>赤のマス（各辺に2個）：止まるたびにデンジャースイッチが切り替わる。次に誰かが赤マスに止まるまでそのまま。</li>
-<li>EVが出ると、屋上の天空クルーンから巨大ボールが出る。スイッチOFFなら紫クルーン→どれか1つの赤マスのシュート（穴は8つ）、ONなら白クルーン→どれか1辺の白レール（穴は4つ）。どこに行くかはクルーンの穴で決まる。</li>
+<li>EVが出ると、屋上の天空クルーンから巨大ボールが出る。スイッチOFFなら紫クルーン→紫シュートのどれか1本（赤マスと何もないマスの上、穴は20個）、ONなら白クルーン→どれか1辺の白レール（穴は4つ）。どこに行くかはクルーンの穴で決まる。</li>
 <li>当たったコマはスタートへ戻る。透明カードを持っていると自動で使われて、すり抜ける。</li></ul><div id="btns"></div></div></div>
 <div id="setp"><div class="box"><h2>音量</h2>
 <label class="vol">BGM<input type="range" id="vBgm" min="0" max="1" step="0.05"><output id="oBgm"></output></label>
@@ -141,7 +141,7 @@ function cellPos(i){
 }
 const MULTI=22,DOFF=[3,5];
 const kind=i=>i===0?'start':i===GOAL?'goal':i%8===0?'corner':i===MULTI?'multi':(i%8===2||i%8===6)?'lucky':DOFF.includes(i%8)?'danger':'plain';
-const dangerCell=h=>(h>>1)*8+DOFF[h&1];
+const POFF=[1,3,4,5,7],PCELL=[0,1,2,3].flatMap(s=>POFF.map(o=>s*8+o));
 const v3=a=>new V(a[0],0,a[1]);
 const UP=new V(0,1,0);
 
@@ -278,7 +278,7 @@ for(let s=0;s<4;s++){
     rod(a.clone().add(o).add(y),exit.clone().add(o).add(y),.07,'#d9dde3');
   }
   WHITE.push([entry,a,b,exit,exit.clone().addScaledVector(d,-4).addScaledVector(n,2).add(new V(0,-9,0))]);
-  for(const dof of DOFF){
+  for(const dof of POFF){
   const p=cellPos(s*8+dof);
   const st=p.clone().addScaledVector(n,-(R-WALL)-.2).add(new V(0,2.6,0));
   const mid=p.clone().add(new V(0,.65,0)),en=p.clone().addScaledVector(n,1.6).add(new V(0,.5,0));
@@ -302,18 +302,19 @@ const lamp=new THREE.PointLight('#ffd9a0',1.4,9,1.6);scene.add(lamp);
 const coneY=r=>Math.max(0,(r-.9)/2.6*1.5);
 const CR=[{c:new V(-4.6,TOP+8,0),white:true,col:'#ffffff'},{c:new V(4.6,TOP+8,0),white:false,col:'#b48af0'}];
 for(const cr of CR){
-  const pts=[new THREE.Vector2(.9,0),new THREE.Vector2(3.5,1.5),new THREE.Vector2(3.8,1.95),new THREE.Vector2(3.95,1.8)];
+  cr.sc=cr.white?1:1.35;const sc=cr.sc;
+  const pts=[new THREE.Vector2(.9*sc,0),new THREE.Vector2(3.5*sc,1.5),new THREE.Vector2(3.8*sc,1.95),new THREE.Vector2(3.95*sc,1.8)];
   const cone=mesh(new THREE.LatheGeometry(pts,48),new THREE.MeshStandardMaterial({color:cr.white?'#eef2f7':'#d9c8f5',roughness:.5,side:THREE.DoubleSide}));
   cone.position.copy(cr.c);scene.add(cone);
-  const rim=mesh(new THREE.TorusGeometry(3.85,.14,10,48),cr.white?'#ffffff':'#9b5de5');rim.rotation.x=Math.PI/2;rim.position.copy(cr.c).add(new V(0,1.9,0));scene.add(rim);
+  const rim=mesh(new THREE.TorusGeometry(3.85*sc,.14,10,48),cr.white?'#ffffff':'#9b5de5');rim.rotation.x=Math.PI/2;rim.position.copy(cr.c).add(new V(0,1.9,0));scene.add(rim);
   for(let k=0;k<3;k++){const a=k/3*Math.PI*2+.5;rod(new V(cr.c.x+Math.cos(a)*1.4,TOP,cr.c.z+Math.sin(a)*1.4),new V(cr.c.x+Math.cos(a)*1.4,cr.c.y+.3,cr.c.z+Math.sin(a)*1.4),.12,'#8a93a0')}
   cr.lampMat=new THREE.MeshStandardMaterial({color:'#555',emissive:'#000'});
   const lamp=mesh(new THREE.SphereGeometry(.45,16,12),cr.lampMat);lamp.position.copy(cr.c).add(new V(0,2.6,0));scene.add(lamp);
   cr.holes=[];cr.pipes=[];
-  for(let h=0;h<(cr.white?4:8);h++){
-    const k=cr.white?h:h>>1,entry=cr.white?WHITE[h][0]:PURP[h][0],sm=cellPos(k*8+4);
-    const ang=cr.white?Math.atan2(entry.z-cr.c.z,entry.x-cr.c.x):Math.atan2(sm.z-cr.c.z,sm.x-cr.c.x)+((h&1)?.36:-.36)*(k===1||k===2?-1:1),hr=cr.white?2.4:2.55,hs=cr.white?1:.66;
-    const hp=new V(cr.c.x+Math.cos(ang)*hr,cr.c.y+coneY(hr)+.03,cr.c.z+Math.sin(ang)*hr);
+  for(let h=0;h<(cr.white?4:PCELL.length);h++){
+    const k=cr.white?h:sideOf(PCELL[h]),j=h%POFF.length,entry=cr.white?WHITE[h][0]:PURP[h][0],sm=cellPos(k*8+4);
+    const ang=cr.white?Math.atan2(entry.z-cr.c.z,entry.x-cr.c.x):Math.atan2(sm.z-cr.c.z,sm.x-cr.c.x)+(j-2)*.27,hr=cr.white?2.4:2.55*sc,hs=cr.white?1:.5;
+    const hp=new V(cr.c.x+Math.cos(ang)*hr,cr.c.y+coneY(hr/sc)+.03,cr.c.z+Math.sin(ang)*hr);
     const hole=mesh(new THREE.CircleGeometry(.8*hs,24),new THREE.MeshBasicMaterial({color:'#1d2433',side:THREE.DoubleSide}));hole.position.copy(hp);hole.rotation.x=-Math.PI/2;scene.add(hole);
     const ring=mesh(new THREE.TorusGeometry(.85*hs,.1,8,24),SIDE_COL[k]);ring.position.copy(hp).add(new V(0,.04,0));ring.rotation.x=Math.PI/2;scene.add(ring);
     const n=v3(N[k]);let pts2;
@@ -474,7 +475,7 @@ async function animSwitch(on){
   await wait(1800);camOv=null;syncS();
 }
 async function ballSequence(e){
-  const cr=CR[e.white?0:1],hole=cr.holes[e.s],curve=cr.pipes[e.s],side=e.white?e.s:e.s>>1;
+  const cr=CR[e.white?0:1],hole=cr.holes[e.s],curve=cr.pipes[e.s],side=e.white?e.s:sideOf(PCELL[e.s]);
   if(e.of>1&&e.n===1){say('×2マスに誰かがいる！ 巨大ボールが2個！');sfx('alarm');await wait(2000)}
   if(e.ghosts.length){e.ghosts.forEach(k=>{P[k].cards=0;setGhost(P[k],true)});hud();sfx('card');say(e.ghosts.map(k=>P[k].n).join('・')+'の透明カードが発動！');await wait(1500)}
   say((e.of>1?`${e.n}球目：`:'')+(e.white?'白い天空クルーンから巨大ボール！':'紫の天空クルーンから巨大ボール！'));
@@ -482,7 +483,8 @@ async function ballSequence(e){
   ball.visible=true;rumble(true);
   const a1=hole.ang,a0=a1-Math.PI*2*3-Math.random()*Math.PI;
   camOv=()=>({pos:cr.c.clone().addScaledVector(back,10).add(new V(0,8,0)),look:cr.c.clone().add(new V(0,1,0)),k:.05});
-  await tween(5200,t=>{const q=1-(1-t)**2,a=a0+(a1-a0)*q,r=3.1-.7*q;ball.position.set(cr.c.x+Math.cos(a)*r,cr.c.y+coneY(r)+.8,cr.c.z+Math.sin(a)*r);ball.rotation.y-=.15});
+  const r0=3.1*cr.sc,r1=hole.pos.distanceTo(new V(cr.c.x,hole.pos.y,cr.c.z));
+  await tween(5200,t=>{const q=1-(1-t)**2,a=a0+(a1-a0)*q,r=r0-(r0-r1)*q;ball.position.set(cr.c.x+Math.cos(a)*r,cr.c.y+coneY(r/cr.sc)+.8,cr.c.z+Math.sin(a)*r);ball.rotation.y-=.15});
   sfx('drop');camSide=side;
   camOv=()=>{const b=ball.position,o=new V(b.x,0,b.z);if(o.lengthSq()<1)o.copy(back);o.normalize();return{pos:b.clone().addScaledVector(o,10).add(new V(0,3,0)),look:b.clone(),k:.12}};
   let prev=ball.position.clone();
@@ -541,10 +543,10 @@ async function hostTurn(){
   if(kd==='lucky'&&!used.has(p.pos))await ev({t:'lucky',k,i:p.pos,full:p.cards>0});
   if(kd==='danger')await ev({t:'danger',k,on:!dangerOn});
   if(evt){
-    const white=dangerOn,of=P.some(q=>q.pos===MULTI)?2:1,pool=[...Array(white?4:8).keys()];
+    const white=dangerOn,of=P.some(q=>q.pos===MULTI)?2:1,pool=[...Array(white?4:PCELL.length).keys()];
     for(let n=1;n<=of;n++){
       const s=pool.splice(rnd(pool.length),1)[0];
-      const range=white?[...Array(9)].map((_,i)=>s*8+i):[dangerCell(s)];
+      const range=white?[...Array(9)].map((_,i)=>s*8+i):[PCELL[s]];
       const inPath=P.filter(q=>range.includes(q.pos)&&q.pos<GOAL),ghosts=inPath.filter(q=>q.cards>0).map(q=>q.k);
       await ev({t:'ball',s,white,ghosts,hits:inPath.filter(q=>!ghosts.includes(q.k)).map(q=>q.k),k,n,of});
     }
