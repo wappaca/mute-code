@@ -322,7 +322,7 @@ const snapshot=()=>({pos:P.map(p=>p.pos),cards:P.map(p=>p.cards),off:P.map(p=>p.
 async function play(e){
   const p=P[e.k];
   switch(e.t){
-    case 'start':setupPlayers(e.n);cur=0;dangerOn=false;over=false;started=true;$('lobby').classList.remove('show');close();hud();say(`${P[0].n}の番`);break;
+    case 'start':setupPlayers(e.n);view=DEF();cur=0;dangerOn=false;over=false;started=true;$('lobby').classList.remove('show');close();hud();say(`${P[0].n}の番`);break;
     case 'dice':{await tween(650,()=>{if(Math.random()<.5)showDice([FACES[rnd(6)],FACES[rnd(6)]])});showDice(e.f);say(`${p.n}は${e.mv}マス進む${e.evt?'　…イベントの目！':''}`);await wait(300);break}
     case 'move':await hop(p,e.n);break;
     case 'lucky':p.cards++;hud();say(`${p.n}は透明カードをゲット！`);await wait(900);break;
@@ -462,7 +462,7 @@ $('bStart').onclick=()=>hostStart();
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
 {const r=new URLSearchParams(location.search).get('room');if(r)$('code').value=r.toUpperCase().slice(0,5)}
 const ptr=new Map();let pinch=0;
-const DEF=()=>{const a=innerWidth/innerHeight;return{off:0,pitch:.5,dist:a>=1.5?20:a>=1.1?26:18}};let view=DEF();
+const DEF=()=>{const a=innerWidth/innerHeight;return{off:0,pitch:.45,dist:a>=1.1?16:19}};let view=DEF();
 const cv=$('view');
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pinch=0});
 const up=e=>{ptr.delete(e.pointerId);pinch=0};
