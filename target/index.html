@@ -127,12 +127,12 @@ const LOC=[
 const ALL=[...Array(8).keys()];
 const usedBy=c=>ALL.filter(l=>LOC[l].need.includes(c));
 const TEAM={R:'強盗',P:'警察'};
-const MAXT=8,HINT_T=5,HAND=7,MAXTR=16;
+const MAXT=8,HINT_T=5,HAND=4,MAXTR=16,HIDE_N=2;
 const area=l=>l<4?'北':'南';
 
 /* ===== ゲームの進行（ホストだけが持つ本当の状態） ===== */
 let S=null;
-function newGame(){S={turn:1,phase:'setup',acts:2,target:-1,hand:[],seized:[],traces:[],guards:[],vault:[],asks:[],asksLeft:2,moveLeft:1,changeLeft:1,mustChange:false,hint:null,seizes:[],result:null,evs:[],eid:0}}
+function newGame(){S={turn:1,phase:'setup',acts:2,target:-1,hand:[],seized:[],traces:[],guards:[],vault:[],asks:[],asksLeft:2,moveLeft:1,changeLeft:1,hideLeft:HIDE_N,mustChange:false,hint:null,seizes:[],result:null,evs:[],eid:0}}
 function evt(kind,msgR,msgP){S.eid++;S.evs.push({id:S.eid,kind,msgR,msgP:msgP??msgR});if(S.evs.length>12)S.evs.shift()}
 const openCodes=()=>[...new Set(S.traces.filter(t=>t.open&&t.code).map(t=>t.code))];
 /* 押収できる道具：めくれていて、前回の押収より後に新しい痕跡が出ているもの */
@@ -154,13 +154,14 @@ function apply(team,a){
     if(a.k==='buy'){const c=a.c;if(!TOOLS[c]||S.hand.includes(c)||S.traces.length>=MAXTR)return false;
       if(S.hand.length>=HAND){if(!S.hand.includes(a.drop))return false;S.hand=S.hand.filter(x=>x!==a.drop)}
       S.hand.push(c);S.traces.push({code:c,t:S.turn,open:false});evt('trace',`「${TOOLS[c]}」を調達（痕跡が1枚残った）`,'強盗が痕跡を1枚残した')}
-    else if(a.k==='fake'){if(S.traces.length>=MAXTR)return false;S.traces.push({code:null,t:S.turn,open:false});evt('trace','空振りの痕跡を置いた','強盗が痕跡を1枚残した')}
+    else if(a.k==='fake'){const c=a.c;if(!TOOLS[c]||S.traces.length>=MAXTR)return false;S.traces.push({code:c,fake:true,t:S.turn,open:false});evt('trace',`「${TOOLS[c]}」に見せかけた偽の痕跡を置いた`,'強盗が痕跡を1枚残した')}
+    else if(a.k==='hide'){const i=a.i|0,tr=S.traces[i];if(S.hideLeft<1||!tr||tr.open||tr.gone)return false;S.hideLeft--;tr.gone=true;evt('hide',`痕跡 #${i+1}（${tr.fake?'偽':''}「${TOOLS[tr.code]}」）を消した`,`痕跡 #${i+1} が消された！`)}
     else if(a.k==='change'){const to=a.to|0;if(S.changeLeft<1||to===S.target||to<0||to>7||S.vault.includes(to))return false;
       S.changeLeft--;S.target=to;evt('change',`計画変更！ 本命を「${LOC[to].t}」に切り替えた`,'強盗はアジトで何かを相談している…')}
     else return false;
   }else{
-    if(a.k==='flip'){const i=a.i|0,tr=S.traces[i];if(!tr||tr.open)return false;tr.open=true;
-      evt('flip',`痕跡 #${i+1} をめくった → ${tr.code?`「${TOOLS[tr.code]}」`:'空振り'}`)}
+    if(a.k==='flip'){const i=a.i|0,tr=S.traces[i];if(!tr||tr.open||tr.gone)return false;tr.open=true;
+      evt('flip',`痕跡 #${i+1} をめくられた → 「${TOOLS[tr.code]}」${tr.fake?'（偽の痕跡）':''}`,`痕跡 #${i+1} をめくった → 「${TOOLS[tr.code]}」`)}
     else if(a.k==='seize'){const c=a.c;if(!seizable(S).includes(c))return false;const hit=S.hand.includes(c);
       if(hit){S.hand=S.hand.filter(x=>x!==c);S.seized.push(c)}S.seizes.push({c,hit,t:S.turn,n:S.traces.length});
       evt(hit?'hit':'miss',hit?`「${TOOLS[c]}」を押収した！`:`「${TOOLS[c]}」の押収は空振り（強盗は持っていなかった）`)}
@@ -193,7 +194,7 @@ function resolve(){
 }
 function view(team){
   const v=JSON.parse(JSON.stringify(S));v.handN=S.hand.length;
-  if(team!=='R'&&!S.result){v.target=-1;v.hand=[];v.changeLeft=-1;v.mustChange=false;v.traces=S.traces.map(t=>({t:t.t,open:t.open,code:t.open?t.code:undefined}))}
+  if(team!=='R'&&!S.result){v.target=-1;v.hand=[];v.changeLeft=-1;v.mustChange=false;v.hideLeft=-1;v.traces=S.traces.map(t=>({t:t.t,open:t.open,gone:!!t.gone,code:t.open?t.code:undefined}))}
   v.evs=S.evs.map(e=>({id:e.id,kind:e.kind,msg:team==='R'?e.msgR:e.msgP}));delete v.eid;
   return v;
 }
@@ -205,14 +206,20 @@ function cpuR(){
   if(S.phase==='setup'||S.mustChange){const safe=avail.filter(l=>!S.guards.includes(l));return{k:'pick',to:best(safe.length?safe:avail)}}
   const t=S.target,need=[...LOC[t].need].filter(c=>!S.hand.includes(c)),left=(MAXT-S.turn)*2+S.acts;
   if(S.guards.includes(t)&&S.changeLeft>0&&S.turn>=3&&S.turn<=6&&Math.random()<.7){const alt=avail.filter(l=>l!==t&&!S.guards.includes(l));if(alt.length)return{k:'change',to:best(alt)}}
-  const room=S.hand.length<HAND&&S.traces.length<MAXTR;
-  if(need.length&&room&&(need.length*1.7>=left||Math.random()<.5))return{k:'buy',c:pick(need)};
-  const decoys=CODES.filter(c=>!S.hand.includes(c)&&!LOC[t].need.includes(c));
-  if(decoys.length&&room&&S.hand.length<HAND-need.length&&Math.random()<.6)return{k:'buy',c:pick(decoys)};
-  if(need.length&&room&&Math.random()<.5)return{k:'buy',c:pick(need)};
-  if(S.traces.length<MAXTR)return{k:'fake'};
+  const room=S.traces.length<MAXTR,full=S.hand.length>=HAND;
+  const junk=S.hand.filter(c=>!LOC[t].need.includes(c));
+  const buy=c=>full?(junk.length?{k:'buy',c,drop:junk[0]}:null):{k:'buy',c};
+  const mineOpen=S.traces.map((x,i)=>[x,i]).filter(([x])=>!x.open&&!x.gone&&!x.fake&&LOC[t].need.includes(x.code));
+  if(S.hideLeft>0&&mineOpen.length&&Math.random()<.3)return{k:'hide',i:mineOpen[mineOpen.length-1][1]};
+  if(need.length&&room&&(need.length*2.5>=left||Math.random()<.25)){const b=buy(pick(need));if(b)return b}
+  const decoys=CODES.filter(c=>!LOC[t].need.includes(c));
+  if(room&&Math.random()<.75)return{k:'fake',c:pick(decoys)};
+  if(need.length&&room){const b=buy(pick(need));if(b)return b}
+  if(room)return{k:'fake',c:pick(decoys)};
+  const any=S.traces.map((x,i)=>[x,i]).filter(([x])=>!x.open&&!x.gone);
+  if(S.hideLeft>0&&any.length)return{k:'hide',i:any[0][1]};
   if(S.changeLeft>0){const alt=avail.filter(l=>l!==t);return{k:'change',to:best(alt)}}
-  return{k:'fake'};
+  return{k:'fake',c:decoys[0]};
 }
 function polCands(st){
   let cs=ALL.filter(l=>!st.vault.includes(l)&&st.asks.every(q=>LOC[l].need.includes(q.c)===q.ans)&&(!st.hint||area(l)===st.hint));
@@ -224,7 +231,7 @@ function polCands(st){
 function cpuP(){
   const {cs,sc,oc}=polCands(S);
   const ranked=cs.map(l=>[l,sc[l]+Math.random()*.4]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),top=ranked[0],top3=ranked.slice(0,3);
-  const closed=S.traces.map((t,i)=>t.open?-1:i).filter(i=>i>=0),late=S.turn>=7;
+  const closed=S.traces.map((t,i)=>t.open||t.gone?-1:i).filter(i=>i>=0),late=S.turn>=7;
   const unG=top3.filter(l=>!S.guards.includes(l));
   const guardTo=to=>{if(S.guards.length<3)return{k:'guard',to};const fr=S.guards.find(g=>!top3.includes(g));return fr===undefined?null:{k:'guard',to,from:fr}};
   if((late||(S.turn>=3&&S.acts===1))&&unG.length){const g=guardTo(unG[0]);if(g)return g}
@@ -351,11 +358,12 @@ function tokTex(key){
   if(TEX[key])return TEX[key];
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   const [kind,code]=key.split(':');
-  x.fillStyle=kind==='open'?(code?'#f2b33d':'#3a4256'):kind==='mine'?'#2b2a24':'#1d2230';x.beginPath();x.arc(64,64,62,0,Math.PI*2);x.fill();
+  x.fillStyle=kind==='open'?'#f2b33d':kind==='mine'?'#2b2a24':kind==='fake'?'#33213f':'#1d2230';x.beginPath();x.arc(64,64,62,0,Math.PI*2);x.fill();
   x.strokeStyle=kind==='open'?'#fff4':'#4a5368';x.lineWidth=6;x.stroke();
   x.textAlign='center';x.textBaseline='middle';x.font='800 72px system-ui,sans-serif';
-  x.fillStyle=kind==='open'?(code?'#14171f':'#a3abbd'):kind==='mine'?(code?'#c99a3a':'#777'):'#6b7489';
-  x.fillText(kind==='hid'?'?':code||'×',64,68);
+  x.fillStyle=kind==='open'?'#14171f':kind==='mine'?'#c99a3a':kind==='fake'?'#b58ad8':'#6b7489';
+  x.fillText(kind==='hid'?'?':code||'?',64,68);
+  if(kind==='fake'){x.font='800 26px system-ui,sans-serif';x.fillText('偽',64,108)}
   return TEX[key]=new THREE.CanvasTexture(c);
 }
 const tokSide=M('#30384a');
@@ -373,9 +381,10 @@ function syncTokens(){
   const tr=VW?VW.traces:[];
   while(tok.length>tr.length){scene.remove(tok.pop())}
   tr.forEach((t,i)=>{
-    const key=t.open?`open:${t.code||''}`:myTeam==='R'&&VW.target>=0?`mine:${t.code||''}`:'hid:';
+    const key=t.open?`open:${t.code||''}`:myTeam==='R'&&VW.target>=0?`${t.fake?'fake':'mine'}:${t.code||''}`:'hid:';
     if(!tok[i]){const m=mesh(new THREE.CylinderGeometry(.68,.68,.12,28),[tokSide,M('#fff'),tokSide]);m.position.copy(tokPos(i)).setY(4);m.userData={key:'',drop:1,flip:0};scene.add(m);tok[i]=m}
     const m=tok[i];if(m.userData.key!==key){const was=m.userData.key;m.material[1].map=tokTex(key);m.material[1].needsUpdate=true;if(was&&key.startsWith('open')&&!was.startsWith('open'))m.userData.flip=1;m.userData.key=key}
+    m.userData.gone=!!t.gone;
   });
 }
 function guardTarget(i){
@@ -411,7 +420,7 @@ function renderInfo(){
     h.push(`<div class="sec"><div class="lab">必要な道具</div>${[...n.need].map(c=>chip(c,v.hand.includes(c)?'ok':'dim')).join('')}</div>`);
     h.push(`<div class="sec"><div class="lab">手持ちの道具（${v.hand.length}/${HAND}）</div>${v.hand.map(c=>chip(c)).join('')||'なし'}</div>`);
     if(v.seized.length)h.push(`<div class="sec"><div class="lab">押収された</div>${v.seized.map(c=>chip(c,'ng')).join('')}</div>`);
-    h.push(`<div class="sec small">計画変更：のこり${v.changeLeft}回</div>`);
+    h.push(`<div class="sec small">隠蔽：のこり${v.hideLeft}回　計画変更：のこり${v.changeLeft}回</div>`);
   }else if(myTeam==='P'){
     const {cs,sc}=polCands(v);
     h.push(`<div class="sec"><div class="lab">予告状</div>${v.hint?`<b>${v.hint}エリア</b>（${v.hint==='北'?'01〜04':'05〜08'}）`:`ターン${HINT_T}に届く`}</div>`);
@@ -420,23 +429,23 @@ function renderInfo(){
     h.push(`<div class="sec"><div class="lab">推理メモ（めくった痕跡が何個当てはまるか）</div>${ALL.map(l=>[l,sc[l]]).sort((a,b)=>b[1]-a[1]).map(([l,s])=>`<div class="rk${cs.includes(l)?'':' out'}"><span>${LOC[l].t}${v.vault.includes(l)?'（金庫）':''}${v.guards.includes(l)?'（警備）':''}</span><b>${s}</b></div>`).join('')}</div>`);
     h.push(`<div class="sec small">強盗の手札：${v.handN}枚　移送：のこり${v.moveLeft}回</div>`);
   }
-  const op=v.traces.filter(t=>t.open).length;
-  h.push(`<div class="sec small">痕跡 ${v.traces.length}枚（めくった ${op}枚）・警備 ${v.guards.length}/3</div>`);
+  const op=v.traces.filter(t=>t.open).length,gn=v.traces.filter(t=>t.gone).length;
+  h.push(`<div class="sec small">痕跡 ${v.traces.length-gn}枚（めくった ${op}枚${gn?`・消された ${gn}枚`:''}）・警備 ${v.guards.length}/3</div>`);
   $('info').innerHTML=h.join('');
 }
 function renderActs(act){
   const v=VW,mine=act===myTeam&&!finaleBusy,el=$('acts');
   if(v.result){el.innerHTML='';return}
   if(myTeam==='R'){
-    el.innerHTML=`<button id="aBuy">調達</button><button id="aFake">偽装</button><button id="aChg">計画変更</button>`;
+    el.innerHTML=`<button id="aBuy">調達</button><button id="aFake">偽装</button><button id="aHide">隠蔽（${v.hideLeft}）</button><button id="aChg">計画変更</button>`;
     const pickNow=mine&&(v.phase==='setup'||v.mustChange);
-    $('aBuy').disabled=!mine||pickNow||v.traces.length>=MAXTR;$('aFake').disabled=!mine||pickNow||v.traces.length>=MAXTR;$('aChg').disabled=!mine||pickNow||v.changeLeft<1;
-    $('aBuy').onclick=uiBuy;$('aFake').onclick=()=>send({k:'fake'});$('aChg').onclick=uiChange;
+    $('aBuy').disabled=!mine||pickNow||v.traces.length>=MAXTR;$('aFake').disabled=!mine||pickNow||v.traces.length>=MAXTR;$('aChg').disabled=!mine||pickNow||v.changeLeft<1;$('aHide').disabled=!mine||pickNow||v.hideLeft<1||!v.traces.some(t=>!t.open&&!t.gone);
+    $('aBuy').onclick=uiBuy;$('aFake').onclick=uiFake;$('aHide').onclick=uiHide;$('aChg').onclick=uiChange;
     if(pickNow&&!$('modal').classList.contains('show'))uiPick();
   }else{
     el.innerHTML=['捜査','押収','聞き込み','警備','移送'].map((t,i)=>`<button class="P" id="aP${i}">${t}</button>`).join('');
     const oc=seizable(v);
-    $('aP0').disabled=!mine||!v.traces.some(t=>!t.open);$('aP1').disabled=!mine||!oc.length;$('aP2').disabled=!mine||v.asksLeft<1;$('aP3').disabled=!mine;$('aP4').disabled=!mine||v.moveLeft<1;
+    $('aP0').disabled=!mine||!v.traces.some(t=>!t.open&&!t.gone);$('aP1').disabled=!mine||!oc.length;$('aP2').disabled=!mine||v.asksLeft<1;$('aP3').disabled=!mine;$('aP4').disabled=!mine||v.moveLeft<1;
     $('aP0').onclick=uiFlip;$('aP1').onclick=uiSeize;$('aP2').onclick=uiAsk;$('aP3').onclick=uiGuard;$('aP4').onclick=uiMove;
   }
 }
@@ -459,7 +468,7 @@ async function uiPick(){
   send({k:'pick',to:to==='rand'?pick(ALL.filter(l=>!v.vault.includes(l))):to});
 }
 async function uiBuy(){
-  const v=VW;const c=await modal('調達：どの道具を手に入れる？','痕跡が1枚残る。関係ない道具を集めると、警察の推理をかく乱できる。',{items:CODES.map(c=>({label:`${c}  ${TOOLS[c]}`,sub:'使うお宝：'+usedBy(c).map(l=>LOC[l].t).join('・')+(LOC[v.target].need.includes(c)?'　★本命に必要':''),val:c,off:v.hand.includes(c)})),btns:[['やめる',null,'sub']]});
+  const v=VW;const c=await modal('調達：どの道具を手に入れる？',`手札に入り、痕跡が1枚残る（手札は${HAND}枚まで）。かく乱したいときは「偽装」がおすすめ。`,{items:CODES.map(c=>({label:`${c}  ${TOOLS[c]}`,sub:'使うお宝：'+usedBy(c).map(l=>LOC[l].t).join('・')+(LOC[v.target].need.includes(c)?'　★本命に必要':''),val:c,off:v.hand.includes(c)})),btns:[['やめる',null,'sub']]});
   if(!c)return;
   if(v.hand.length<HAND){send({k:'buy',c});return}
   const drop=await modal('手札がいっぱい','どの道具を捨てる？',{items:v.hand.map(h=>({label:`${h}  ${TOOLS[h]}`,sub:LOC[v.target].need.includes(h)?'★本命に必要':'',val:h})),btns:[['やめる',null,'sub']]});
@@ -469,8 +478,16 @@ async function uiChange(){
   const v=VW;const to=await modal('計画変更（1回だけ）','本命を切り替える。手持ちの道具はそのまま。',{items:ALL.map(l=>locItem(l,{off:l===v.target||v.vault.includes(l),sub:`手持ち ${[...LOC[l].need].filter(c=>v.hand.includes(c)).length}/3${v.guards.includes(l)?'・警備中':''}`})),btns:[['やめる',null,'sub']]});
   if(to!==null)send({k:'change',to});
 }
+async function uiFake(){
+  const v=VW;const c=await modal('偽装：どの道具に見せかける？','手札は使わない。めくられるとその道具に見えるが、押収されると空振りになる。',{items:CODES.map(c=>({label:`${c}  ${TOOLS[c]}`,sub:'指すお宝：'+usedBy(c).map(l=>LOC[l].t).join('・')+(LOC[v.target].need.includes(c)?'　★本命に必要（逆効果かも）':''),val:c})),btns:[['やめる',null,'sub']]});
+  if(c)send({k:'fake',c});
+}
+async function uiHide(){
+  const v=VW;const i=await modal(`隠蔽：どの痕跡を消す？（のこり${v.hideLeft}回）`,'まだめくられていない痕跡を1枚消す。警察には「消えた」ことだけ伝わる。',{items:v.traces.map((t,i)=>({label:`痕跡 #${i+1}　${t.fake?'偽':''}「${TOOLS[t.code]}」`,sub:`ターン${t.t}に置いた${LOC[v.target].need.includes(t.code)&&!t.fake?'　★本命の道具':''}`,val:i,off:t.open||t.gone})).filter(x=>!x.off),btns:[['やめる',null,'sub']]});
+  if(i!==null)send({k:'hide',i});
+}
 async function uiFlip(){
-  const v=VW;const i=await modal('捜査：どの痕跡をめくる？','',{items:v.traces.map((t,i)=>({label:`痕跡 #${i+1}`,sub:`ターン${t.t}に置かれた${t.open?`（済：${t.code?TOOLS[t.code]:'空振り'}）`:''}`,val:i,off:t.open})).filter(x=>!x.off),btns:[['やめる',null,'sub']]});
+  const v=VW;const i=await modal('捜査：どの痕跡をめくる？','',{items:v.traces.map((t,i)=>({label:`痕跡 #${i+1}`,sub:`ターン${t.t}に置かれた${t.open?`（済：${t.code?TOOLS[t.code]:'空振り'}）`:''}`,val:i,off:t.open||t.gone})).filter(x=>!x.off),btns:[['やめる',null,'sub']]});
   if(i!==null)send({k:'flip',i});
 }
 async function uiSeize(){
@@ -497,7 +514,7 @@ $('bInfo').onclick=()=>$('info').classList.toggle('hide');
 $('bHelp').onclick=()=>modal('ルールと対応表','',{html:`<ol id="rules">
 <li>強盗は最初に本命のお宝をひみつで選ぶ。8ターン目の終わりに「決行」。</li>
 <li>1ターン＝強盗2アクション → 警察2アクション。</li>
-<li><b style="color:var(--gold)">強盗</b>：調達（道具を手に入れ、痕跡が残る）／偽装（空振りの痕跡）／計画変更（1回）。</li>
+<li><b style="color:var(--gold)">強盗</b>：調達（道具を手札に入れ、痕跡が残る。手札は${HAND}枚まで）／偽装（好きな道具に見える偽の痕跡を置く。手札は使わない）／隠蔽（めくられていない痕跡を1枚消す、${HIDE_N}回）／計画変更（1回）。</li>
 <li><b style="color:var(--blue)">警察</b>：捜査（痕跡をめくる）／押収（めくれた道具を強盗が持っていれば没収）／聞き込み（2回）／警備（3つまで）／移送（1回、強盗に伝わる）。</li>
 <li>ターン${HINT_T}のはじめに予告状：本命が北（01〜04）か南（05〜08）かが明かされる。</li>
 <li>決行：本命の道具3つがそろっていて、本命に警備がいなければ強盗の勝ち。それ以外は警察の勝ち。</li></ol>
@@ -559,6 +576,7 @@ function sfx(k){if(!AU.ctx)return;switch(k){
   case 'guard':for(let i=0;i<2;i++){tone(960,.16,'square',.07,0,i*.32);tone(720,.16,'square',.07,0,i*.32+.16)}break;
   case 'move':noise(.6,2200,.2);tone(200,.5,'sine',.2,500);break;
   case 'hint':[784,988,1175,1568].forEach((f,i)=>tone(f,.3,'triangle',.12,0,i*.1));break;
+  case 'hide':noise(.5,800,.25);tone(400,.4,'sine',.12,120);break;
   case 'pick':case 'change':tone(220,.3,'sawtooth',.08,110);break;
   case 'engine':noise(1.8,300,.35);tone(70,1.8,'sawtooth',.06,90);break;
   case 'steal':[1200,1500,1800].forEach((f,i)=>tone(f,.2,'sine',.12,0,i*.07));break;
@@ -608,6 +626,7 @@ function loop(){
   GU.forEach((g,i)=>{const tg=g.userData.chase||guardTarget(i);const d=new V().subVectors(tg,g.position);if(d.length()>.05){g.position.add(d.multiplyScalar(.06));g.rotation.y=Math.atan2(d.x,d.z)}
     const duty=VW&&VW.guards[i]!==undefined;g.userData.cone.visible=duty;if(duty)g.userData.cone.rotation.z=Math.sin(tt*1.5+i)*.35;});
   tok.forEach((m,i)=>{const p=tokPos(i);if(m.userData.drop>0){m.userData.drop=Math.max(0,m.userData.drop-.04);m.position.set(p.x,.08+m.userData.drop*m.userData.drop*4,p.z)}
+    if(m.userData.gone){m.scale.multiplyScalar(.9);if(m.scale.x<.02)m.visible=false}
     if(m.userData.flip>0){m.userData.flip=Math.max(0,m.userData.flip-.025);const k=1-m.userData.flip;m.rotation.x=k*Math.PI*2;m.position.y=.08+Math.sin(k*Math.PI)*1.2}});
   B[7].userData.neon.forEach((n,i)=>n.emissiveIntensity=1.1+.7*Math.sin(tt*5+i*2));
   B[6].userData.ship.position.y=Math.sin(tt*1.3)*.06;
