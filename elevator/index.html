@@ -204,6 +204,12 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 <div class="a" id="toast"></div>
 <div id="light"></div>
 <div id="tip"></div>
+<div class="ov hidden" id="cfm" style="z-index:58;background:rgba(20,50,70,.45)"><div class="box" style="width:440px;text-align:center;padding:28px 32px">
+ <div style="display:flex;justify-content:center;margin-bottom:6px" id="cfmG"></div>
+ <div style="font-size:26px;font-weight:900">本当に降りますか？</div>
+ <div style="font-size:15px;margin-top:8px;line-height:1.6" id="cfmT"></div>
+ <div class="row" style="justify-content:center;gap:14px;margin-top:20px"><button class="btn" style="background:#E6E1D7;color:#1E1E1E" id="cfmNo">やめる</button><button class="btn" style="background:#3FAE5A;color:#fff" id="cfmYes">降りる</button></div>
+</div></div>
 
 <!-- プレイヤーのマット -->
 <div id="mats"></div>
@@ -611,6 +617,7 @@ function render(v){
  if((V.phase==='carry'||isB)&&V.hasCard){mv.classList.remove('hidden');mv.classList.toggle('mine',mine);const k=V.turn+'|'+(mine?(isB?'p':V.myCard):'b');if(mv.dataset.k!==k){mv.dataset.k=k;mv.innerHTML=isB?(mine?front(PAS[V.myPax]):`<div class="art">${PBACK(COLORS[V.carrier])}</div>`):(mine&&V.myCard!=null?front(LUG[V.myCard]):backHTML())}}
  else mv.classList.add('hidden');
  msgs();
+ if(V.phase!=='decide'||V.myDec||!V.riding[mySeat])$('cfm').classList.add('hidden');
  if(V.phase==='reveal')showResult();else{$('result').classList.add('hidden');showResult.done=false}
 }
 function renderMats(){
@@ -653,7 +660,7 @@ function msgs(){
   head=`${V.floor}F・降りる？残る？`;
   if(V.riding[me]){main=V.myDec?'カードを伏せました':'降りる？ 残る？';
    sub=`いま降りたら 荷物${V.lugCount}個×${RATE(V.floor)}点＝手当${V.lugCount*RATE(V.floor)}点。次は${V.floor+1}F（1個${RATE(V.floor+1)}点）`;
-   card(GHOST('#3FAE5A')+'降りる','#3FAE5A','#0F3A1C',()=>act({t:'decide',v:'out'}),{dis:!!V.myDec,sel:V.myDec==='out',dim:V.myDec==='stay'});
+   card(GHOST('#3FAE5A')+'降りる','#3FAE5A','#0F3A1C',()=>askOut(),{dis:!!V.myDec,sel:V.myDec==='out',dim:V.myDec==='stay'});
    card(MEEPLE('#FFFFFF')+'残る','#E8483B','#FFFFFF',()=>act({t:'decide',v:'stay'}),{dis:!!V.myDec,sel:V.myDec==='stay',dim:V.myDec==='out'})}
   else{main='乗っている人が「降りる／残る」を選んでいます';sub='あなたは幽体離脱中'}
  }else if(V.phase==='move'){head='上昇中';main=`${V.floor}Fへ`}
@@ -661,6 +668,13 @@ function msgs(){
  else if(V.phase==='reveal'){head='終了';main='答え合わせ'}
  $('mHead').textContent=head;$('mMain').textContent=main;$('mSub').textContent=sub;
 }
+function askOut(){
+ $('cfmG').innerHTML=GHOST(COLORS[mySeat]);
+ $('cfmT').innerHTML=`いま降りると、荷物${V.lugCount}個 × ${RATE(V.floor)}点 = <b>手当${V.lugCount*RATE(V.floor)}点</b>で確定します。<br>降りたあとは、もうエレベーターには戻れません。`;
+ $('cfm').classList.remove('hidden');
+}
+$('cfmNo').onclick=()=>{sfx.click();$('cfm').classList.add('hidden')};
+$('cfmYes').onclick=()=>{$('cfm').classList.add('hidden');if(V&&V.phase==='decide'&&V.riding[mySeat]&&!V.myDec)act({t:'decide',v:'out'})};
 function showResult(){
  if(showResult.done)return;showResult.done=true;
  const E=V.end,n=V.n;$('result').classList.remove('hidden');
