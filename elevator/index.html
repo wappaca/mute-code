@@ -3,130 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>満員エレベーター</title>
+<title>オモタカ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#4a4a48;overflow:hidden;font-family:'Zen Kaku Gothic New',sans-serif;color:#1E1E1E;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#1F8FB3;overflow:hidden;font-family:'Zen Kaku Gothic New',sans-serif;color:#1E1E1E;user-select:none;-webkit-user-select:none}
 #wrap{position:absolute;left:50%;top:50%;width:1280px;height:800px;transform-origin:center center}
-#stage{position:absolute;inset:0;overflow:hidden;background:#8C8C88}
-.abs{position:absolute}
+#stage{position:absolute;inset:0;overflow:hidden;background:#36B3DA}
+.a{position:absolute}
 .hidden{display:none!important}
 button{font-family:inherit;cursor:pointer}
-.panel{background:#FFFFFF;border-radius:12px}
-.card{position:absolute;width:120px;height:168px;border-radius:9px;overflow:hidden}
+.card{position:absolute;border-radius:8px;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.12)}
 .card svg{position:absolute;inset:0;width:100%;height:100%}
-.chip{position:absolute;bottom:7px;font-size:12px;font-weight:700;color:#fff;background:#1E1E1E;border-radius:4px;padding:2px 6px;white-space:nowrap}
-#mover{z-index:20;touch-action:none}
-#mover.mine{cursor:grab}#mover.mine.drag{cursor:grabbing}
-#car{position:absolute;left:18px;top:190px;width:240px;height:240px;background:#DDE3E8;border:6px solid #8E979F;border-top-width:10px;border-bottom-width:16px;border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;transition:transform 1.1s cubic-bezier(.5,0,.9,.5)}
+.chip{position:absolute;bottom:5px;font-size:10px;font-weight:700;color:#fff;background:#1E1E1E;border-radius:4px;padding:1px 4px;white-space:nowrap}
+#board{left:300px;top:40px;width:600px;height:520px;background:#F4EFE6;border-radius:18px;box-shadow:0 8px 0 #C9C0AE,0 18px 30px rgba(0,0,0,.18)}
+#mover{z-index:30;touch-action:none;transition:box-shadow .15s}
+#mover.mine{cursor:grab}#mover.drag{cursor:grabbing;box-shadow:0 18px 0 rgba(0,0,0,.14),0 26px 30px rgba(0,0,0,.2)}
+#car{left:660px;top:206px;width:190px;height:186px;background:#DDE3E8;border:6px solid #8E979F;border-top-width:9px;border-radius:6px;transition:transform 1.2s cubic-bezier(.55,0,.9,.4)}
 #car.bob{animation:bob .9s ease}
-@keyframes bob{0%{transform:translateY(0)}35%{transform:translateY(-14px)}70%{transform:translateY(3px)}100%{transform:translateY(0)}}
-#car.snap{transform:translateY(700px) rotate(9deg)}
-#rope.snap{height:60px!important}
-#shaftMarks.run{animation:run .9s linear}
-@keyframes run{from{transform:translateY(0)}to{transform:translateY(160px)}}
-.ghost{position:absolute;width:40px;height:48px;animation:float 2.4s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-#lug{display:grid;grid-template-columns:repeat(7,26px);gap:4px;align-content:end;min-height:112px}
-#lug div{width:26px;height:36px;border-radius:3px;position:relative;overflow:hidden}
-.btn{height:52px;padding:0 22px;border:none;border-radius:999px;font-size:17px;font-weight:700}
-.bigc{width:120px;height:150px;border-radius:9px;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700}
-.bigc.sel{box-shadow:0 0 0 5px #FFFFFF,0 0 0 9px #1E1E1E}
-.bigc:disabled{opacity:.45;cursor:default}
-#bar{height:6px;background:#3A3A38;border-radius:3px;overflow:hidden}#barIn{height:100%;background:#F2C230;width:0}
-.ov{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(40,40,38,.72)}
-.box{background:#FFFFFF;border-radius:16px;padding:36px 40px}
-.lb input{height:52px;width:200px;font-size:24px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;border:2px solid #1E1E1E;border-radius:10px;padding:0 14px;font-family:inherit}
+@keyframes bob{0%,100%{transform:translateY(0)}35%{transform:translateY(-12px)}70%{transform:translateY(3px)}}
+#car.snap{transform:translateY(520px) rotate(14deg)}
+#rope.snap{height:20px!important;transition:height .2s}
+.meeple{position:absolute;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.meeple.down{transform:rotate(90deg) translate(14px,6px)}
+.pc{position:absolute;width:40px;height:56px;border-radius:4px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pc svg{width:100%;height:100%}
+.pc.new{animation:land .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes land{from{transform:translateY(-40px) scale(1.25)}}
+#flip{left:713px;top:70px;width:84px;height:56px;background:#1E1E1E;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:3px;box-shadow:0 3px 0 #0b0b0b;perspective:200px}
+#flip span{display:inline-block;width:34px;height:46px;background:#2B2F33;border-radius:4px;color:#F2C230;font-size:34px;font-weight:900;line-height:46px;text-align:center;position:relative}
+#flip span:after{content:'';position:absolute;left:0;right:0;top:22px;height:2px;background:#1E1E1E}
+#flip.go span{animation:fl .5s ease}
+@keyframes fl{0%{transform:rotateX(0)}50%{transform:rotateX(-90deg)}100%{transform:rotateX(0)}}
+#lcd{left:676px;top:446px;width:158px;height:50px;background:#B9C9B5;border-radius:6px;box-shadow:inset 0 3px 0 rgba(0,0,0,.15);display:flex;align-items:center;justify-content:flex-end;padding-right:10px;gap:4px;font-family:'Courier New',monospace;font-weight:700;color:#1E2A1E}
+#lcd.err{background:#E8B4A8;animation:shake .12s linear 6}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.tape{display:inline-block;width:58px;height:32px;background:#F2D27A;transform:rotate(-4deg);box-shadow:0 1px 0 rgba(0,0,0,.15);position:relative}
+.tape:before,.tape:after{content:'';position:absolute;top:0;bottom:0;width:6px;background:repeating-linear-gradient(#F2D27A 0 4px,transparent 4px 7px)}
+.tape:before{left:-5px}.tape:after{right:-5px}
+.mat{position:absolute;border-radius:14px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.mat.turn{box-shadow:0 0 0 5px #FFFFFF,0 5px 0 5px rgba(0,0,0,.18)}
+.tag{display:inline-block;font-size:12px;font-weight:700;background:#FFFFFF;color:#1E1E1E;border-radius:999px;padding:3px 10px}
+.pchip{width:26px;height:26px;border-radius:50%;background:#1E1E1E;box-shadow:inset 0 0 0 4px #1E1E1E,inset 0 0 0 7px #FFFFFF,0 2px 0 rgba(0,0,0,.3);display:inline-block}
+.tile{width:34px;height:34px;border-radius:6px;background:#FFFFFF;box-shadow:0 2px 0 rgba(0,0,0,.25);display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#B4B2A9;animation:land .4s cubic-bezier(.3,1.5,.5,1)}
+.hc{width:96px;height:132px;border-radius:9px;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .15s}
+.hc:hover:not(:disabled){transform:translateY(-8px)}
+.hc.sel{transform:translateY(-14px);box-shadow:0 0 0 4px #FFFFFF,0 4px 0 4px rgba(0,0,0,.22)}
+.hc:disabled{cursor:default}
+.hc.dim{opacity:.35}
+.rbtn{width:52px;height:52px;border-radius:50%;border:none;background:#FFFFFF;font-size:22px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#timer{height:8px;background:rgba(0,0,0,.18);border-radius:4px;overflow:hidden}#timerIn{height:100%;background:#FFFFFF;width:0}
+.ov{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,60,80,.55)}
+.box{background:#FFFFFF;border-radius:18px;padding:34px 40px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.btn{height:54px;padding:0 24px;border:none;border-radius:999px;font-size:17px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.lb input{height:54px;width:190px;font-size:24px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;border:3px solid #1E1E1E;border-radius:12px;padding:0 14px;font-family:inherit}
 .row{display:flex;gap:12px;align-items:center}
-.mag{display:inline-block;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
-#snapTxt{position:absolute;z-index:40;left:470px;top:250px;font-size:96px;font-weight:700;color:#E8483B;transform:rotate(-8deg);text-shadow:4px 4px 0 #1E1E1E}
-table.res{border-collapse:collapse;font-size:14px}
+.mag{display:inline-block;border-radius:50%}
+#bang{position:absolute;z-index:40;left:560px;top:250px;font-size:110px;font-weight:900;color:#FFFFFF;transform:rotate(-8deg);text-shadow:0 6px 0 #E8483B,0 12px 0 #1E1E1E}
+#bang.pop{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{from{transform:rotate(-8deg) scale(.2)}}
+#toast{left:300px;top:6px;width:600px;text-align:center;z-index:35;pointer-events:none}
+#toast span{display:inline-block;background:#1E1E1E;color:#fff;font-size:14px;font-weight:700;border-radius:999px;padding:5px 16px;animation:land .4s cubic-bezier(.3,1.5,.5,1)}
+table.res{border-collapse:collapse;font-size:14px;width:100%}
 table.res td,table.res th{padding:4px 8px;border-bottom:1px solid #E6E1D7;text-align:center}
+table.res tr.rv,.rv{animation:rowin .4s ease both}
+@keyframes rowin{from{opacity:0}}
 .mini{width:30px;height:42px;border-radius:3px;position:relative;overflow:hidden;display:inline-block;vertical-align:middle}
 .mini svg{position:absolute;inset:0;width:100%;height:100%}
+.logo{font-size:64px;font-weight:900;letter-spacing:.06em;line-height:1}
 </style>
 </head>
 <body>
 <div id="wrap"><div id="stage">
 
-<svg class="abs" width="1280" height="800" viewBox="0 0 1280 800" style="left:0;top:0" aria-hidden="true"><defs><pattern id="tile" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#A3A39F"/><rect width="40" height="40" fill="#92928E"/><rect x="40" y="40" width="40" height="40" fill="#92928E"/></pattern></defs><rect x="0" y="0" width="1280" height="28" fill="#767673"/><rect x="90" y="10" width="180" height="8" rx="4" fill="#fff"/><rect x="550" y="10" width="180" height="8" rx="4" fill="#fff"/><rect x="1010" y="10" width="180" height="8" rx="4" fill="#fff"/><rect x="0" y="548" width="1280" height="6" fill="#6A6A67"/><rect x="0" y="554" width="1280" height="86" fill="#7C7C79"/><rect x="0" y="640" width="1280" height="160" fill="url(#tile)"/><rect x="0" y="632" width="1280" height="10" fill="#3A3A38"/><rect x="214" y="44" width="244" height="176" rx="4" fill="#5E5E5B"/><rect x="222" y="52" width="228" height="160" fill="#C8B48E"/><g transform="rotate(-4 267 102)"><rect x="232" y="62" width="70" height="80" fill="#fff"/><rect x="232" y="62" width="70" height="14" fill="#E8483B"/><rect x="240" y="84" width="54" height="4" fill="#C9C9C5"/><rect x="240" y="94" width="46" height="4" fill="#C9C9C5"/><rect x="240" y="104" width="50" height="4" fill="#C9C9C5"/></g><g transform="rotate(3 342 93)"><rect x="312" y="58" width="60" height="70" fill="#fff"/><rect x="320" y="80" width="44" height="4" fill="#C9C9C5"/><rect x="320" y="90" width="36" height="4" fill="#C9C9C5"/><circle cx="342" cy="63" r="4" fill="#2A9FD6"/></g><g transform="rotate(-2 411 108)"><rect x="382" y="66" width="58" height="84" fill="#fff"/><rect x="382" y="66" width="58" height="14" fill="#23466B"/><rect x="390" y="88" width="42" height="4" fill="#C9C9C5"/><rect x="390" y="98" width="34" height="4" fill="#C9C9C5"/></g><g transform="rotate(2 304 176)"><rect x="262" y="150" width="84" height="52" fill="#fff"/><rect x="270" y="172" width="68" height="4" fill="#C9C9C5"/><rect x="270" y="182" width="56" height="4" fill="#C9C9C5"/><circle cx="304" cy="155" r="4" fill="#3FAE5A"/></g><g transform="rotate(-3 395 180)"><rect x="360" y="156" width="70" height="48" fill="#fff"/><rect x="368" y="178" width="54" height="4" fill="#C9C9C5"/><circle cx="395" cy="161" r="4" fill="#9C86D6"/></g><rect x="236" y="430" width="200" height="104" rx="6" fill="#D8DCDF"/><rect x="244" y="438" width="184" height="88" rx="3" fill="#F4F5F6"/><text id="plate1" x="336" y="470" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="15" font-weight="700" fill="#1E1E1E">積載量 1000kg</text><text x="336" y="498" text-anchor="middle" font-family="Zen Kaku Gothic New, sans-serif" font-size="12" fill="#3A3A38">過積載禁止・紐が切れます</text><rect x="244" y="512" width="184" height="14" fill="#F2C230"/></svg>
-
 <!-- 山札 -->
-<div class="panel abs row" style="left:32px;top:32px;width:170px;height:150px;padding:16px">
- <div class="card" style="position:relative;width:60px;height:84px;flex:none" id="deckArt"></div>
- <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#5A5A5A">荷物の山札</span><span style="font-size:24px;font-weight:700" id="deckN">20枚</span></div>
+<div class="a" style="left:96px;top:56px;width:120px;height:168px">
+ <div class="card" style="left:8px;top:8px;width:120px;height:168px" id="dk3"></div>
+ <div class="card" style="left:4px;top:4px;width:120px;height:168px" id="dk2"></div>
+ <div class="card" style="left:0;top:0;width:120px;height:168px" id="dk1"></div>
 </div>
-<!-- 荷物置き場 -->
-<div class="abs" style="left:32px;top:222px;width:170px;height:240px;background:#F2C230;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center">
- <span style="font-size:15px;font-weight:700;color:#4A3608">荷物置き場</span>
- <div style="margin-top:10px;width:120px;height:168px;border-radius:9px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#8A6A1C;padding:10px" id="zoneTxt">ここに荷物が出る</div>
+<div class="a" style="left:96px;top:240px;width:130px;text-align:center"><span class="tag" id="deckN">20枚</span></div>
+<div class="a" style="left:40px;top:300px;width:236px;background:rgba(255,255,255,.22);border-radius:12px;padding:12px 14px;color:#0B3A4C;font-size:13px;line-height:1.6">
+ <div style="font-weight:900;font-size:14px">荷物1つの点数</div>
+ <div id="rateRows"></div>
 </div>
-<!-- 通り道 -->
-<div class="abs" style="left:192px;top:334px;width:320px;height:16px;background:#1E1E1E;border-radius:8px"></div>
-<svg class="abs" width="300" height="16" viewBox="0 0 300 16" style="left:204px;top:334px" aria-hidden="true"><g fill="#F2C230"><circle cx="12" cy="8" r="3"/><circle cx="40" cy="8" r="3"/><circle cx="68" cy="8" r="3"/><circle cx="96" cy="8" r="3"/><circle cx="124" cy="8" r="3"/><circle cx="152" cy="8" r="3"/><circle cx="180" cy="8" r="3"/><circle cx="208" cy="8" r="3"/><circle cx="236" cy="8" r="3"/><circle cx="264" cy="8" r="3"/></g></svg>
-<div class="abs" id="laneTxt" style="left:216px;top:236px;width:240px;font-size:14px;font-weight:700;color:#1E1E1E"></div>
+<div class="a row" style="left:40px;top:436px"><button class="rbtn" id="bSnd" title="音">♪</button><button class="rbtn" id="bHelp" title="あそびかた">?</button></div>
 
-<!-- エレベーター -->
-<div class="abs" id="shaft" style="left:472px;top:32px;width:300px;height:520px;overflow:hidden;border:12px solid #A7AFB6;border-top-width:0;border-radius:6px;background:#23466B">
- <div class="abs" id="shaftMarks" style="left:0;top:-160px;width:276px;height:840px;background:repeating-linear-gradient(#23466B 0 154px,#3B6690 154px 160px)"></div>
- <div class="abs" id="rope" style="left:135px;top:0;width:6px;height:190px;background:#F2C230"></div>
- <div class="abs" id="ghosts" style="left:0;top:0;width:276px;height:190px"></div>
- <div id="car"><div id="pax" style="display:flex;gap:6px;height:58px;align-items:flex-end;position:relative;z-index:1"></div><div class="abs" style="left:0;right:0;top:66px;height:5px;background:#A7AFB6"></div><div id="lug"></div></div>
- <div class="abs" style="left:0;top:0;width:22px;height:520px;background:#C3CAD0;box-shadow:inset -4px 0 0 #9AA3AB"></div>
- <div class="abs" style="right:0;top:0;width:22px;height:520px;background:#C3CAD0;box-shadow:inset 4px 0 0 #9AA3AB"></div>
- <div class="abs row" style="left:0;top:0;width:276px;height:48px;background:#2B2F33;justify-content:center;gap:8px"><svg width="14" height="12" viewBox="0 0 14 12"><path d="M7 0 L14 12 L0 12 Z" fill="#F29A2E"/></svg><span style="font-size:22px;font-weight:700;color:#F29A2E;letter-spacing:.08em" id="hdrF">1F</span></div>
+<!-- ボード -->
+<div class="a" id="board"></div>
+<div class="a" style="left:326px;top:58px;font-size:22px;font-weight:900;letter-spacing:.08em">オモタカ</div>
+<div class="a" style="left:326px;top:86px;font-size:11px;color:#8A8276;letter-spacing:.2em">OMOTAKA</div>
+<div class="a" style="left:330px;top:198px;width:140px;height:200px;border:3px dashed #C8B48E;border-radius:12px"></div>
+<div class="a" style="left:330px;top:172px;width:140px;text-align:center;font-size:13px;font-weight:700;color:#8A6A1C">搬入口</div>
+<svg class="a" style="left:470px;top:290px" width="190" height="20" viewBox="0 0 190 20"><g fill="#C8B48E"><circle cx="12" cy="10" r="5"/><circle cx="40" cy="10" r="5"/><circle cx="68" cy="10" r="5"/><circle cx="96" cy="10" r="5"/><circle cx="124" cy="10" r="5"/><circle cx="152" cy="10" r="5"/></g><path d="M170 2 L188 10 L170 18 Z" fill="#C8B48E"/></svg>
+<div class="a" style="left:480px;top:318px;width:170px;text-align:center;font-size:12px;font-weight:700;color:#8A6A1C">搬入ルート</div>
+<div class="a" id="shaft" style="left:640px;top:60px;width:230px;height:340px;background:#23466B;border-radius:12px 12px 0 0"></div>
+<div class="a" id="rope" style="left:752px;top:126px;width:6px;height:82px;background:#F2C230"></div>
+<div class="a" id="flip"><span id="f1">0</span><span id="f2">1</span></div>
+<div class="a" style="left:806px;top:76px;font-size:16px;font-weight:900;color:#F2C230">F</div>
+<div class="a" id="car"><div class="a" id="pax" style="left:6px;top:4px;width:168px;height:60px"></div><div class="a" style="left:0;right:0;top:62px;height:4px;background:#A7AFB6"></div><div class="a" id="pile" style="left:0;top:70px;width:178px;height:100px"></div></div>
+<div class="a" style="left:650px;top:398px;width:210px;height:124px;background:#FFFFFF;border-radius:18px;box-shadow:0 5px 0 #C9C0AE"></div>
+<div class="a" style="left:656px;top:404px;width:198px;height:30px;background:#E6E1D7;border-radius:12px"></div>
+<div class="a" id="lcd"><span id="lcdN" style="font-size:40px">0</span><span class="tape" id="tape"></span><span style="font-size:15px">kg</span></div>
+<div class="a" style="left:676px;top:500px;width:158px;font-size:10px;color:#8A8276;text-align:center">はかり（百の位だけ見える）</div>
+<div class="a" style="left:330px;top:432px;width:290px;height:104px;border-radius:12px;background:#FFFFFF;padding:12px 16px;box-shadow:inset 0 0 0 2px #E6E1D7">
+ <div style="font-size:12px;color:#8A8276">エレベーター</div>
+ <div style="font-size:24px;font-weight:900" id="limTxt">積載量 1000kg</div>
+ <div style="font-size:12px;color:#5A5A5A">超えたら紐が切れて、乗っている人の手当は0点</div>
 </div>
-<div id="mover" class="card hidden"></div>
-<div id="snapTxt" class="hidden">ブチッ！</div>
+<div class="card hidden" id="mover" style="width:100px;height:140px"></div>
+<div id="bang" class="hidden">ブチッ！</div>
+<div class="a" id="toast"></div>
 
-<!-- 階数表示 -->
-<div class="abs" style="left:792px;top:32px;width:170px;height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
- <div style="width:56px;height:110px;border-radius:8px;background:#A7AFB6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px"><div style="width:34px;height:34px;border-radius:50%;background:#F29A2E;display:flex;align-items:center;justify-content:center"><svg width="14" height="12" viewBox="0 0 14 12"><path d="M7 0 L14 12 L0 12 Z" fill="#fff"/></svg></div><div style="width:34px;height:34px;border-radius:50%;background:#D9DEE2;display:flex;align-items:center;justify-content:center"><svg width="14" height="12" viewBox="0 0 14 12"><path d="M0 0 L14 0 L7 12 Z" fill="#8E979F"/></svg></div></div>
- <div style="width:150px;height:150px;border-radius:50%;background:#1E1E1E;display:flex;align-items:center;justify-content:center"><span style="font-size:64px;font-weight:700;color:#F2C230;line-height:1" id="bigF">1<span style="font-size:28px">F</span></span></div>
- <div style="background:#FFFFFF;border-radius:10px;padding:8px 12px;text-align:center"><div style="font-size:12px;color:#5A5A5A">荷物1つの点数</div><div style="font-size:22px;font-weight:700" id="rateTxt">1点</div><div style="font-size:11px;color:#5A5A5A">5F〜2点・9F〜3点</div></div>
-</div>
-
-<!-- 右：荷重計と在席ボード -->
-<div class="abs" style="left:982px;top:32px;width:266px;height:520px;display:flex;flex-direction:column;gap:12px">
- <div style="background:#A7AFB6;border-radius:8px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 2px #8E979F">
-  <div class="row" style="justify-content:space-between"><span style="font-size:12px;font-weight:700;letter-spacing:.2em;color:#2B2F33">荷重計</span><span style="font-size:11px;color:#2B2F33" id="limTxt">限界 1000kg</span></div>
-  <div style="background:#1A1A1A;border-radius:4px;padding:10px 14px;display:flex;align-items:baseline;justify-content:flex-end;gap:2px;font-family:'Courier New',monospace"><span style="font-size:60px;font-weight:700;line-height:1;color:#F29A2E" id="meter">0</span><span style="font-size:60px;font-weight:700;line-height:1;color:#3A2A14">88</span><span style="font-size:18px;font-weight:700;color:#F29A2E;margin-left:6px">kg</span></div>
-  <span style="font-size:11px;color:#2B2F33">百の位のみ表示</span>
+<!-- プレイヤーのマット -->
+<div id="mats"></div>
+<div class="mat" id="myMat" style="left:30px;top:590px;width:870px;height:190px;padding:14px 16px;display:flex;gap:16px;align-items:center">
+ <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:none"><div class="card" style="position:relative;width:90px;height:126px" id="myPax"></div><span class="tag" id="myTag">あなた</span></div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:6px;color:#FFFFFF;min-width:0">
+  <span style="font-size:13px;font-weight:700;opacity:.9" id="mHead"></span>
+  <span style="font-size:24px;font-weight:900;line-height:1.25;text-shadow:0 2px 0 rgba(0,0,0,.15)" id="mMain"></span>
+  <span style="font-size:13px;font-weight:500" id="mSub"></span>
+  <div class="row" style="gap:8px;margin-top:2px" id="myChips"></div>
+  <div id="timer"><div id="timerIn"></div></div>
  </div>
- <div style="flex:1;background:#C3CAD0;border-radius:6px;padding:8px;display:flex;flex-direction:column">
-  <div style="flex:1;background:#FAFAF8;border-radius:2px;padding:8px">
-   <div class="row" style="justify-content:space-between;padding:0 6px 6px"><span style="font-size:15px;font-weight:700;color:#23466B">在席ボード</span><span style="font-size:11px;color:#5A5A5A">本日のエレベーター</span></div>
-   <div style="display:grid;grid-template-columns:110px 40px 40px 44px;font-size:11px;font-weight:700;color:#5A5A5A;border-bottom:2px solid #23466B;padding-bottom:4px"><span style="padding-left:6px">名前</span><span style="text-align:center">乗車</span><span style="text-align:center">離脱</span><span style="text-align:center">パス</span></div>
-   <div id="board"></div>
-  </div>
- </div>
-</div>
-
-<!-- 下段 -->
-<div class="abs row" style="left:32px;top:576px;width:1216px;height:192px;gap:20px;align-items:flex-end">
- <div style="flex:1;height:168px;background:#1E1E1E;border-radius:12px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:#FFFFFF">
-  <span style="font-size:13px;color:#BDB8AE" id="mHead">いまの手番</span>
-  <span style="font-size:24px;font-weight:700;line-height:1.3" id="mMain">…</span>
-  <span style="font-size:13px;color:#BDB8AE" id="mSub"></span>
-  <div id="bar"><div id="barIn"></div></div>
- </div>
- <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:12px;font-weight:700;color:#1E1E1E;background:#FFFFFF;border-radius:4px;padding:1px 6px">あなたの乗客</span><div class="card" style="position:relative;width:96px;height:134px" id="myPax"></div></div>
- <div id="acts" class="row" style="width:430px;height:168px;justify-content:flex-end;gap:14px"></div>
+ <div id="acts" class="row" style="gap:12px;flex:none"></div>
 </div>
 
 <!-- ロビー -->
-<div class="ov" id="lobby"><div class="box lb" style="width:620px">
- <div class="row" style="gap:20px;margin-bottom:22px"><div class="card" style="position:relative;width:84px;height:118px;flex:none" id="lbArt"></div><div><div style="font-size:40px;font-weight:700;letter-spacing:.04em">満員エレベーター</div><div style="font-size:15px;color:#5A5A5A">重さを感じて、ギリギリまで乗り続けるチキンレース（1〜4人・約5分）</div></div></div>
+<div class="ov" id="lobby"><div class="box lb" style="width:640px">
+ <div class="row" style="gap:22px;margin-bottom:22px">
+  <div style="position:relative;width:110px;height:150px;flex:none"><div class="card" style="left:12px;top:-4px;width:96px;height:134px;transform:rotate(8deg)" id="lbA2"></div><div class="card" style="left:0;top:6px;width:96px;height:134px;transform:rotate(-6deg)" id="lbA1"></div></div>
+  <div><div class="logo">オモタカ</div><div style="font-size:14px;color:#5A5A5A;margin-top:8px">重いか？軽いか？ 感じて、読んで、ギリギリまで乗り続ける<br>エレベーターのチキンレース（1〜4人・約5分）</div></div>
+ </div>
  <div id="lbMain" style="display:flex;flex-direction:column;gap:14px">
-  <div class="row"><button class="btn" style="background:#E8483B;color:#fff" id="bCreate">部屋を作る</button><span style="font-size:13px;color:#5A5A5A">部屋コードをフレンドに送って一緒に遊ぶ</span></div>
+  <div class="row"><button class="btn" style="background:#E8483B;color:#fff" id="bCreate">部屋を作る</button><span style="font-size:13px;color:#5A5A5A">部屋コードをフレンドに送る</span></div>
   <div class="row"><input id="code" maxlength="5" placeholder="ABCDE"><button class="btn" style="background:#23466B;color:#fff" id="bJoin">入る</button></div>
   <div class="row"><button class="btn" style="background:#F2C230;color:#1E1E1E" id="bLocal">CPUと遊ぶ</button><span style="font-size:13px;color:#5A5A5A">この端末だけで、CPU 3人と対戦</span></div>
   <button style="align-self:flex-start;background:none;border:none;font-size:14px;text-decoration:underline;color:#23466B;padding:0" id="bRule">あそびかた</button>
  </div>
  <div id="lbRoom" class="hidden" style="display:flex;flex-direction:column;gap:12px">
-  <div class="row" id="codeWrap"><span style="font-size:14px">部屋コード</span><span style="font-size:34px;font-weight:700;letter-spacing:.2em" id="rc"></span><button class="btn" style="height:40px;font-size:14px;background:#E6E1D7" id="bCopy">招待リンクをコピー</button></div>
+  <div class="row" id="codeWrap"><span style="font-size:14px">部屋コード</span><span style="font-size:34px;font-weight:900;letter-spacing:.2em" id="rc"></span><button class="btn" style="height:40px;font-size:14px;background:#E6E1D7" id="bCopy">招待リンクをコピー</button></div>
   <div style="font-size:12px;color:#5A5A5A;word-break:break-all" id="lnk"></div>
   <ul id="members" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:700"></ul>
   <label class="row" style="font-size:14px" id="cpuWrap"><input type="checkbox" id="cpuFill" checked style="width:20px;height:20px"> 空いた席はCPUで埋めて4人にする</label>
@@ -136,20 +154,20 @@ table.res td,table.res th{padding:4px 8px;border-bottom:1px solid #E6E1D7;text-a
 </div></div>
 
 <!-- あそびかた -->
-<div class="ov hidden" id="rules"><div class="box" style="width:720px;font-size:15px;line-height:1.75">
- <div style="font-size:24px;font-weight:700;margin-bottom:8px">あそびかた</div>
+<div class="ov hidden" id="rules"><div class="box" style="width:740px;font-size:15px;line-height:1.75">
+ <div style="font-size:26px;font-weight:900;margin-bottom:8px">オモタカのあそびかた</div>
  <div>・全員が乗客カードを1枚持ってエレベーターに乗ります。自分の体重は自分にしか見えません。</div>
- <div>・手番の人は山札から荷物を1枚引き、<b>左の荷物置き場からエレベーターまでドラッグ</b>して積みます。重い荷物ほどゆっくりしか動きません。動きは全員に見えるので、わざとゆっくり運んで重そうに見せるのもアリ。パスは1人2回まで。</div>
- <div>・荷物が積まれたら、ほかの人は「重かった？軽かった？」（50kgが境目）を答えます。当たりかどうかは最後までわかりません。1問当たるごとに1点。</div>
- <div>・荷重計には重さの<b>百の位だけ</b>が出ます。限界を超えると紐が切れて、乗っている人の荷物点は0点。</div>
- <div>・毎ターンの終わりに全員が「降りる／残る」を同時に選びます。降りる＝幽体離脱。体はエレベーターに残る（重さは減らない）けど、その時乗っている荷物の数×点数がもらえて確定。1〜4Fは1点、5〜8Fは2点、9F〜は3点。</div>
- <div>・全員が降りるか、紐が切れるか、山札が尽きたら終了。最後に答え合わせをして、荷物点＋当て点の合計で勝負！</div>
+ <div>・手番の人は山札から荷物を1枚引き、<b>搬入口からエレベーターまでドラッグ</b>して積みます。重い荷物ほどゆっくりしか動きません。動きは全員に見えるので、わざとゆっくり運んで重そうに見せるのもアリ。見送り（パス）は1人2回まで。</div>
+ <div>・荷物が積まれたら、ほかの人は「重い？軽い？」（50kgが境目）を伏せて答えます。答え合わせは最後。当たるごとに目利き点1点。</div>
+ <div>・はかりには重さの<b>百の位だけ</b>が見えます。積載量を超えると紐が切れて、乗っている人の手当は0点。</div>
+ <div>・毎ターンの終わりに、乗っている全員が「降りる／残る」を同時に出します。降りる＝幽体離脱。体はエレベーターに残る（重さは減らない）けど、その時の荷物の数×階の点数が手当として確定。1〜4Fは1点、5〜8Fは2点、9F〜は3点。</div>
+ <div>・全員が降りるか、紐が切れるか、山札が尽きたら終了。手当＋目利き点の合計で勝負！</div>
  <button class="btn" style="margin-top:14px;background:#1E1E1E;color:#fff" id="bRuleX">とじる</button>
 </div></div>
 
 <!-- 結果 -->
-<div class="ov hidden" id="result"><div class="box" style="width:1100px;max-height:740px;overflow:auto;padding:26px 30px">
- <div class="row" style="justify-content:space-between;margin-bottom:10px"><span style="font-size:28px;font-weight:700" id="resHead">答え合わせ</span><span style="font-size:14px;color:#5A5A5A" id="resWhy"></span></div>
+<div class="ov hidden" id="result"><div class="box" style="width:1120px;max-height:750px;overflow:auto;padding:24px 30px">
+ <div class="row" style="justify-content:space-between;margin-bottom:8px"><span style="font-size:30px;font-weight:900">答え合わせ</span><span style="font-size:14px;color:#5A5A5A" id="resWhy"></span></div>
  <div id="resBody"></div>
  <div class="row" style="margin-top:16px;justify-content:flex-end"><span style="font-size:14px;color:#5A5A5A" id="resWait"></span><button class="btn" style="background:#E8483B;color:#fff" id="bAgain">もう一度</button></div>
 </div></div>
@@ -160,8 +178,6 @@ table.res td,table.res th{padding:4px 8px;border-bottom:1px solid #E6E1D7;text-a
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-
-/* ===== 画面サイズ ===== */
 function fit(){const s=Math.min(innerWidth/1280,innerHeight/800);$('wrap').style.transform=`translate(-50%,-50%) scale(${s})`}
 addEventListener('resize',fit);fit();
 function stageX(clientX){const r=$('stage').getBoundingClientRect();return (clientX-r.left)*1280/r.width}
@@ -206,13 +222,68 @@ const front=(o,big=true)=>svg(o.bg,o.a)+(big?`<span class="chip" style="left:7px
 const backHTML=()=>`<svg viewBox="0 0 220 308" preserveAspectRatio="xMidYMid slice">${BACK}</svg>`;
 const figure=(c,faded)=>`<svg width="40" height="56" viewBox="0 0 44 56" style="opacity:${faded?.35:1}"><circle cx="22" cy="14" r="11" fill="${c}"/><path d="M4 56 L4 44 A18 18 0 0 1 40 44 L40 56 Z" fill="${c}"/></svg>`;
 const ghostSVG=c=>`<svg width="40" height="48" viewBox="0 0 40 48"><path d="M0 20 A20 20 0 0 1 40 20 L40 48 L33 42 L26 48 L20 42 L13 48 L7 42 L0 48 Z" fill="#fff" fill-opacity=".9"/><circle cx="14" cy="18" r="3" fill="#23466B"/><circle cx="26" cy="18" r="3" fill="#23466B"/><rect x="12" y="30" width="16" height="5" rx="2.5" fill="${c}"/></svg>`;
-$('deckArt').innerHTML=backHTML();$('lbArt').innerHTML=backHTML();
+
+
+
+const MEEPLE=c=>`<svg width="34" height="40" viewBox="0 0 34 40"><path d="M17 1 A7 7 0 0 1 24 8 A7 7 0 0 1 21 14 L32 18 A3 3 0 0 1 31 24 L25 23 L29 37 A2 2 0 0 1 27 39 L20 39 L17 31 L14 39 L7 39 A2 2 0 0 1 5 37 L9 23 L3 24 A3 3 0 0 1 2 18 L13 14 A7 7 0 0 1 10 8 A7 7 0 0 1 17 1 Z" fill="${c}"/></svg>`;
+const GHOST=c=>`<svg width="40" height="46" viewBox="0 0 40 48"><path d="M0 20 A20 20 0 0 1 40 20 L40 48 L33 42 L26 48 L20 42 L13 48 L7 42 L0 48 Z" fill="#fff"/><circle cx="14" cy="18" r="3" fill="#23466B"/><circle cx="26" cy="18" r="3" fill="#23466B"/><rect x="12" y="29" width="16" height="5" rx="2.5" fill="${c}"/></svg>`;
+const PBACK=c=>`<svg viewBox="0 0 220 308" preserveAspectRatio="xMidYMid slice"><rect width="220" height="308" fill="#1E1E1E"/><circle cx="110" cy="140" r="170" fill="${c}"/><circle cx="110" cy="140" r="110" fill="#fff"/><circle cx="110" cy="112" r="30" fill="#1E1E1E"/><path d="M56 214 A54 54 0 0 1 164 214 Z" fill="#1E1E1E"/></svg>`;
+['dk1','dk2','dk3'].forEach(id=>$(id).innerHTML=backHTML());
+$('lbA1').innerHTML=front(LUG[19]);$('lbA2').innerHTML=front(LUG[0]);
+$('rateRows').innerHTML='1〜4F ……… 1点<br>5〜8F ……… 2点<br>9F〜 ……… 3点';
+
+/* ===== 音（WebAudioで合成） ===== */
+const SND={ac:null,master:null,sfx:null,bgm:null,on:true,next:0,step:0};
+function audioInit(){
+ if(SND.ac)return;try{SND.ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const ac=SND.ac;SND.master=ac.createGain();SND.master.gain.value=SND.on?.9:0;SND.master.connect(ac.destination);
+ SND.sfx=ac.createGain();SND.sfx.gain.value=.8;SND.sfx.connect(SND.master);SND.bgm=ac.createGain();SND.bgm.gain.value=.22;SND.bgm.connect(SND.master);
+ SND.noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=SND.noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ SND.next=ac.currentTime+.1;setInterval(bgmTick,60);
+}
+function tone(f,dur,type='sine',vol=.3,when=0,f2=null,dest=null){const ac=SND.ac;if(!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(dest||SND.sfx);o.start(t);o.stop(t+dur+.05)}
+function noise(dur,vol=.3,freq=2000,q=1,when=0,type='bandpass',dest=null){const ac=SND.ac;if(!ac)return;const t=ac.currentTime+when,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=SND.noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(g);g.connect(dest||SND.sfx);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+const sfx={
+ pick(){noise(.07,.25,2500,1.2)},
+ place(){noise(.05,.4,1200,1);tone(140,.12,'sine',.35)},
+ slide(w){noise(.09,.07,900+1600*(10/w),2)},
+ chip(){tone(2400,.05,'square',.06);tone(3100,.05,'square',.05,.05)},
+ flip(){noise(.04,.3,3000,2);noise(.04,.25,2200,2,.12)},
+ chime(){tone(1318,1.2,'sine',.22);tone(1046,1.4,'sine',.22,.32);tone(2636,.6,'sine',.04)},
+ beep(){tone(2000,.07,'square',.06)},
+ tick(){tone(1600,.03,'square',.04)},
+ ghost(){tone(420,.9,'sine',.18,0,980);tone(630,.9,'triangle',.06,.05,1400)},
+ buzz(){tone(150,.9,'sawtooth',.18);tone(157,.9,'sawtooth',.14)},
+ snap(){noise(.25,.7,1800,.7);tone(90,.6,'sine',.5,.05,40);noise(.5,.4,300,.8,.15,'lowpass')},
+ ok(){tone(880,.15,'triangle',.2);tone(1318,.25,'triangle',.2,.08)},
+ ng(){tone(220,.2,'square',.08);tone(185,.25,'square',.08,.1)},
+ fanfare(){[523,659,784,1046].forEach((f,i)=>tone(f,.5,'triangle',.18,i*.12))},
+ click(){tone(900,.04,'square',.05)}
+};
+const CH=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[55,59,62,65]];
+const mid=n=>440*Math.pow(2,(n-69)/12);
+function bgmTick(){
+ const ac=SND.ac;if(!ac)return;
+ const danger=V&&V.phase!=='reveal'&&V.hund>=Math.floor(V.limit/100)-1,bpm=danger?118:96,spb=60/bpm/2;
+ while(SND.next<ac.currentTime+.25){
+  const st=SND.step,bar=Math.floor(st/8)%4,b=st%8,t=SND.next-ac.currentTime,c=CH[bar];
+  if(b===0)c.forEach((n,i)=>tone(mid(n+12),1.6,'triangle',.05,t+i*.012,null,SND.bgm));
+  if(b===3||b===6)c.slice(1).forEach(n=>tone(mid(n+12),.35,'sine',.035,t,null,SND.bgm));
+  if(b===0||b===4)tone(mid(c[0]-12),.5,'sine',.16,t,null,SND.bgm);
+  if(b===7)tone(mid(c[2]-12),.25,'sine',.1,t,null,SND.bgm);
+  noise(.03,b%2?.05:.025,8000,1,t,'highpass',SND.bgm);
+  if(danger&&b%2===0)tone(2400,.03,'square',.03,t,null,SND.bgm);
+  SND.step++;SND.next+=spb*(b%2?.82:1.18);
+ }
+}
+$('bSnd').onclick=()=>{audioInit();SND.on=!SND.on;if(SND.master)SND.master.gain.value=SND.on?.9:0;$('bSnd').style.opacity=SND.on?1:.4};
+document.addEventListener('pointerdown',audioInit,{once:true});
 
 /* ===== ルール定数 ===== */
 const LIMIT={1:700,2:800,3:900,4:1000},HEAVY=50,PASSES=2;
 const RATE=f=>f>=9?3:f>=5?2:1;
-const SPEED=w=>900*Math.pow(10/w,0.8); // px/秒
-const LANE=503,T_CARRY=15000,T_GUESS=7000,T_DECIDE=7000;
+const LANE=350,SPEED=w=>626*Math.pow(10/w,0.8);
+const T_CARRY=15000,T_GUESS=7000,T_DECIDE=7000;
 
 /* ===== ホスト側のゲーム進行 ===== */
 let S=null;
@@ -243,7 +314,7 @@ function hostPos(seat,p){
  if(p>=1)doDeliver();
 }
 function doDeliver(){
- if(S.phase!=='carry')return;
+ if(S.phase!=='carry'||S.card==null)return;
  const dur=S.carryT0?Date.now()-S.carryT0:T_CARRY;
  S.total+=LUG[S.card].w;S.loaded.push({lug:S.card,by:S.carrier,floor:S.floor,g:{},dur});S.card=null;S.p=1;
  S.phase='guess';S.deadline=Date.now()+T_GUESS;S.ans={};S.msg='';
@@ -324,122 +395,142 @@ function pub(s){
  return V;
 }
 
+
 /* ===== 描画 ===== */
-let V=null,mySeat=0,localP=0,shownP=0,dragging=false,grabOff=0,lastTurn=-1,lastFloor=1,lastPhase='',sentDeliver=false,lastSend=0,deadlineAt=0;
+let V=null,mySeat=0,localP=0,shownP=0,dragging=false,grabOff=0,lastTurn=-1,sentDeliver=false,lastSend=0,deadlineAt=0,lastSlide=0,tilt=0,prevP=0;
+const seen={lug:0,floor:1,phase:'',out:'',ans:'',dec:'',hund:-1};
+function toast(t){if(!t)return;$('toast').innerHTML=`<span>${t}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').innerHTML='',2600)}
+function seatOrder(){const o=[];for(let k=1;k<V.n;k++)o.push((mySeat+k)%V.n);return o}
 function render(v){
- const prevPhase=V?V.phase:'',prevFloor=V?V.floor:1;V=v;if(!V)return;
+ V=v;if(!V)return;
  deadlineAt=Date.now()+V.rem;
- if(V.turn!==lastTurn){lastTurn=V.turn;localP=0;shownP=0;sentDeliver=false;dragging=false}
- $('deckN').textContent=V.deckN+'枚';
- $('meter').textContent=V.hund;$('limTxt').textContent=`限界 ${V.limit}kg`;$('plate1').textContent=`積載量 ${V.limit}kg`;
- $('hdrF').textContent=V.floor+'F';$('bigF').innerHTML=V.floor+'<span style="font-size:28px">F</span>';$('rateTxt').textContent=RATE(V.floor)+'点';
- if(V.floor!==prevFloor){$('car').classList.remove('bob');void $('car').offsetWidth;$('car').classList.add('bob');$('shaftMarks').classList.remove('run');void $('shaftMarks').offsetWidth;$('shaftMarks').classList.add('run')}
- // 乗客と荷物
- $('pax').innerHTML=[...Array(V.n).keys()].map(i=>figure(COLORS[i],!V.riding[i]&&!(V.out[i]&&V.out[i].crash))).join('');
- $('lug').innerHTML=V.lugBy.map(()=>`<div>${backHTML()}</div>`).join('');
- const gh=[...Array(V.n).keys()].filter(i=>V.out[i]&&!V.out[i].crash);
- $('ghosts').innerHTML=gh.map((i,k)=>`<div class="ghost" style="left:${30+k*58}px;top:${70+(k%2)*40}px;animation-delay:${k*.4}s">${ghostSVG(COLORS[i])}</div>`).join('');
+ if(V.turn!==lastTurn){lastTurn=V.turn;localP=0;shownP=0;prevP=0;sentDeliver=false;dragging=false;if(V.phase==='carry'&&V.hasCard)sfx.pick()}
+ $('deckN').textContent='山札 '+V.deckN+'枚';$('dk3').style.visibility=V.deckN>2?'visible':'hidden';$('dk2').style.visibility=V.deckN>1?'visible':'hidden';$('dk1').style.visibility=V.deckN>0?'visible':'hidden';
+ $('limTxt').textContent=`積載量 ${V.limit}kg`;
+ // 階の数字（めくりカウンター）
+ const fs=String(V.floor).padStart(2,'0');$('f1').textContent=fs[0];$('f2').textContent=fs[1];
+ if(V.floor!==seen.floor){seen.floor=V.floor;const f=$('flip');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');const c=$('car');c.classList.remove('bob');void c.offsetWidth;c.classList.add('bob');sfx.flip();setTimeout(sfx.chime,420)}
+ // はかり
  const snapping=V.phase==='snap'||(V.phase==='reveal'&&V.end&&V.end.why==='snap');
- $('car').classList.toggle('snap',snapping);$('rope').classList.toggle('snap',snapping);$('snapTxt').classList.toggle('hidden',V.phase!=='snap');
- // ボード
- $('board').innerHTML=[...Array(V.n).keys()].map(i=>{
-  const turn=V.phase==='carry'&&V.carrier===i,ans=(V.phase==='guess'&&V.answered.includes(i))||(V.phase==='decide'&&V.decided.includes(i));
-  const mag=(c,s=18)=>`<span class="mag" style="width:${s}px;height:${s}px;background:${c}"></span>`;
-  const o=V.out[i],tag=turn?'<span style="font-size:11px;font-weight:700;color:#fff;background:#E8483B;border-radius:3px;padding:1px 5px">手番</span>':ans?'<span style="font-size:11px;font-weight:700;color:#0F3A1C">✓回答済み</span>':o?`<span style="font-size:11px;font-weight:700;color:${o.crash?'#E8483B':'#3A2C6E'}">${o.crash?'落下…':o.floor+'Fで離脱・'+o.pts+'点'}</span>`:(V.online[i]===false?'<span style="font-size:11px;color:#E8483B">切断</span>':'');
-  return `<div style="display:grid;grid-template-columns:110px 40px 40px 44px;align-items:center;height:62px;background:${turn?'#FFF3C4':'transparent'};border-bottom:1px solid #DCDCD6"><div style="display:flex;flex-direction:column;gap:3px;padding-left:6px"><span style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:10px;height:10px;border-radius:2px;background:${COLORS[i]}"></span>${V.cpu[i]?'CPU':'P'+(i+1)}${i===mySeat?'（あなた）':''}</span><span>${tag}</span></div><div style="display:flex;justify-content:center">${V.riding[i]?mag(COLORS[i]):''}</div><div style="display:flex;justify-content:center">${o?mag(o.crash?'#1E1E1E':COLORS[i]):''}</div><div style="display:flex;gap:4px;justify-content:center">${mag('#1E1E1E',10).repeat(V.passes[i])}</div></div>`}).join('');
+ $('lcdN').textContent=snapping?'Err':V.hund;$('tape').classList.toggle('hidden',snapping);$('lcd').classList.toggle('err',snapping);
+ if(V.hund!==seen.hund){if(seen.hund>=0&&!snapping)sfx.beep();seen.hund=V.hund}
+ // エレベーターの中：コマと荷物の山
+ $('pax').innerHTML=[...Array(V.n).keys()].map(i=>{const down=V.out[i]&&!V.out[i].crash;return `<div class="meeple${down?' down':''}" style="left:${i*42}px;top:10px">${MEEPLE(COLORS[i])}</div>`}).join('');
+ if(V.lugCount!==seen.lug){
+  const pile=$('pile');if(V.lugCount<seen.lug)pile.innerHTML='';
+  for(let k=pile.children.length;k<V.lugCount;k++){const r=Math.sin(k*12.9898)*43758.5453,fr=r-Math.floor(r);const d=document.createElement('div');d.className='pc'+(k===V.lugCount-1&&seen.lug?' new':'');d.style.left=(10+(k%6)*24+fr*8)+'px';d.style.top=(44-Math.floor(k/6)*14-fr*6)+'px';d.style.transform=`rotate(${(fr-.5)*24}deg)`;d.innerHTML=backHTML();pile.appendChild(d)}
+  if(V.lugCount>seen.lug&&seen.lug>=0)sfx.place();seen.lug=V.lugCount}
+ $('car').classList.toggle('snap',snapping);$('rope').classList.toggle('snap',snapping);
+ // 演出のきっかけ
+ if(V.phase!==seen.phase){
+  if(V.phase==='snap'){sfx.buzz();setTimeout(sfx.snap,350);const b=$('bang');b.classList.remove('hidden','pop');void b.offsetWidth;b.classList.add('pop')}
+  if(V.phase!=='snap')$('bang').classList.add('hidden');
+  if(V.phase==='reveal')setTimeout(sfx.fanfare,200);
+  seen.phase=V.phase}
+ const outKey=V.out.map(o=>o?1:0).join('');if(outKey!==seen.out){if(seen.out&&outKey.split('').some((x,i)=>x==='1'&&seen.out[i]==='0')&&V.phase!=='snap'&&V.phase!=='reveal')sfx.ghost();seen.out=outKey}
+ const ak=V.answered.join()+'|'+V.decided.join();if(ak!==seen.ans){if(ak.length>seen.ans.length)sfx.chip();seen.ans=ak}
+ if(V.msg&&V.msg!==seen.msg){toast(V.msg);seen.msg=V.msg}
+ renderMats();
  // 自分の乗客
- $('myPax').innerHTML=V.myPax!=null?front(PAS[V.myPax]):'';
- // 荷物置き場とカード
- const mine=V.phase==='carry'&&V.carrier===mySeat;
- $('zoneTxt').textContent=V.phase==='carry'?'':'ここに荷物が出る';
- const mv=$('mover');
+ $('myPax').innerHTML=V.myPax!=null?front(PAS[V.myPax],false):'';
+ // 運ぶカード
+ const mine=V.phase==='carry'&&V.carrier===mySeat,mv=$('mover');
  if(V.phase==='carry'&&V.hasCard){mv.classList.remove('hidden');mv.classList.toggle('mine',mine);const k=V.turn+'|'+(mine?V.myCard:'b');if(mv.dataset.k!==k){mv.dataset.k=k;mv.innerHTML=mine&&V.myCard!=null?front(LUG[V.myCard]):backHTML()}}
  else mv.classList.add('hidden');
- $('laneTxt').textContent=V.phase==='carry'?(mine?'重いほどゆっくりしか動かない':'運搬中…'):'';
- // メッセージとボタン
  msgs();
- if(V.phase==='reveal')showResult();else $('result').classList.add('hidden');
+ if(V.phase==='reveal')showResult();else{$('result').classList.add('hidden');showResult.done=false}
+}
+function renderMats(){
+ const me=mySeat,my=$('myMat');my.style.background=COLORS[me];my.classList.toggle('turn',V.phase==='carry'&&V.carrier===me);
+ $('myTag').textContent=V.myPax!=null?`${PAS[V.myPax].n} ${PAS[V.myPax].w}kg`:'あなた';
+ const o=V.out[me];
+ $('myChips').innerHTML='<span style="font-size:12px;font-weight:700">見送り</span>'+'<span class="pchip"></span>'.repeat(V.passes[me])+(o?`<span class="tag">${o.crash?'落下…手当0点':o.floor+'Fで幽体離脱・手当'+o.pts+'点'}</span>`:'');
+ const others=seatOrder(),H=others.length===3?160:others.length===2?200:220,gap=others.length===3?20:30;
+ $('mats').innerHTML=others.map((i,k)=>{
+  const oo=V.out[i],turn=V.phase==='carry'&&V.carrier===i,ans=V.phase==='guess'&&V.answered.includes(i),dec=V.phase==='decide'&&V.decided.includes(i);
+  const status=turn?'<span class="tag">運搬中</span>':ans?'<span class="tile">?</span><span style="font-size:12px;font-weight:700;color:#fff">回答した</span>':dec?'<div class="tile" style="width:30px;height:42px;background:#5A5A5A;color:#fff">?</div><span style="font-size:12px;font-weight:700;color:#fff">カードを出した</span>':'';
+  return `<div class="mat${turn?' turn':''}" style="left:930px;top:${40+k*(H+gap)}px;width:320px;height:${H}px;background:${COLORS[i]};padding:12px 14px;display:flex;gap:12px">
+<div style="position:relative;width:64px;height:90px;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.2)">${PBACK(COLORS[i])}</div>
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1">
+<div class="row" style="gap:6px"><span class="tag">${V.cpu[i]?'CPU':'プレイヤー'+(i+1)}・${CNAME[i]}</span>${V.online[i]===false?'<span class="tag" style="color:#E8483B">切断</span>':''}</div>
+<div class="row" style="gap:6px">${'<span class="pchip"></span>'.repeat(V.passes[i])}</div>
+<div class="row" style="gap:8px;min-height:42px">${oo?`${oo.crash?'':GHOST(COLORS[i])}<span class="tag">${oo.crash?'落下…':oo.floor+'Fで離脱・'+oo.pts+'点'}</span>`:''}${status}</div>
+</div></div>`}).join('');
 }
 function msgs(){
- const me=mySeat,mine=V.carrier===me,acts=$('acts');let head='',main='',sub=V.msg||'';
+ const me=mySeat,mine=V.carrier===me,acts=$('acts');let head='',main='',sub='';
  const key=[V.phase,V.turn,V.myAns,V.myDec,V.passes[me],V.riding[me],localP>0.02,mine].join('|');const rebuild=key!==msgs.key;msgs.key=key;if(rebuild)acts.innerHTML='';
- const btn=(txt,bg,fg,fn,dis)=>{if(!rebuild)return;const b=document.createElement('button');b.className='btn';b.style.background=bg;b.style.color=fg;b.textContent=txt;b.disabled=!!dis;if(dis)b.style.opacity=.4;b.onclick=fn;acts.appendChild(b);return b};
- if(V.phase==='start'){head='出発';main='全員が乗り込みました';sub='自分の体重は右下のカードで確認できます'}
+ const card=(html,bg,fg,fn,o={})=>{if(!rebuild)return;const b=document.createElement('button');b.className='hc'+(o.sel?' sel':'')+(o.dim?' dim':'');b.style.background=bg;b.style.color=fg;b.innerHTML=html;b.disabled=!!o.dis;b.onclick=()=>{sfx.click();fn()};acts.appendChild(b)};
+ if(V.phase==='start'){head='出発';main='全員が乗り込みました';sub='左下の乗客カードが、あなたの体重です'}
  else if(V.phase==='carry'){
-  head=`${V.floor}F・荷物の運搬`;
-  if(mine){main='荷物をエレベーターまでドラッグして運ぼう';sub=(V.msg?V.msg+'　':'')+'時間切れになると自動で積まれます';btn(`パス（残り${V.passes[me]}）`,'#E6E1D7','#1E1E1E',()=>act({t:'pass'}),V.passes[me]<=0||localP>0.02)}
-  else{main=`${V.names[V.carrier]}が運んでいます`;sub='カードの進み方をよく見て、重さを推理しよう'}
+  head=`${V.floor}F・搬入`;
+  if(mine){main='荷物を搬入口からエレベーターへドラッグ';sub='重いほどゆっくりしか動かない。時間切れだと自動で積まれる';
+   if(V.passes[me]>0)card('<span class="pchip" style="width:40px;height:40px"></span>見送り','#FFFFFF','#1E1E1E',()=>act({t:'pass'}),{dis:localP>0.02,dim:localP>0.02})}
+  else{main=`${V.names[V.carrier]}が運んでいます`;sub='カードの進み方をよく見て、重さを読もう'}
  }else if(V.phase==='guess'){
   head='重さ当て（答え合わせは最後）';
-  if(mine){main='みんなが重さを予想しています';sub='うまくだませたかな？'}
-  else if(V.myAns){main=`「${V.myAns==='h'?'重かった':'軽かった'}」と答えました`;sub='ほかの人の回答を待っています'}
-  else{main='今の荷物、重かった？軽かった？';sub='境目は50kg。当たるごとに1点（結果は最後に発表）';
-   const mk=(t,bg,fg,v)=>{if(!rebuild)return;const b=document.createElement('button');b.className='bigc';b.style.background=bg;b.style.color=fg;b.innerHTML=t;b.onclick=()=>act({t:'guess',v});acts.appendChild(b)};
-   mk('<span style="font-size:40px;line-height:1">▼</span>重かった','#23466B','#fff','h');mk('<span style="font-size:40px;line-height:1">△</span>軽かった','#F2C230','#1E1E1E','l')}
+  if(mine){main='みんなが重さを読んでいます';sub='うまくだませたかな？'}
+  else{main=V.myAns?'答えを伏せました':'今の荷物、重い？軽い？';sub='境目は50kg。当たるごとに目利き点1点';
+   const ic=(t)=>`<span style="font-size:34px;font-weight:900;line-height:1">${t}</span>`;
+   card(ic('重')+'重い','#23466B','#fff',()=>act({t:'guess',v:'h'}),{dis:!!V.myAns,sel:V.myAns==='h',dim:V.myAns==='l'});
+   card(ic('軽')+'軽い','#F2C230','#1E1E1E',()=>act({t:'guess',v:'l'}),{dis:!!V.myAns,sel:V.myAns==='l',dim:V.myAns==='h'})}
  }else if(V.phase==='decide'){
   head=`${V.floor}F・降りる？残る？`;
-  if(V.riding[me]){
-   main=V.myDec?(V.myDec==='out'?'「降りる」を伏せました':'「残る」を伏せました'):'降りるか残るかを選ぼう';
-   sub=`いま降りると 荷物${V.lugCount}個 × ${RATE(V.floor)}点 = ${V.lugCount*RATE(V.floor)}点で確定。次は${V.floor+1}F（1個${RATE(V.floor+1)}点）`;
-   const mk=(t,bg,fg,v,icon)=>{if(!rebuild)return;const b=document.createElement('button');b.className='bigc'+(V.myDec===v?' sel':'');b.style.background=bg;b.style.color=fg;b.innerHTML=icon+t;b.disabled=!!V.myDec;b.onclick=()=>act({t:'decide',v});acts.appendChild(b)};
-   mk('降りる','#3FAE5A','#0F3A1C','out','<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#fff"/><path d="M20 8 L30 22 L10 22 Z" fill="#3FAE5A"/></svg>');
-   mk('残る','#E8483B','#fff','stay','<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#fff"/><rect x="11" y="11" width="18" height="18" rx="2" fill="#E8483B"/></svg>');
-  }else{main='乗っている人が「降りる／残る」を選んでいます';sub='あなたは幽体離脱中。上から見守ろう'}
- }else if(V.phase==='move'){head='上昇中';main=`${V.floor}Fへ`;}
- else if(V.phase==='snap'){head='事故';main='紐が切れた！！';sub='乗っていた人の荷物点は0点…'}
+  if(V.riding[me]){main=V.myDec?'カードを伏せました':'降りる？ 残る？';
+   sub=`いま降りたら 荷物${V.lugCount}個×${RATE(V.floor)}点＝手当${V.lugCount*RATE(V.floor)}点。次は${V.floor+1}F（1個${RATE(V.floor+1)}点）`;
+   card(GHOST('#3FAE5A')+'降りる','#3FAE5A','#0F3A1C',()=>act({t:'decide',v:'out'}),{dis:!!V.myDec,sel:V.myDec==='out',dim:V.myDec==='stay'});
+   card(MEEPLE('#FFFFFF')+'残る','#E8483B','#FFFFFF',()=>act({t:'decide',v:'stay'}),{dis:!!V.myDec,sel:V.myDec==='stay',dim:V.myDec==='out'})}
+  else{main='乗っている人が「降りる／残る」を選んでいます';sub='あなたは幽体離脱中'}
+ }else if(V.phase==='move'){head='上昇中';main=`${V.floor}Fへ`}
+ else if(V.phase==='snap'){head='事故';main='紐が切れた！！';sub='乗っていた人の手当は0点…'}
  else if(V.phase==='reveal'){head='終了';main='答え合わせ'}
- if(V.out[me]&&V.phase!=='reveal'&&V.phase!=='guess')sub=(V.out[me].crash?'落下しました':`${V.out[me].floor}Fで離脱・${V.out[me].pts}点確定`)+'　'+sub;
  $('mHead').textContent=head;$('mMain').textContent=main;$('mSub').textContent=sub;
 }
 function showResult(){
+ if(showResult.done)return;showResult.done=true;
  const E=V.end,n=V.n;$('result').classList.remove('hidden');
  $('resWhy').textContent={snap:'紐が切れて終了',allout:'全員が降りて終了',deck:'山札が尽きて終了'}[E.why]||'';
- let h='<table class="res" style="width:100%"><tr><th>#</th><th>荷物</th><th>重さ</th><th>階</th><th>運んだ人</th>'+[...Array(n).keys()].map(i=>`<th><span class="mag" style="width:12px;height:12px;background:${COLORS[i]}"></span> ${V.cpu[i]?'CPU':'P'+(i+1)}</th>`).join('')+'</tr>';
+ const who=i=>V.cpu[i]?'CPU':'P'+(i+1);
+ let h='<table class="res"><tr><th>#</th><th style="text-align:left">荷物</th><th>重さ</th><th>階</th><th>運んだ人</th>'+[...Array(n).keys()].map(i=>`<th><span class="mag" style="width:12px;height:12px;background:${COLORS[i]}"></span> ${who(i)}</th>`).join('')+'</tr>';
  V.loaded.forEach((L,k)=>{const o=LUG[L.lug],hv=o.w>=HEAVY?'h':'l';
-  h+=`<tr><td>${k+1}</td><td style="text-align:left"><span class="mini">${svg(o.bg,o.a)}</span> ${o.n}</td><td><b>${o.w}kg</b> <span style="font-size:12px;color:#5A5A5A">${hv==='h'?'重い':'軽い'}</span></td><td>${L.floor}F</td><td><span class="mag" style="width:12px;height:12px;background:${COLORS[L.by]}"></span></td>`+[...Array(n).keys()].map(i=>i===L.by?'<td style="color:#B4B2A9">—</td>':L.g[i]?`<td style="font-weight:700;color:${L.g[i]===hv?'#2E8A45':'#E8483B'}">${L.g[i]==='h'?'重':'軽'} ${L.g[i]===hv?'○':'×'}</td>`:'<td style="color:#B4B2A9">未回答</td>').join('')+'</tr>'});
+  h+=`<tr class="rv" style="animation-delay:${.3+k*.18}s"><td>${k+1}</td><td style="text-align:left"><span class="mini">${svg(o.bg,o.a)}</span> ${o.n}</td><td><b>${o.w}kg</b> <span style="font-size:12px;color:#5A5A5A">${hv==='h'?'重い':'軽い'}</span></td><td>${L.floor}F</td><td><span class="mag" style="width:12px;height:12px;background:${COLORS[L.by]}"></span></td>`+[...Array(n).keys()].map(i=>i===L.by?'<td style="color:#B4B2A9">—</td>':L.g[i]?`<td style="font-weight:700;color:${L.g[i]===hv?'#2E8A45':'#E8483B'}">${L.g[i]==='h'?'重':'軽'} ${L.g[i]===hv?'○':'×'}</td>`:'<td style="color:#B4B2A9">—</td>').join('')+'</tr>'});
  h+='</table>';
- const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot);
- h+=`<div style="margin-top:14px;font-size:13px;color:#5A5A5A">最終重量 ${V.total}kg / 限界 ${V.limit}kg</div><div class="row" style="margin-top:10px;gap:14px;flex-wrap:wrap">`+[...Array(n).keys()].map(i=>{const o=V.out[i];return `<div style="flex:1;min-width:220px;border-radius:12px;padding:14px;background:${tot[i]===best?'#FFF3C4':'#F4EFE6'};box-shadow:inset 0 0 0 3px ${COLORS[i]}"><div class="row" style="gap:8px"><span class="mini" style="width:40px;height:56px">${svg(PAS[V.pas[i]].bg,PAS[V.pas[i]].a)}</span><div><div style="font-weight:700">${V.names[i]}${i===mySeat?'（あなた）':''}</div><div style="font-size:12px;color:#5A5A5A">${PAS[V.pas[i]].n}・${PAS[V.pas[i]].w}kg</div></div></div><div style="margin-top:8px;font-size:14px">荷物点 <b>${E.pts[i]}</b>${o&&o.crash?'（落下）':o?`（${o.floor}Fで降りた）`:''}　当て点 <b>${E.guess[i]}</b></div><div style="font-size:26px;font-weight:700">${tot[i]}点 ${tot[i]===best?'👑':''}</div></div>`}).join('')+'</div>';
+ const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),dl=.5+V.loaded.length*.18;
+ h+=`<div style="margin-top:12px;font-size:13px;color:#5A5A5A">最終重量 ${V.total}kg ／ 積載量 ${V.limit}kg</div><div class="row" style="margin-top:10px;gap:14px;flex-wrap:wrap">`+[...Array(n).keys()].map(i=>{const o=V.out[i],P=PAS[V.pas[i]];return `<div class="rv" style="animation-delay:${dl+i*.15}s;flex:1;min-width:230px;border-radius:14px;padding:14px;background:${COLORS[i]};color:#fff;${tot[i]===best?'box-shadow:0 0 0 4px #1E1E1E':''}"><div class="row" style="gap:10px"><span class="mini" style="width:40px;height:56px">${svg(P.bg,P.a)}</span><div><div style="font-weight:900">${V.names[i]}${i===mySeat?'（あなた）':''}</div><div style="font-size:12px">${P.n}・${P.w}kg</div></div></div><div style="margin-top:8px;font-size:14px">手当 <b>${E.pts[i]}</b>${o&&o.crash?'（落下）':o?`（${o.floor}F）`:''}　目利き <b>${E.guess[i]}</b></div><div style="font-size:30px;font-weight:900">${tot[i]}点${tot[i]===best?' 👑':''}</div></div>`}).join('')+'</div>';
  $('resBody').innerHTML=h;
+ V.loaded.forEach((L,k)=>setTimeout(()=>{const hv=LUG[L.lug].w>=HEAVY?'h':'l',g=L.g[mySeat];if(g)(g===hv?sfx.ok:sfx.ng)();else sfx.flip()},(300+k*180)));
  const host=mode!=='guest';$('bAgain').classList.toggle('hidden',!host);$('resWait').textContent=host?'':'ホストが次のゲームを始めるのを待っています';
 }
 function tickUI(){
  requestAnimationFrame(tickUI);if(!V)return;
  const rem=Math.max(0,deadlineAt-Date.now()),tot=V.phase==='carry'?T_CARRY:V.phase==='guess'?T_GUESS:V.phase==='decide'?T_DECIDE:0;
- $('barIn').style.width=tot?(rem/tot*100)+'%':'0';
+ $('timerIn').style.width=tot?(rem/tot*100)+'%':'0';
+ if(tot&&rem<3000&&rem>0&&Math.floor(rem/1000)!==tickUI.sec){tickUI.sec=Math.floor(rem/1000);sfx.tick()}
  if(V.phase!=='carry'||!V.hasCard)return;
- const mine=V.carrier===mySeat&&V.myCard!=null;
+ const mine=V.carrier===mySeat&&V.myCard!=null,myW=mine?LUG[V.myCard].w:60,now=performance.now(),dt=Math.min(.05,(now-(tickUI.t||now))/1000);tickUI.t=now;
  if(mine){
-  const now=performance.now(),dt=Math.min(.05,(now-(tickUI.t||now))/1000);tickUI.t=now;
-  if(dragging&&tickUI.target!=null){const sp=SPEED(LUG[V.myCard].w)/LANE*dt,d=tickUI.target-localP;localP+=Math.max(-sp,Math.min(sp,d));localP=Math.max(0,Math.min(1,localP))}
+  if(dragging&&tickUI.target!=null){const sp=SPEED(myW)/LANE*dt,d=tickUI.target-localP;localP+=Math.max(-sp,Math.min(sp,d));localP=Math.max(0,Math.min(1,localP))}
   shownP=localP;
   if(Date.now()-lastSend>50&&localP!==tickUI.sent){lastSend=Date.now();tickUI.sent=localP;act({t:'pos',p:localP})}
   if(localP>=1&&!sentDeliver){sentDeliver=true;act({t:'pos',p:1})}
- }else{tickUI.t=performance.now();shownP+=(V.p-shownP)*.25}
- const mv=$('mover');mv.style.left=(57+shownP*LANE)+'px';mv.style.top='258px';
+ }else shownP+=(V.p-shownP)*.25;
+ const vel=(shownP-prevP)*LANE/Math.max(dt,.001);prevP=shownP;
+ tilt+=(Math.max(-9,Math.min(9,vel*.03))-tilt)*.2;
+ if(Math.abs(vel)>5&&Date.now()-lastSlide>110){lastSlide=Date.now();sfx.slide(myW)}
+ const mv=$('mover'),lift=(dragging||Math.abs(vel)>5)?-10:0;
+ mv.style.left=(350+shownP*LANE)+'px';mv.style.top=(230+lift)+'px';mv.style.transform=`rotate(${tilt}deg)`;
 }
 requestAnimationFrame(tickUI);
-$('mover').addEventListener('pointerdown',e=>{if(!V||V.phase!=='carry'||V.carrier!==mySeat)return;dragging=true;$('mover').classList.add('drag');$('mover').setPointerCapture(e.pointerId);grabOff=stageX(e.clientX)-(57+localP*LANE);tickUI.target=localP;e.preventDefault()});
-$('mover').addEventListener('pointermove',e=>{if(!dragging)return;tickUI.target=Math.max(0,Math.min(1,(stageX(e.clientX)-grabOff-57)/LANE))});
+$('mover').addEventListener('pointerdown',e=>{if(!V||V.phase!=='carry'||V.carrier!==mySeat)return;dragging=true;$('mover').classList.add('drag');$('mover').setPointerCapture(e.pointerId);grabOff=stageX(e.clientX)-(350+localP*LANE);tickUI.target=localP;sfx.pick();e.preventDefault()});
+$('mover').addEventListener('pointermove',e=>{if(!dragging)return;tickUI.target=Math.max(0,Math.min(1,(stageX(e.clientX)-grabOff-350)/LANE))});
 const endDrag=()=>{dragging=false;$('mover').classList.remove('drag')};
 $('mover').addEventListener('pointerup',endDrag);$('mover').addEventListener('pointercancel',endDrag);
 
-/* ===== 行動の送信 ===== */
-function act(m){
- if(mode==='guest'){try{hostConn.send(m)}catch(x){}return}
- hostAct(mySeat,m);
-}
-function hostAct(seat,m){
- if(!m||typeof m!=='object')return;
- if(m.t==='pass')hostPass(seat);else if(m.t==='pos')hostPos(seat,m.p);else if(m.t==='guess')hostGuess(seat,m.v);else if(m.t==='decide')hostDecide(seat,m.v);
-}
+function act(m){if(mode==='guest'){try{hostConn.send(m)}catch(x){}return}hostAct(mySeat,m)}
+function hostAct(seat,m){if(!m||typeof m!=='object')return;if(m.t==='pass')hostPass(seat);else if(m.t==='pos')hostPos(seat,m.p);else if(m.t==='guess')hostGuess(seat,m.v);else if(m.t==='decide')hostDecide(seat,m.v)}
 let pushT=null;
 function pushSoon(){if(!pushT)pushT=setTimeout(()=>{pushT=null;push()},60)}
-function push(){
- if(pushT){clearTimeout(pushT);pushT=null}
- render(pub(mySeat));
- if(mode==='host')conns.forEach(c=>{if(c.online)try{c.conn.send({t:'state',st:pub(c.seat)})}catch(x){}});
-}
+function push(){if(pushT){clearTimeout(pushT);pushT=null}render(pub(mySeat));if(mode==='host')conns.forEach(c=>{if(c.online)try{c.conn.send({t:'state',st:pub(c.seat)})}catch(x){}})}
 
 /* ===== ロビーと通信（PeerJS / WebRTC）：ミュートコードと同じ仕組み ===== */
 let mode='local',conns=[],hostConn=null,peer=null,roomCode='',lobbyN=1;
@@ -514,6 +605,7 @@ $('bAgain').onclick=()=>{$('result').classList.add('hidden');S=null;V=null;
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
 $('bRule').onclick=()=>$('rules').classList.remove('hidden');$('bRuleX').onclick=()=>$('rules').classList.add('hidden');
 {const r=new URLSearchParams(location.search).get('room');if(r)$('code').value=r.toUpperCase().slice(0,5)}
+
 </script>
 </body>
 </html>
