@@ -170,6 +170,23 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 #winBan.on{opacity:1;transform:scale(1)}
 .conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 2.6s linear forwards;z-index:70;pointer-events:none}
 @keyframes fall{to{transform:translateY(860px) rotate(720deg)}}
+
+/* 結果：エレベーターレース */
+#race{position:relative;height:500px;display:flex;gap:14px;padding-left:56px}
+.rScale{position:absolute;left:0;top:0;bottom:40px;width:46px}
+.rScale span{position:absolute;right:6px;font-size:12px;font-weight:700;color:#8A8276;transform:translateY(-50%)}
+.rShaft{position:relative;flex:1;height:460px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#1C3A5A,#2A5079);overflow:hidden;box-shadow:inset 0 4px 10px rgba(0,0,0,.35)}
+.rShaft .lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 45px,rgba(255,255,255,.08) 45px 47px)}
+.rRope{position:absolute;left:50%;top:0;width:5px;margin-left:-2px;background:#F2C230}
+.rCar{position:absolute;left:50%;width:130px;margin-left:-65px;height:96px;border-radius:6px;background:linear-gradient(180deg,#C9D1D8,#E3E8EC);border:5px solid #8E979F;border-top-width:8px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;box-shadow:0 8px 14px rgba(0,0,0,.35)}
+.rCar.fall{transition:transform 1.1s cubic-bezier(.55,0,.9,.4),opacity 1.1s;transform:translateY(560px) rotate(16deg);opacity:.2}
+.rCar.win{box-shadow:0 0 0 5px #F2C230,0 0 30px 10px rgba(242,194,48,.7)}
+.rTag{position:absolute;left:0;right:0;bottom:0;height:36px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;border-radius:0 0 12px 12px;color:#fff}
+.rOut{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 0 #E8483B,0 6px 0 #1E1E1E;opacity:0;transform:scale(.3) rotate(-8deg);transition:all .4s cubic-bezier(.3,1.8,.5,1)}
+.rOut.on{opacity:1;transform:scale(1) rotate(-8deg)}
+#rCount{position:absolute;right:0;top:-54px;font-size:40px;font-weight:900;font-variant-numeric:tabular-nums}
+#congrats{position:absolute;left:0;right:0;top:230px;text-align:center;z-index:5;pointer-events:none;opacity:0;transform:scale(.3);transition:all .7s cubic-bezier(.3,1.8,.5,1)}
+#congrats.on{opacity:1;transform:scale(1)}
 </style>
 </head>
 <body>
@@ -723,20 +740,33 @@ $('cfmNo').onclick=()=>{sfx.click();$('cfm').classList.add('hidden')};
 $('cfmYes').onclick=()=>{$('cfm').classList.add('hidden');if(V&&V.phase==='decide'&&V.riding[mySeat]&&!V.myDec)act({t:'decide',v:'out'})};
 function showGauge(){
  const E=V.end,n=V.n,who=i=>V.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}`;
- const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),mx=Math.max(1,best);
+ const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),top=Math.max(5,best+3);
  $('resTitle').textContent='結果発表';$('resBody').classList.add('hidden');$('resGauge').classList.remove('hidden');$('bDetail').textContent='答え合わせを見る';
- let h=`<div class="gStage"><span id="st1">① 荷物の点（手当）</span><span id="st2">② 正解数（目利き）</span><span id="st3">③ 合計</span></div>`;
- h+=[...Array(n).keys()].map(i=>{const P=PAS[V.pas[i]],o=V.out[i];return `<div class="gRow" id="gr${i}"><div class="row" style="gap:10px"><span class="mini" style="width:40px;height:56px">${svg(P.bg,P.a)}</span><div><div style="font-weight:900;font-size:16px">${who(i)}${i===mySeat?'（あなた）':''}</div><div style="font-size:12px;color:#5A5A5A">${o&&o.crash?'落下…':o?o.floor+'Fで降りた':''}</div></div></div><div class="gTrack"><div class="gSeg b" id="gb${i}" style="background-color:${shade(COLORS[i],1.25)}"></div><div class="gSeg" id="ga${i}" style="background-color:${COLORS[i]}"></div></div><div class="gNum" id="gn${i}">0</div></div>`}).join('');
- h+=`<div id="winBan"></div>`;
+ const Y=f=>318-(f/top)*300; // 車両の上端の位置（シャフト内）
+ let sc='';for(let f=0;f<=top;f+=top>40?10:5)sc+=`<span style="top:${Y(f)+48}px">${f}F</span>`;
+ let h=`<div style="font-size:14px;color:#5A5A5A;margin:-4px 0 30px">得点の数だけ上の階へ。点が尽きた人から紐が切れて脱落！（得点＝手当＋目利き点）</div><div id="race"><div id="rCount">0F</div><div class="rScale">${sc}</div>`;
+ h+=[...Array(n).keys()].map(i=>{const P=PAS[V.pas[i]];return `<div class="rShaft" id="rs${i}"><div class="lines"></div><div class="rRope" id="rr${i}" style="height:${Y(0)}px"></div><div class="rCar" id="rc${i}" style="top:${Y(0)}px"><span class="mini" style="width:40px;height:56px;flex:none">${svg(P.bg,P.a)}</span><div style="display:flex;flex-direction:column;min-width:0"><span style="font-size:12px;font-weight:900;white-space:nowrap">${who(i)}</span><span style="font-size:22px;font-weight:900" id="rf${i}">0F</span></div></div><div class="rOut" id="ro${i}">ブチッ！</div><div class="rTag" style="background:${COLORS[i]}">${who(i)}${i===mySeat?'（あなた）':''}</div></div>`}).join('');
+ h+=`<div id="congrats"></div></div>`;
  $('resGauge').innerHTML=h;
- const count=(i,from,to,dur)=>{const t0=performance.now();const f=()=>{const k=Math.min(1,(performance.now()-t0)/dur/1000);$('gn'+i).textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f)};f()};
- const T=[];const at=(ms,fn)=>T.push(setTimeout(fn,ms));showGauge.T=T;
- at(500,()=>{$('st1').classList.add('on');sfx.gauge();for(let i=0;i<n;i++){$('ga'+i).style.width=(E.pts[i]/mx*100)+'%';$('gb'+i).style.width=(E.pts[i]/mx*100)+'%';count(i,0,E.pts[i],1.8)}});
- at(3100,()=>{$('st2').classList.add('on');sfx.gauge();for(let i=0;i<n;i++){$('gb'+i).style.width=(tot[i]/mx*100)+'%';count(i,E.pts[i],tot[i],1.8)}});
- at(5600,()=>{$('st3').classList.add('on');sfx.drum()});
- at(7000,()=>{const w=[...Array(n).keys()].filter(i=>tot[i]===best);w.forEach(i=>$('gr'+i).classList.add('win'));
-  const ban=$('winBan');ban.innerHTML=`👑 勝者 ${w.map(i=>`<span style="color:${COLORS[i]}">${who(i)}</span>`).join('・')}！`;ban.classList.add('on');sfx.fanfare();
-  for(let k=0;k<70;k++){const c=document.createElement('div');c.className='conf';c.style.left=rnd(1280)+'px';c.style.background=COLORS[k%4];c.style.animationDelay=(Math.random()*.8)+'s';c.style.transform=`rotate(${rnd(180)}deg)`;$('stage').appendChild(c);setTimeout(()=>c.remove(),3600)}});
+ const T=[];showGauge.T=T;const alive=new Set([...Array(n).keys()]);let F=0,last=performance.now(),lastFloor=0;
+ const ending=()=>{const w=[...alive];w.forEach(i=>$('rc'+i).classList.add('win'));
+  $('congrats').innerHTML=`<div style="display:inline-block;background:#FFFFFF;border-radius:18px;padding:18px 34px;box-shadow:0 10px 0 rgba(0,0,0,.18)"><div style="font-size:22px;font-weight:900;color:#8A8276">${best}F 到達</div><div style="font-size:52px;font-weight:900">👑 おめでとう！</div><div style="font-size:30px;font-weight:900">${w.map(i=>`<span style="color:${COLORS[i]}">${who(i)}</span>`).join('・')}${w.length>1?' の同点優勝':' の優勝'}</div></div>`;
+  $('congrats').classList.add('on');sfx.fanfare();
+  for(let k=0;k<80;k++){const c=document.createElement('div');c.className='conf';c.style.left=rnd(1280)+'px';c.style.background=COLORS[k%4];c.style.animationDelay=(Math.random()*.8)+'s';$('stage').appendChild(c);T.push(setTimeout(()=>c.remove(),3800))}};
+ const step=now=>{
+  const dt=(now-last)/1000;last=now;
+  const target=[...alive].some(i=>tot[i]>F)?Math.max(...[...alive].map(i=>tot[i])):F;
+  const left=target-F,sp=Math.max(2.2,Math.min(9,left*.9));F=Math.min(target,F+sp*dt);
+  const fl=Math.floor(F);if(fl!==lastFloor){lastFloor=fl;sfx.tick()}
+  $('rCount').textContent=fl+'F';
+  for(const i of alive){const f=Math.min(F,tot[i]);$('rc'+i).style.top=Y(f)+'px';$('rr'+i).style.height=Math.max(0,Y(f))+'px';$('rf'+i).textContent=Math.floor(f)+'F'}
+  // 次の階に進めない人は脱落（最後に残った人は脱落しない）
+  for(const i of [...alive]){if(F>=tot[i]&&[...alive].some(j=>tot[j]>tot[i])){alive.delete(i);const ii=i;$('rf'+ii).textContent=tot[ii]+'F';
+   T.push(setTimeout(()=>{sfx.snap();$('rr'+ii).style.height='12px';$('rc'+ii).classList.add('fall');$('ro'+ii).innerHTML=`ブチッ！<div style="font-size:18px;text-shadow:none;color:#fff">${tot[ii]}Fで脱落</div>`;$('ro'+ii).classList.add('on')},300))}}
+  if(F<target||![...alive].every(i=>tot[i]<=F))showGauge.raf=requestAnimationFrame(step);
+  else T.push(setTimeout(ending,700));
+ };
+ T.push(setTimeout(()=>{last=performance.now();showGauge.raf=requestAnimationFrame(step)},700));
 }
 $('bDetail').onclick=()=>{const g=!$('resGauge').classList.contains('hidden');$('resGauge').classList.toggle('hidden',g);$('resBody').classList.toggle('hidden',!g);$('resTitle').textContent=g?'答え合わせ':'結果発表';$('bDetail').textContent=g?'結果に戻る':'答え合わせを見る'};
 function showResult(){
@@ -851,7 +881,7 @@ $('bJoin').onclick=()=>joinRoom($('code').value);
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('code').value)});
 $('bLocal').onclick=()=>{mode='local';mySeat=0;hostNewGame(1,true)};
 $('bStart').onclick=()=>{const h=humans();hostNewGame(h,$('cpuFill').checked||h<2);if(mode==='host')broadcast({t:'lobby',n:h})};
-$('bAgain').onclick=()=>{(showGauge.T||[]).forEach(clearTimeout);$('result').classList.add('hidden');S=null;V=null;
+$('bAgain').onclick=()=>{(showGauge.T||[]).forEach(clearTimeout);cancelAnimationFrame(showGauge.raf);$('result').classList.add('hidden');S=null;V=null;
  if(mode==='local'){hostNewGame(1,true);return}
  $('lobby').classList.remove('hidden');members()};
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
