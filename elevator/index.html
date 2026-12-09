@@ -128,16 +128,16 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 #menu{position:absolute;right:90px;top:120px;width:500px;transform:rotate(1.2deg)}
 
 /* チュートリアル（初回のみ） */
-#tip{position:absolute;left:24px;top:44px;width:272px;z-index:48;border-radius:16px;overflow:hidden;background:var(--noise),linear-gradient(170deg,#FFFFFF,#F5F1E8);box-shadow:0 1px 0 #EFEBE4,0 2px 0 #DDD8CE,0 3px 0 #CCC6BA,0 16px 26px rgba(0,0,0,.3);animation:tipin .5s cubic-bezier(.3,1.5,.5,1)}
+#tip{position:absolute;left:24px;top:262px;width:272px;height:312px;z-index:30;border-radius:16px;overflow:hidden;background:var(--noise),linear-gradient(170deg,#FFFFFF,#F5F1E8);box-shadow:0 1px 0 #EFEBE4,0 2px 0 #DDD8CE,0 3px 0 #CCC6BA,0 16px 26px rgba(0,0,0,.3);animation:tipin .5s cubic-bezier(.3,1.5,.5,1)}
 @keyframes tipin{from{transform:translateY(-20px) scale(.9);opacity:0}}
 #tip .hd{padding:10px 14px;color:#fff;font-size:12px;font-weight:900;letter-spacing:.15em}
-#tip .tv{position:relative;height:124px;margin:10px 12px 0;border-radius:10px;background:#36B3DA;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.25)}
+#tip .tv{position:relative;height:104px;margin:10px 12px 0;border-radius:10px;background:#36B3DA;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.25)}
 #tip .tt{padding:10px 14px 0;font-size:18px;font-weight:900;line-height:1.3}
 #tip .tx{padding:4px 14px 0;font-size:13px;line-height:1.55;color:#3A3A38}
 #tip .ft{display:flex;align-items:center;gap:10px;padding:10px 14px 12px}
 #tip .pb{flex:1;height:5px;border-radius:3px;background:#E6E1D7;overflow:hidden}#tip .pb i{display:block;height:100%;background:#1E1E1E;animation:pbar 9s linear forwards}
 @keyframes pbar{from{width:100%}to{width:0}}
-.tvLane{position:absolute;left:14px;right:70px;top:58px;height:8px;border-radius:4px;background:#1E1E1E}
+.tvLane{position:absolute;left:14px;right:70px;top:48px;height:8px;border-radius:4px;background:#1E1E1E}
 .tvBox{position:absolute;right:10px;top:22px;width:56px;height:80px;border-radius:5px;background:#DDE3E8;box-shadow:inset 0 4px 6px rgba(0,0,0,.2),0 0 0 3px #8E979F}
 .tvCard{position:absolute;left:12px;top:36px;width:34px;height:48px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 4px 6px rgba(0,0,0,.3)}
 .tvCard svg{width:100%;height:100%;display:block;border-radius:2px}
@@ -160,18 +160,15 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 <div id="wrap"><div id="stage">
 
 <!-- 山札 -->
-<div class="a" style="left:96px;top:56px;width:120px;height:168px">
+<div class="a" style="left:44px;top:50px;width:120px;height:168px">
  <div class="card" style="left:8px;top:8px;width:120px;height:168px" id="dk3"></div>
  <div class="card" style="left:4px;top:4px;width:120px;height:168px" id="dk2"></div>
  <div class="card" style="left:0;top:0;width:120px;height:168px" id="dk1"></div>
 </div>
-<div class="a" style="left:96px;top:240px;width:130px;text-align:center"><span class="tag" id="deckN">20枚</span></div>
-<div class="a" style="left:40px;top:300px;width:236px;background:rgba(255,255,255,.22);border-radius:12px;padding:12px 14px;color:#0B3A4C;font-size:13px;line-height:1.6">
- <div style="font-weight:900;font-size:14px">荷物1つの点数</div>
- <div id="rateRows"></div>
-</div>
-<div class="a row" style="left:40px;top:436px"><button class="rbtn" id="bSnd" title="音量">♪</button><button class="rbtn" id="bHelp" title="あそびかた">?</button></div>
-<div class="a hidden" id="volBox" style="left:40px;top:498px;width:236px;background:#FFFFFF;border-radius:14px;padding:12px 14px;z-index:55;box-shadow:0 5px 0 rgba(0,0,0,.18);font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:8px">
+<div class="a" style="left:40px;top:226px;width:136px;text-align:center"><span class="tag" id="deckN">20枚</span></div>
+
+<div class="a" style="left:214px;top:56px;display:flex;flex-direction:column;gap:12px"><button class="rbtn" id="bSnd" title="音量">♪</button><button class="rbtn" id="bHelp" title="あそびかた">?</button></div>
+<div class="a hidden" id="volBox" style="left:40px;top:180px;width:236px;background:#FFFFFF;border-radius:14px;padding:12px 14px;z-index:55;box-shadow:0 5px 0 rgba(0,0,0,.18);font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:8px">
  <label class="row" style="justify-content:space-between">BGM<input type="range" min="0" max="100" step="1" id="vBgm" style="width:140px"></label>
  <label class="row" style="justify-content:space-between">効果音<input type="range" min="0" max="100" step="1" id="vSe" style="width:140px"></label>
  <label class="row" style="gap:8px"><input type="checkbox" id="vMute" style="width:18px;height:18px">ミュート</label>
@@ -206,7 +203,7 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 <div class="a hidden" id="ribbon" style="left:0;top:0;width:1280px;height:34px;z-index:34;display:flex;align-items:center;justify-content:center;gap:10px;color:#FFFFFF;font-size:16px;font-weight:900;letter-spacing:.1em"></div>
 <div class="a" id="toast"></div>
 <div id="light"></div>
-<div id="tip" class="hidden"></div>
+<div id="tip"></div>
 
 <!-- プレイヤーのマット -->
 <div id="mats"></div>
@@ -241,7 +238,6 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
   <div class="row"><input id="code" maxlength="5" placeholder="ABCDE"><button class="btn" style="background:#23466B;color:#fff" id="bJoin">入る</button></div>
   <div class="row"><button class="btn" style="background:#F2C230;color:#1E1E1E" id="bLocal">CPUと遊ぶ</button><span style="font-size:13px;color:#5A5A5A">この端末だけで、CPU 3人と対戦</span></div>
   <button style="align-self:flex-start;background:none;border:none;font-size:14px;text-decoration:underline;color:#23466B;padding:0" id="bRule">あそびかた</button>
-  <button style="align-self:flex-start;background:none;border:none;font-size:13px;text-decoration:underline;color:#5A5A5A;padding:0;margin-top:-6px" id="bTipReset">チュートリアルをもう一度見る</button>
  </div>
  <div id="lbRoom" class="hidden" style="display:flex;flex-direction:column;gap:12px">
   <div class="row" id="codeWrap"><span style="font-size:14px">部屋コード</span><span style="font-size:34px;font-weight:900;letter-spacing:.2em" id="rc"></span><button class="btn" style="height:40px;font-size:14px;background:#E6E1D7" id="bCopy">招待リンクをコピー</button></div>
@@ -336,7 +332,7 @@ $('lid').innerHTML=`<svg viewBox="0 0 400 400" width="400" height="400"><rect wi
 $('sc1').innerHTML=front(LUG[19]);$('sc2').innerHTML=backHTML();$('sc3').innerHTML=front(PAS[4]);
 $('sc4').innerHTML='<div class="row" style="gap:6px"><div class="meeple">'+MEEPLE(COLORS[0])+'</div><div class="meeple" style="transform:rotate(80deg)">'+MEEPLE(COLORS[2])+'</div></div>';
 $('sc5').innerHTML='<div class="row" style="gap:4px"><span class="pchip"></span><span class="pchip"></span><div class="meeple">'+MEEPLE(COLORS[1])+'</div><div class="meeple">'+MEEPLE(COLORS[3])+'</div></div>';
-$('rateRows').innerHTML='1〜4F ……… 1点<br>5〜8F ……… 2点<br>9F〜 ……… 3点';
+
 
 /* ===== 音（WebAudioで合成：マリンバ・エレピ・ウッドベース・ブラシのゆるいジャズ） ===== */
 const VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('omotaka-vol'));if(v&&typeof v.bgm==='number')return v}catch(e){}return {bgm:.6,se:.8,mute:false}})();
@@ -542,27 +538,31 @@ const TIPDEF={
  carry:{c:'#F07A2A',h:'STEP 2　搬入',t:'荷物を載せましょう',x:'山札から引いた荷物を運びます。重さは自分だけの秘密。わざとゆっくり運んで、重そうに見せるのもアリ。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="fast" style="position:absolute;inset:0;top:-4px">${mini('<rect width="220" height="308" fill="'+LUG[0].bg+'"/>'+LUG[0].a)}${CUR}</div><div style="position:absolute;left:12px;bottom:6px;font-size:11px;font-weight:700;color:#fff">軽い荷物はスイスイ</div>`},
  guess:{c:'#23466B',h:'STEP 3　目利き',t:'重いか軽いか、当てましょう',x:'ほかの人が運んだ荷物の動きを見て予想。50kgが境目。答え合わせは最後まで秘密です。',tv:()=>`<div class="tvT popA" style="left:50px;background:#23466B;color:#fff">重</div><div class="tvT popB" style="left:130px;background:#F2C230">軽</div>`},
  start:{c:'#5A5A5A',h:'STEP 4　はかり',t:'はかりは百の位だけ',x:'見えるのは重さの百の位だけ。数字はターンのはじめに更新。積載量を超えたら紐が切れて「ブチッ！」',tv:()=>`<div style="position:absolute;left:52px;top:28px;width:140px;height:66px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #C9C0AE"></div><div class="flick" style="position:absolute;left:66px;top:42px;width:112px;height:40px;border-radius:5px;background:#B9C9B5;font-family:Courier New,monospace;font-size:30px;font-weight:700;color:#1E2A1E"><span style="left:12px;top:2px">7</span><span style="left:12px;top:2px">8</span><span style="left:12px;top:2px">9</span><i style="position:absolute;left:36px;top:6px;width:46px;height:26px;background:#F2D27A;transform:rotate(-4deg)"></i></div>`},
- decide:{c:'#3FAE5A',h:'STEP 5　降りる？残る？',t:'降りるか、残るか',x:'降りると幽体離脱。体は残り、そのときの「荷物の数×階の点数」が確定。残ればもっと稼げるけど…',tv:()=>`<div style="position:absolute;left:96px;top:56px;width:40px;height:56px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 3px 5px rgba(0,0,0,.3)"><svg viewBox="0 0 220 308" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${PBACK(COLORS[2]).replace(/<\/?svg[^>]*>/g,'')}</svg></div><div class="rise" style="position:absolute;left:96px;top:10px">${GHOST(COLORS[2])}</div>`}
+ decide:{c:'#3FAE5A',h:'STEP 5　降りる？残る？',t:'降りるか、残るか',x:'降りると幽体離脱。体は残り、そのときの「荷物の数×階の点数」が確定。残ればもっと稼げるけど…',tv:()=>`<div style="position:absolute;left:96px;top:42px;width:40px;height:56px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 3px 5px rgba(0,0,0,.3)"><svg viewBox="0 0 220 308" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${PBACK(COLORS[2]).replace(/<\/?svg[^>]*>/g,'')}</svg></div><div class="rise" style="position:absolute;left:96px;top:0px">${GHOST(COLORS[2])}</div>`}
 };
-const tipQ=[];
-function hideTip(){$('tip').classList.add('hidden');clearTimeout(showTip.t);if(tipQ.length)setTimeout(()=>openTip(tipQ.shift()),250)}
-function showTip(k){
- if(TIPS.seen[k]||!TIPDEF[k])return;TIPS.seen[k]=1;TIPS.save();
- if(!$('tip').classList.contains('hidden')){tipQ.push(k);return}openTip(k)}
-function openTip(k){
+Object.assign(TIPDEF,{
+ intro:{c:'#1E1E1E',h:'ガイド',t:'まもなく乗車します',x:'プレイヤー1から順に、自分の乗客カードをエレベーターに乗せていきます。',tv:TIPDEF.board.tv},
+ watchB:{c:'#E8483B',h:'STEP 1　乗車',t:'乗り込みを見よう',x:'カードの進む速さで、その人の体重がなんとなくわかります。重そう？軽そう？',tv:TIPDEF.board.tv},
+ watch:{c:'#F07A2A',h:'STEP 2　搬入',t:'運ぶ様子をよく見よう',x:'ゆっくり進むなら重い荷物…かも。わざと演技している人もいます。このあと重さを当てます。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="slow" style="position:absolute;inset:0;top:-4px">${mini(BACK)}</div><div style="position:absolute;left:12px;bottom:6px;font-size:11px;font-weight:700;color:#fff">重い荷物はノロノロ</div>`},
+ wait:{c:'#23466B',h:'STEP 3　目利き',t:'みんなが重さを読んでいます',x:'うまくだませたかな？ 答え合わせはゲームの最後です。',tv:TIPDEF.guess.tv},
+ ghostW:{c:'#9C86D6',h:'幽体離脱中',t:'上から見守ろう',x:'降りても目利き（重い・軽いの予想）には最後まで参加できます。',tv:TIPDEF.decide.tv},
+ move:{c:'#5A5A5A',h:'上昇中',t:'1つ上の階へ',x:'階が上がるほど荷物1つの点数が上がります。1〜4F：1点　5〜8F：2点　9F〜：3点',tv:TIPDEF.start.tv},
+ snap:{c:'#E8483B',h:'ブチッ！',t:'紐が切れた！',x:'積載量オーバー。乗っていた人の手当は0点。でも目利き点はもらえます。',tv:TIPDEF.start.tv}
+});
+function guideFor(V){
+ if(!V)return;const me=mySeat,ph=V.phase;let k='intro';
+ if(ph==='board'||ph==='boarded')k=V.carrier===me&&ph==='board'?'board':'watchB';
+ else if(ph==='start')k='start';
+ else if(ph==='carry')k=V.carrier===me?'carry':'watch';
+ else if(ph==='guess')k=V.carrier===me?'wait':'guess';
+ else if(ph==='decide')k=V.riding[me]?'decide':'ghostW';
+ else if(ph==='move')k='move';
+ else if(ph==='snap')k='snap';
+ else if(ph==='reveal')return;
+ if(k===guideFor.k)return;guideFor.k=k;
  const d=TIPDEF[k],el=$('tip');
- el.innerHTML=`<div class="hd" style="background:${d.c}">${d.h}</div><div class="tv">${d.tv()}</div><div class="tt">${d.t}</div><div class="tx">${d.x}</div><div class="ft"><div class="pb"><i></i></div><button class="btn" style="height:34px;padding:0 16px;font-size:13px;background:#1E1E1E;color:#fff">OK</button></div>`;
- el.classList.remove('hidden');el.style.animation='none';void el.offsetWidth;el.style.animation='';
- el.querySelector('button').onclick=()=>{sfx.click();hideTip()};
- clearTimeout(showTip.t);showTip.t=setTimeout(hideTip,9000);
-}
-function tipFor(V){
- if(!V||V.phase==='reveal')return;
- if(V.phase==='board')showTip('board');
- else if(V.phase==='start')showTip('start');
- else if(V.phase==='carry'&&V.carrier===mySeat)showTip('carry');
- else if(V.phase==='guess'&&V.carrier!==mySeat)showTip('guess');
- else if(V.phase==='decide'&&V.riding[mySeat])showTip('decide');
+ el.innerHTML=`<div class="hd" style="background:${d.c}">${d.h}</div><div class="tv">${d.tv()}</div><div class="tt">${d.t}</div><div class="tx">${d.x}</div><div style="position:absolute;left:14px;right:14px;bottom:10px;font-size:11px;font-weight:700;color:#8A8276;display:flex;justify-content:space-between"><span>荷物1つ</span><span>1〜4F 1点</span><span>5〜8F 2点</span><span>9F〜 3点</span></div>`;
+ el.style.animation='none';void el.offsetWidth;el.style.animation='';
 }
 /* ===== 描画 ===== */
 let V=null,mySeat=0,localP=0,shownP=0,dragging=false,grabOff=0,lastTurn=-1,sentDeliver=false,lastSend=0,deadlineAt=0,lastSlide=0,tilt=0,prevP=0;
@@ -603,7 +603,7 @@ function render(v){
  const ak=V.answered.join()+'|'+V.decided.join();if(ak!==seen.ans){if(ak.length>seen.ans.length)sfx.chip();seen.ans=ak}
  if(V.msg&&V.msg!==seen.msg){toast(V.msg);seen.msg=V.msg}
  renderMats();
- tipFor(V);
+ guideFor(V);
  // 自分の乗客
  $('myPax').innerHTML=V.myPax!=null?front(PAS[V.myPax],false):'';
  // 運ぶカード
@@ -778,7 +778,6 @@ $('bAgain').onclick=()=>{$('result').classList.add('hidden');S=null;V=null;
  if(mode==='local'){hostNewGame(1,true);return}
  $('lobby').classList.remove('hidden');members()};
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
-$('bTipReset').onclick=()=>{TIPS.seen={};TIPS.save();$('bTipReset').textContent='次のゲームで表示します'};
 $('bRule').onclick=()=>$('rules').classList.remove('hidden');$('bRuleX').onclick=()=>$('rules').classList.add('hidden');
 {const r=new URLSearchParams(location.search).get('room');if(r)$('code').value=r.toUpperCase().slice(0,5)}
 
