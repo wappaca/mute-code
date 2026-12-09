@@ -27,6 +27,8 @@ button{font-family:inherit;cursor:pointer}
 #rope.snap{height:20px!important;transition:height .2s}
 .meeple{position:absolute;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
 .meeple.down{transform:rotate(90deg) translate(14px,6px)}
+.pc.pax.down{filter:grayscale(.6) brightness(.85)}
+.pc.pax{animation:land .45s cubic-bezier(.3,1.5,.5,1)}
 .pc{position:absolute;width:40px;height:56px;border-radius:4px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .pc svg{width:100%;height:100%}
 .pc.new{animation:land .45s cubic-bezier(.3,1.5,.5,1)}
@@ -382,8 +384,20 @@ function hostNewGame(humans,cpuFill){
  const n=cpuFill?4:Math.max(1,humans);
  const pas=shuffle([0,1,2,3,4,5]).slice(0,n);
  S={n,turn:0,cpu:[...Array(n)].map((_,i)=>i>=humans),online:[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
-  floor:1,limit:LIMIT[n],total:pas.reduce((s,i)=>s+PAS[i].w,0),deck:shuffle([...Array(20).keys()]),loaded:[],phase:'start',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([260,170,100,40]).slice(0,n).map(t=>({tol:t,bluff:Math.random()<.5}))};
- hideLobby();push();setTimeout(startTurn,1400);
+  floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'start',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([260,170,100,40]).slice(0,n).map(t=>({tol:t,bluff:Math.random()<.5}))};
+ hideLobby();push();setTimeout(boardTurn,1200);
+}
+const T_BOARD=12000;
+function boardTurn(){
+ if(!S)return;
+ if(S.boardIdx>=S.n){S.shownHund=Math.floor(S.total/100);S.carrier=-1;S.phase='start';S.msg='全員が乗り込みました';push();setTimeout(startTurn,1300);return}
+ const c=S.boardIdx;S.carrier=c;S.card=null;S.p=0;S.cpuGo=0;S.carryT0=0;S.turn++;S.phase='board';S.deadline=Date.now()+T_BOARD;S.msg='';
+ if(S.cpu[c]){const m=S.cpuMem[c],w=PAS[S.pas[c]].w;m.fakeW=m.bluff&&Math.random()<.4?(w>=70?40+rnd(20):80+rnd(30)):w;S.cpuGo=Date.now()+700+rnd(600);S.cpuLast=0}
+ push();
+}
+function boardDeliver(){
+ if(S.phase!=='board')return;
+ const c=S.carrier;S.total+=PAS[S.pas[c]].w;S.boarded[c]=true;S.boardIdx++;S.p=1;S.phase='boarded';push();setTimeout(boardTurn,700);
 }
 const riders=()=>[...Array(S.n).keys()].filter(i=>S.riding[i]);
 function startTurn(){
@@ -391,7 +405,7 @@ function startTurn(){
  if(!riders().length)return finish('allout');
  if(!S.deck.length)return finish('deck');
  let c=S.carrier;for(let k=0;k<S.n;k++){c=(c+1)%S.n;if(S.riding[c])break}
- S.carrier=c;S.card=S.deck.pop();S.p=0;S.cpuGo=0;S.turn++;S.phase='carry';S.deadline=Date.now()+T_CARRY;S.carryT0=0;S.ans={};S.dec={};
+ S.shownHund=Math.floor(S.total/100);S.carrier=c;S.card=S.deck.pop();S.p=0;S.cpuGo=0;S.turn++;S.phase='carry';S.deadline=Date.now()+T_CARRY;S.carryT0=0;S.ans={};S.dec={};
  if(S.cpu[c])cpuTurn();
  push();
 }
@@ -400,9 +414,9 @@ function hostPass(seat){
  S.passes[seat]--;S.card=null;S.msg=`${pname(seat)}はパスした`;decidePhase();
 }
 function hostPos(seat,p){
- if(!S||S.phase!=='carry'||seat!==S.carrier)return;
+ if(!S||(S.phase!=='carry'&&S.phase!=='board')||seat!==S.carrier)return;
  p=Math.max(0,Math.min(1,+p||0));if(p>0&&!S.carryT0)S.carryT0=Date.now();S.p=p;pushSoon();
- if(p>=1)doDeliver();
+ if(p>=1)(S.phase==='board'?boardDeliver:doDeliver)();
 }
 function doDeliver(){
  if(S.phase!=='carry'||S.card==null)return;
@@ -450,9 +464,10 @@ function finish(why){
 }
 function hostTick(){
  if(!S)return;const now=Date.now();
- if(S.phase==='carry'){
-  if(S.cpu[S.carrier]&&S.cpuGo&&now>S.cpuGo){const m=S.cpuMem[S.carrier];const dt=(now-(S.cpuLast||now))/1000;S.cpuLast=now;if(!S.carryT0)S.carryT0=now;S.p=Math.min(1,S.p+SPEED(m.fakeW)*dt/LANE);pushSoon();if(S.p>=1)doDeliver()}
-  else if(now>S.deadline){if(!S.carryT0)S.carryT0=now-T_CARRY;doDeliver()}
+ if(S.phase==='carry'||S.phase==='board'){
+  const fin=S.phase==='board'?boardDeliver:doDeliver;
+  if(S.cpu[S.carrier]&&S.cpuGo&&now>S.cpuGo){const m=S.cpuMem[S.carrier];const dt=(now-(S.cpuLast||now))/1000;S.cpuLast=now;if(!S.carryT0)S.carryT0=now;S.p=Math.min(1,S.p+SPEED(m.fakeW)*dt/LANE);pushSoon();if(S.p>=1)fin()}
+  else if(now>S.deadline){if(!S.carryT0)S.carryT0=now-T_CARRY;fin()}
  }else if(S.phase==='guess'&&now>S.deadline)afterGuess();
  else if(S.phase==='decide'&&now>S.deadline)applyDecide();
 }
@@ -476,8 +491,8 @@ const pname=i=>S&&S.cpu&&S.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}�
 /* ===== 席ごとの見え方（他人の秘密は送らない） ===== */
 function pub(s){
  if(!S)return null;
- const V={n:S.n,turn:S.turn,phase:S.phase,floor:S.floor,limit:S.limit,hund:Math.floor(S.total/100),deckN:S.deck.length+(S.card!=null?0:0),
-  carrier:S.carrier,hasCard:S.card!=null,p:S.p,rem:Math.max(0,S.deadline-Date.now()),cpu:S.cpu,online:S.online,riding:S.riding,out:S.out,passes:S.passes,
+ const V={n:S.n,turn:S.turn,phase:S.phase,floor:S.floor,limit:S.limit,hund:S.shownHund,boarded:S.boarded,deckN:S.deck.length+(S.card!=null?0:0),
+  carrier:S.carrier,hasCard:S.card!=null||S.phase==='board',p:S.p,rem:Math.max(0,S.deadline-Date.now()),cpu:S.cpu,online:S.online,riding:S.riding,out:S.out,passes:S.passes,
   names:[...Array(S.n).keys()].map(pname),lugCount:S.loaded.length,lugBy:S.loaded.map(L=>L.by),
   answered:Object.keys(S.ans).map(Number),decided:Object.keys(S.dec).map(Number),myAns:S.ans[s]||null,myDec:S.dec[s]||null,msg:S.msg,
   myPax:PAS[S.pas[s]]?S.pas[s]:null,mySeat:s};
@@ -496,9 +511,9 @@ function seatOrder(){const o=[];for(let k=1;k<V.n;k++)o.push((mySeat+k)%V.n);ret
 function render(v){
  V=v;if(!V)return;
  deadlineAt=Date.now()+V.rem;
- if(V.turn!==lastTurn){lastTurn=V.turn;localP=0;shownP=0;prevP=0;sentDeliver=false;dragging=false;if(V.phase==='carry'&&V.hasCard){if(V.carrier===mySeat)showBand('あなたの番！','荷物を搬入口からエレベーターへ運ぼう',COLORS[mySeat]);else sfx.pick()}}
- const rb=$('ribbon'),myTurn=V.phase==='carry'&&V.carrier===mySeat,needAns=V.phase==='guess'&&V.carrier!==mySeat&&!V.myAns,needDec=V.phase==='decide'&&V.riding[mySeat]&&!V.myDec;
- rb.classList.toggle('hidden',!(myTurn||needAns||needDec));rb.style.background=COLORS[mySeat];rb.innerHTML=myTurn?'▶ あなたの番：荷物を運ぼう ◀':needAns?'▶ 重い？軽い？を答えよう ◀':needDec?'▶ 降りる？残る？を選ぼう ◀':'';
+ if(V.turn!==lastTurn){lastTurn=V.turn;localP=0;shownP=0;prevP=0;sentDeliver=false;dragging=false;if((V.phase==='carry'||V.phase==='board')&&V.hasCard){if(V.carrier===mySeat)showBand('あなたの番！',V.phase==='board'?'自分の乗客カードをエレベーターに乗せよう':'荷物を搬入口からエレベーターへ運ぼう',COLORS[mySeat]);else sfx.pick()}}
+ const rb=$('ribbon'),myTurn=(V.phase==='carry'||V.phase==='board')&&V.carrier===mySeat,needAns=V.phase==='guess'&&V.carrier!==mySeat&&!V.myAns,needDec=V.phase==='decide'&&V.riding[mySeat]&&!V.myDec;
+ rb.classList.toggle('hidden',!(myTurn||needAns||needDec));rb.style.background=COLORS[mySeat];rb.innerHTML=myTurn?(V.phase==='board'?'▶ あなたの番：乗客カードを乗せよう ◀':'▶ あなたの番：荷物を運ぼう ◀'):needAns?'▶ 重い？軽い？を答えよう ◀':needDec?'▶ 降りる？残る？を選ぼう ◀':'';
  $('deckN').textContent='山札 '+V.deckN+'枚';$('dk3').style.visibility=V.deckN>2?'visible':'hidden';$('dk2').style.visibility=V.deckN>1?'visible':'hidden';$('dk1').style.visibility=V.deckN>0?'visible':'hidden';
  $('limTxt').textContent=`積載量 ${V.limit}kg`;
  // 階の数字（めくりカウンター）
@@ -509,7 +524,8 @@ function render(v){
  $('lcdN').textContent=snapping?'Err':V.hund;$('tape').classList.toggle('hidden',snapping);$('lcd').classList.toggle('err',snapping);
  if(V.hund!==seen.hund){if(seen.hund>=0&&!snapping)sfx.beep();seen.hund=V.hund}
  // エレベーターの中：コマと荷物の山
- $('pax').innerHTML=[...Array(V.n).keys()].map(i=>{const down=V.out[i]&&!V.out[i].crash;return `<div class="meeple${down?' down':''}" style="left:${i*42}px;top:10px">${MEEPLE(COLORS[i])}</div>`}).join('');
+ {const pk=(V.boarded||[]).map(b=>b?1:0).join('')+'|'+V.out.map(o=>o?(o.crash?2:1):0).join('');if(pk!==seen.pax){const nb=(V.boarded||[]).filter(Boolean).length;if(seen.pax&&nb>seen.nb)sfx.place();seen.nb=nb;seen.pax=pk;
+ $('pax').innerHTML=[...Array(V.n).keys()].filter(i=>!V.boarded||V.boarded[i]).map(i=>{const down=V.out[i]&&!V.out[i].crash;return `<div class="pc pax${down?' down':''}" style="left:${4+i*42}px;top:2px;width:38px;height:54px;transform:rotate(${[-4,3,-2,5][i]}deg)"><div class="art">${PBACK(COLORS[i])}</div></div>${down?`<div class="a" style="left:${8+i*42}px;top:-30px;transform:scale(.7)">${GHOST(COLORS[i])}</div>`:''}`}).join('');}}
  if(V.lugCount!==seen.lug){
   const pile=$('pile');if(V.lugCount<seen.lug)pile.innerHTML='';
   for(let k=pile.children.length;k<V.lugCount;k++){const r=Math.sin(k*12.9898)*43758.5453,fr=r-Math.floor(r);const d=document.createElement('div');d.className='pc'+(k===V.lugCount-1&&seen.lug?' new':'');d.style.left=(10+(k%6)*24+fr*8)+'px';d.style.top=(44-Math.floor(k/6)*14-fr*6)+'px';d.style.transform=`rotate(${(fr-.5)*24}deg)`;d.innerHTML=backHTML();pile.appendChild(d)}
@@ -528,20 +544,20 @@ function render(v){
  // 自分の乗客
  $('myPax').innerHTML=V.myPax!=null?front(PAS[V.myPax],false):'';
  // 運ぶカード
- const mine=V.phase==='carry'&&V.carrier===mySeat,mv=$('mover');
- if(V.phase==='carry'&&V.hasCard){mv.classList.remove('hidden');mv.classList.toggle('mine',mine);const k=V.turn+'|'+(mine?V.myCard:'b');if(mv.dataset.k!==k){mv.dataset.k=k;mv.innerHTML=mine&&V.myCard!=null?front(LUG[V.myCard]):backHTML()}}
+ const isB=V.phase==='board',mine=(V.phase==='carry'||isB)&&V.carrier===mySeat,mv=$('mover');
+ if((V.phase==='carry'||isB)&&V.hasCard){mv.classList.remove('hidden');mv.classList.toggle('mine',mine);const k=V.turn+'|'+(mine?(isB?'p':V.myCard):'b');if(mv.dataset.k!==k){mv.dataset.k=k;mv.innerHTML=isB?(mine?front(PAS[V.myPax]):`<div class="art">${PBACK(COLORS[V.carrier])}</div>`):(mine&&V.myCard!=null?front(LUG[V.myCard]):backHTML())}}
  else mv.classList.add('hidden');
  msgs();
  if(V.phase==='reveal')showResult();else{$('result').classList.add('hidden');showResult.done=false}
 }
 function renderMats(){
- const me=mySeat,my=$('myMat');my.style.background=COLORS[me];my.classList.toggle('turn',V.phase==='carry'&&V.carrier===me);
+ const me=mySeat,my=$('myMat');my.style.background=COLORS[me];my.classList.toggle('turn',(V.phase==='carry'||V.phase==='board')&&V.carrier===me);
  $('myTag').textContent=V.myPax!=null?`${PAS[V.myPax].n} ${PAS[V.myPax].w}kg`:'あなた';
  const o=V.out[me];
  $('myChips').innerHTML='<span style="font-size:12px;font-weight:700">見送り</span>'+'<span class="pchip"></span>'.repeat(V.passes[me])+(o?`<span class="tag">${o.crash?'落下…手当0点':o.floor+'Fで幽体離脱・手当'+o.pts+'点'}</span>`:'');
  const others=seatOrder(),H=others.length===3?160:others.length===2?200:220,gap=others.length===3?20:30;
  $('mats').innerHTML=others.map((i,k)=>{
-  const oo=V.out[i],turn=V.phase==='carry'&&V.carrier===i,ans=V.phase==='guess'&&V.answered.includes(i),dec=V.phase==='decide'&&V.decided.includes(i);
+  const oo=V.out[i],turn=(V.phase==='carry'||V.phase==='board')&&V.carrier===i,ans=V.phase==='guess'&&V.answered.includes(i),dec=V.phase==='decide'&&V.decided.includes(i);
   const status=turn?'<span class="tag">運搬中</span>':ans?'<span class="tile">?</span><span style="font-size:12px;font-weight:700;color:#fff">回答した</span>':dec?'<div class="tile" style="width:30px;height:42px;background:#5A5A5A;color:#fff">?</div><span style="font-size:12px;font-weight:700;color:#fff">カードを出した</span>':'';
   return `<div class="mat${turn?' turn':''}" style="left:930px;top:${40+k*(H+gap)}px;width:320px;height:${H}px;background:${COLORS[i]};padding:12px 14px;display:flex;gap:12px">
 <div class="card" style="position:relative;width:64px;height:90px;flex:none;transform:rotate(-4deg)"><div class="art" style="inset:4px">${PBACK(COLORS[i])}</div></div>
@@ -555,7 +571,8 @@ function msgs(){
  const me=mySeat,mine=V.carrier===me,acts=$('acts');let head='',main='',sub='';
  const key=[V.phase,V.turn,V.myAns,V.myDec,V.passes[me],V.riding[me],localP>0.02,mine].join('|');const rebuild=key!==msgs.key;msgs.key=key;if(rebuild)acts.innerHTML='';
  const card=(html,bg,fg,fn,o={})=>{if(!rebuild)return;const b=document.createElement('button');b.className='hc'+(o.sel?' sel':'')+(o.dim?' dim':'');b.style.backgroundColor=bg;b.style.color=fg;b.innerHTML=html;b.disabled=!!o.dis;b.onclick=()=>{sfx.click();fn()};acts.appendChild(b)};
- if(V.phase==='start'){head='出発';main='全員が乗り込みました';sub='左下の乗客カードが、あなたの体重です'}
+ if(V.phase==='start'){head='出発';main='全員が乗り込みました';sub='はかりの表示はターンのはじめに更新されます'}
+ else if(V.phase==='board'||V.phase==='boarded'){head='乗車';if(V.carrier===me&&V.phase==='board'){main='自分の乗客カードをエレベーターへドラッグ';sub='体重が重いほどゆっくりしか動かない。動きはみんなに見えている'}else{main=`${V.names[V.carrier]}が乗り込んでいます`;sub='どれくらい重そうか、よく見ておこう'}}
  else if(V.phase==='carry'){
   head=`${V.floor}F・搬入`;
   if(mine){main='荷物を搬入口からエレベーターへドラッグ';sub='重いほどゆっくりしか動かない。時間切れだと自動で積まれる';
@@ -597,11 +614,11 @@ function showResult(){
 }
 function tickUI(){
  requestAnimationFrame(tickUI);if(!V)return;
- const rem=Math.max(0,deadlineAt-Date.now()),tot=V.phase==='carry'?T_CARRY:V.phase==='guess'?T_GUESS:V.phase==='decide'?T_DECIDE:0;
+ const rem=Math.max(0,deadlineAt-Date.now()),tot=V.phase==='board'?T_BOARD:V.phase==='carry'?T_CARRY:V.phase==='guess'?T_GUESS:V.phase==='decide'?T_DECIDE:0;
  $('timerIn').style.width=tot?(rem/tot*100)+'%':'0';
  if(tot&&rem<3000&&rem>0&&Math.floor(rem/1000)!==tickUI.sec){tickUI.sec=Math.floor(rem/1000);sfx.tick()}
- if(V.phase!=='carry'||!V.hasCard)return;
- const mine=V.carrier===mySeat&&V.myCard!=null,myW=mine?LUG[V.myCard].w:60,now=performance.now(),dt=Math.min(.05,(now-(tickUI.t||now))/1000);tickUI.t=now;
+ if((V.phase!=='carry'&&V.phase!=='board')||!V.hasCard)return;
+ const isB=V.phase==='board',mine=V.carrier===mySeat&&(isB?V.myPax!=null:V.myCard!=null),myW=mine?(isB?PAS[V.myPax].w:LUG[V.myCard].w):60,now=performance.now(),dt=Math.min(.05,(now-(tickUI.t||now))/1000);tickUI.t=now;
  if(mine){
   if(dragging&&tickUI.target!=null){const sp=SPEED(myW)/LANE*dt,d=tickUI.target-localP;localP+=Math.max(-sp,Math.min(sp,d));localP=Math.max(0,Math.min(1,localP))}
   shownP=localP;
@@ -615,7 +632,7 @@ function tickUI(){
  mv.style.left=(350+shownP*LANE)+'px';mv.style.top=(230+lift)+'px';mv.classList.toggle('lift',!!lift);mv.style.transform=`perspective(700px) rotateX(${lift?10:0}deg) rotate(${tilt}deg) scale(${lift?1.06:1})`;
 }
 requestAnimationFrame(tickUI);
-$('mover').addEventListener('pointerdown',e=>{if(!V||V.phase!=='carry'||V.carrier!==mySeat)return;dragging=true;$('mover').classList.add('drag');$('mover').setPointerCapture(e.pointerId);grabOff=stageX(e.clientX)-(350+localP*LANE);tickUI.target=localP;sfx.pick();e.preventDefault()});
+$('mover').addEventListener('pointerdown',e=>{if(!V||(V.phase!=='carry'&&V.phase!=='board')||V.carrier!==mySeat)return;dragging=true;$('mover').classList.add('drag');$('mover').setPointerCapture(e.pointerId);grabOff=stageX(e.clientX)-(350+localP*LANE);tickUI.target=localP;sfx.pick();e.preventDefault()});
 $('mover').addEventListener('pointermove',e=>{if(!dragging)return;tickUI.target=Math.max(0,Math.min(1,(stageX(e.clientX)-grabOff-350)/LANE))});
 const endDrag=()=>{dragging=false;$('mover').classList.remove('drag')};
 $('mover').addEventListener('pointerup',endDrag);$('mover').addEventListener('pointercancel',endDrag);
@@ -666,7 +683,7 @@ async function createRoom(){
   conn.on('close',()=>{
    c.online=false;
    if(!S||S.phase==='reveal'){conns=conns.filter(x=>x.online);conns.forEach((x,i)=>{x.seat=i+1;x.conn.send({t:'seat',seat:i+1})});lobbySend();return}
-   if(c.seat<S.n){S.online[c.seat]=false;S.cpu[c.seat]=true;S.msg=`プレイヤー${c.seat+1}の接続が切れたのでCPUが代わります`;if(S.phase==='carry'&&S.carrier===c.seat)cpuTurn();push()}
+   if(c.seat<S.n){S.online[c.seat]=false;S.cpu[c.seat]=true;S.msg=`プレイヤー${c.seat+1}の接続が切れたのでCPUが代わります`;if(S.phase==='carry'&&S.carrier===c.seat)cpuTurn();if(S.phase==='board'&&S.carrier===c.seat){S.cpuMem[c.seat].fakeW=PAS[S.pas[c.seat]].w;S.cpuGo=Date.now()+300;S.cpuLast=0}push()}
   });
  });
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
