@@ -154,6 +154,22 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 .flick span{animation:flick 3s steps(1) infinite;opacity:0;position:absolute}
 .flick span:nth-child(2){animation-delay:1s}.flick span:nth-child(3){animation-delay:2s}
 @keyframes flick{0%{opacity:1}33%{opacity:0}}
+
+/* 結果のゲージ */
+.gRow{display:grid;grid-template-columns:200px 1fr 90px;gap:16px;align-items:center;height:78px;border-radius:14px;padding:0 16px;transition:background .4s,transform .4s}
+.gRow.win{background:#FFF3C4;transform:scale(1.02);box-shadow:0 0 0 4px #F2C230}
+.gTrack{position:relative;height:40px;border-radius:20px;background:#ECE8E0;box-shadow:inset 0 3px 5px rgba(0,0,0,.12);overflow:hidden}
+.gSeg{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:20px;transition:width 1.8s cubic-bezier(.25,.1,.25,1)}
+.gSeg.b{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 10px,rgba(255,255,255,0) 10px 20px)}
+.gSeg:after{content:'';position:absolute;left:8px;right:8px;top:5px;height:8px;border-radius:4px;background:rgba(255,255,255,.35)}
+.gNum{font-size:40px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+.gStage{display:flex;gap:10px;margin:2px 0 14px}
+.gStage span{font-size:14px;font-weight:900;padding:6px 14px;border-radius:999px;background:#ECE8E0;color:#8A8276;transition:all .3s}
+.gStage span.on{background:#1E1E1E;color:#fff}
+#winBan{margin-top:16px;text-align:center;font-size:54px;font-weight:900;letter-spacing:.04em;opacity:0;transform:scale(.3);transition:all .6s cubic-bezier(.3,1.8,.5,1)}
+#winBan.on{opacity:1;transform:scale(1)}
+.conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 2.6s linear forwards;z-index:70;pointer-events:none}
+@keyframes fall{to{transform:translateY(860px) rotate(720deg)}}
 </style>
 </head>
 <body>
@@ -270,9 +286,10 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 
 <!-- 結果 -->
 <div class="ov hidden" id="result"><div class="box" style="width:1120px;max-height:750px;overflow:auto;padding:24px 30px">
- <div class="row" style="justify-content:space-between;margin-bottom:8px"><span style="font-size:30px;font-weight:900">答え合わせ</span><span style="font-size:14px;color:#5A5A5A" id="resWhy"></span></div>
- <div id="resBody"></div>
- <div class="row" style="margin-top:16px;justify-content:flex-end"><span style="font-size:14px;color:#5A5A5A" id="resWait"></span><button class="btn" style="background:#E8483B;color:#fff" id="bAgain">もう一度</button></div>
+ <div class="row" style="justify-content:space-between;margin-bottom:8px"><span style="font-size:30px;font-weight:900" id="resTitle">結果発表</span><span style="font-size:14px;color:#5A5A5A" id="resWhy"></span></div>
+ <div id="resGauge"></div>
+ <div id="resBody" class="hidden"></div>
+ <div class="row" style="margin-top:16px;justify-content:flex-end"><span style="font-size:14px;color:#5A5A5A" id="resWait"></span><button class="btn" style="background:#E6E1D7;color:#1E1E1E" id="bDetail">答え合わせを見る</button><button class="btn" style="background:#E8483B;color:#fff" id="bAgain">もう一度</button></div>
 </div></div>
 
 </div></div>
@@ -378,7 +395,9 @@ const sfx={
  ng(){marimba(60,{vol:.18});marimba(55,{vol:.18,when:.1})},
  turn(){[72,76,79,84].forEach((n,i)=>marimba(n,{vol:.2,when:i*.07}));wood(900,{vol:.15,when:.3})},
  fanfare(){[72,76,79,84,88].forEach((n,i)=>marimba(n,{vol:.2,when:i*.1}));[60,64,67,71].forEach(n=>epiano(n+12,{vol:.05,when:.5,dur:2}))},
- click(){wood(1300,{vol:.16})}
+ click(){wood(1300,{vol:.16})},
+ gauge(d=1.8){for(let t=0;t<d*.75;t+=.07)wood(600+t/d*900,{vol:.09,when:t});osc(220,d,{type:'square',vol:.035,to:880,att:.05});osc(880,.6,{type:'triangle',vol:.08,when:d*.75,to:1320})},
+ drum(){for(let t=0;t<1.2;t+=.05)nz(.05,{vol:.12+t*.1,f:180,type:'lowpass',when:t});osc(110,.5,{vol:.4,when:1.25,to:60})}
 };
 // BGM：Fのゆるいスウィング。マリンバのメロディ＋エレピ＋ウッドベース＋ブラシ
 const PROG=[[53,57,60,64],[50,53,57,60],[55,58,62,65],[48,52,55,58]];
@@ -631,7 +650,6 @@ function render(v){
  if(V.phase!==seen.phase){
   if(V.phase==='snap'){sfx.buzz();setTimeout(sfx.snap,350);const b=$('bang');b.classList.remove('hidden','pop');void b.offsetWidth;b.classList.add('pop')}
   if(V.phase!=='snap')$('bang').classList.add('hidden');
-  if(V.phase==='reveal')setTimeout(sfx.fanfare,200);
   seen.phase=V.phase}
  const outKey=V.out.map(o=>o?1:0).join('');if(outKey!==seen.out){if(seen.out&&outKey.split('').some((x,i)=>x==='1'&&seen.out[i]==='0')&&V.phase!=='snap'&&V.phase!=='reveal')sfx.ghost();seen.out=outKey}
  const ak=V.answered.join()+'|'+V.decided.join();if(ak!==seen.ans){if(ak.length>seen.ans.length)sfx.chip();seen.ans=ak}
@@ -703,8 +721,26 @@ function askOut(){
 }
 $('cfmNo').onclick=()=>{sfx.click();$('cfm').classList.add('hidden')};
 $('cfmYes').onclick=()=>{$('cfm').classList.add('hidden');if(V&&V.phase==='decide'&&V.riding[mySeat]&&!V.myDec)act({t:'decide',v:'out'})};
+function showGauge(){
+ const E=V.end,n=V.n,who=i=>V.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}`;
+ const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),mx=Math.max(1,best);
+ $('resTitle').textContent='結果発表';$('resBody').classList.add('hidden');$('resGauge').classList.remove('hidden');$('bDetail').textContent='答え合わせを見る';
+ let h=`<div class="gStage"><span id="st1">① 荷物の点（手当）</span><span id="st2">② 正解数（目利き）</span><span id="st3">③ 合計</span></div>`;
+ h+=[...Array(n).keys()].map(i=>{const P=PAS[V.pas[i]],o=V.out[i];return `<div class="gRow" id="gr${i}"><div class="row" style="gap:10px"><span class="mini" style="width:40px;height:56px">${svg(P.bg,P.a)}</span><div><div style="font-weight:900;font-size:16px">${who(i)}${i===mySeat?'（あなた）':''}</div><div style="font-size:12px;color:#5A5A5A">${o&&o.crash?'落下…':o?o.floor+'Fで降りた':''}</div></div></div><div class="gTrack"><div class="gSeg b" id="gb${i}" style="background-color:${shade(COLORS[i],1.25)}"></div><div class="gSeg" id="ga${i}" style="background-color:${COLORS[i]}"></div></div><div class="gNum" id="gn${i}">0</div></div>`}).join('');
+ h+=`<div id="winBan"></div>`;
+ $('resGauge').innerHTML=h;
+ const count=(i,from,to,dur)=>{const t0=performance.now();const f=()=>{const k=Math.min(1,(performance.now()-t0)/dur/1000);$('gn'+i).textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f)};f()};
+ const T=[];const at=(ms,fn)=>T.push(setTimeout(fn,ms));showGauge.T=T;
+ at(500,()=>{$('st1').classList.add('on');sfx.gauge();for(let i=0;i<n;i++){$('ga'+i).style.width=(E.pts[i]/mx*100)+'%';$('gb'+i).style.width=(E.pts[i]/mx*100)+'%';count(i,0,E.pts[i],1.8)}});
+ at(3100,()=>{$('st2').classList.add('on');sfx.gauge();for(let i=0;i<n;i++){$('gb'+i).style.width=(tot[i]/mx*100)+'%';count(i,E.pts[i],tot[i],1.8)}});
+ at(5600,()=>{$('st3').classList.add('on');sfx.drum()});
+ at(7000,()=>{const w=[...Array(n).keys()].filter(i=>tot[i]===best);w.forEach(i=>$('gr'+i).classList.add('win'));
+  const ban=$('winBan');ban.innerHTML=`👑 勝者 ${w.map(i=>`<span style="color:${COLORS[i]}">${who(i)}</span>`).join('・')}！`;ban.classList.add('on');sfx.fanfare();
+  for(let k=0;k<70;k++){const c=document.createElement('div');c.className='conf';c.style.left=rnd(1280)+'px';c.style.background=COLORS[k%4];c.style.animationDelay=(Math.random()*.8)+'s';c.style.transform=`rotate(${rnd(180)}deg)`;$('stage').appendChild(c);setTimeout(()=>c.remove(),3600)}});
+}
+$('bDetail').onclick=()=>{const g=!$('resGauge').classList.contains('hidden');$('resGauge').classList.toggle('hidden',g);$('resBody').classList.toggle('hidden',!g);$('resTitle').textContent=g?'答え合わせ':'結果発表';$('bDetail').textContent=g?'結果に戻る':'答え合わせを見る'};
 function showResult(){
- if(showResult.done)return;showResult.done=true;
+ if(showResult.done)return;showResult.done=true;showGauge();
  const E=V.end,n=V.n;$('result').classList.remove('hidden');
  $('resWhy').textContent={snap:'紐が切れて終了',allout:'全員が降りて終了',deck:'山札が尽きて終了'}[E.why]||'';
  const who=i=>V.cpu[i]?'CPU':'P'+(i+1);
@@ -715,7 +751,6 @@ function showResult(){
  const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),dl=.5+V.loaded.length*.18;
  h+=`<div style="margin-top:12px;font-size:13px;color:#5A5A5A">最終重量 ${V.total}kg ／ 積載量 ${V.limit}kg</div><div class="row" style="margin-top:10px;gap:14px;flex-wrap:wrap">`+[...Array(n).keys()].map(i=>{const o=V.out[i],P=PAS[V.pas[i]];return `<div class="rv" style="animation-delay:${dl+i*.15}s;flex:1;min-width:230px;border-radius:14px;padding:14px;background:${COLORS[i]};color:#fff;${tot[i]===best?'box-shadow:0 0 0 4px #1E1E1E':''}"><div class="row" style="gap:10px"><span class="mini" style="width:40px;height:56px">${svg(P.bg,P.a)}</span><div><div style="font-weight:900">${V.names[i]}${i===mySeat?'（あなた）':''}</div><div style="font-size:12px">${P.n}・${P.w}kg</div></div></div><div style="margin-top:8px;font-size:14px">手当 <b>${E.pts[i]}</b>${o&&o.crash?'（落下）':o?`（${o.floor}F）`:''}　目利き <b>${E.guess[i]}</b></div><div style="font-size:30px;font-weight:900">${tot[i]}点${tot[i]===best?' 👑':''}</div></div>`}).join('')+'</div>';
  $('resBody').innerHTML=h;
- V.loaded.forEach((L,k)=>setTimeout(()=>{const hv=LUG[L.lug].w>=HEAVY?'h':'l',g=L.g[mySeat];if(g)(g===hv?sfx.ok:sfx.ng)();else sfx.flip()},(300+k*180)));
  const host=mode!=='guest';$('bAgain').classList.toggle('hidden',!host);$('resWait').textContent=host?'':'ホストが次のゲームを始めるのを待っています';
 }
 function tickUI(){
@@ -816,7 +851,7 @@ $('bJoin').onclick=()=>joinRoom($('code').value);
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('code').value)});
 $('bLocal').onclick=()=>{mode='local';mySeat=0;hostNewGame(1,true)};
 $('bStart').onclick=()=>{const h=humans();hostNewGame(h,$('cpuFill').checked||h<2);if(mode==='host')broadcast({t:'lobby',n:h})};
-$('bAgain').onclick=()=>{$('result').classList.add('hidden');S=null;V=null;
+$('bAgain').onclick=()=>{(showGauge.T||[]).forEach(clearTimeout);$('result').classList.add('hidden');S=null;V=null;
  if(mode==='local'){hostNewGame(1,true);return}
  $('lobby').classList.remove('hidden');members()};
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
