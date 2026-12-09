@@ -261,7 +261,7 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
  <div style="font-size:26px;font-weight:900;margin-bottom:8px">オモタカのあそびかた</div>
  <div>・全員が乗客カードを1枚持ってエレベーターに乗ります。自分の体重は自分にしか見えません。</div>
  <div>・手番の人は山札から荷物を1枚引き、<b>搬入口からエレベーターまでドラッグ</b>して積みます。重い荷物ほどゆっくりしか動きません。動きは全員に見えるので、わざとゆっくり運んで重そうに見せるのもアリ。見送り（パス）は1人2回まで。</div>
- <div>・荷物が積まれたら、ほかの人は「重い？軽い？」（50kgが境目）を伏せて答えます。答え合わせは最後。当たるごとに目利き点1点。</div>
+ <div>・荷物が積まれたら、ほかの人は「重い？軽い？」を伏せて答えます。<b>軽い＝10〜45kgの10種類、重い＝55〜120kgの10種類</b>（50kg前後の荷物はありません）。答え合わせは最後。当たるごとに目利き点1点。</div>
  <div>・はかりには重さの<b>百の位だけ</b>が見えます。積載量を超えると紐が切れて、乗っている人の手当は0点。</div>
  <div>・毎ターンの終わりに、乗っている全員が「降りる／残る」を同時に出します。降りる＝幽体離脱。体はエレベーターに残る（重さは減らない）けど、その時の荷物の数×階の点数が手当として確定。1〜4Fは1点、5〜8Fは2点、9F〜は3点。</div>
  <div>・全員が降りるか、紐が切れるか、山札が尽きたら終了。手当＋目利き点の合計で勝負！</div>
@@ -321,7 +321,8 @@ const PAS=[
 const BACK='<rect width="220" height="308" fill="#1E1E1E"/><circle cx="110" cy="140" r="170" fill="#23466B"/><circle cx="110" cy="140" r="120" fill="#F2C230"/><circle cx="110" cy="140" r="70" fill="#fff"/><path d="M110 104 L146 160 L74 160 Z" fill="#E8483B"/>';
 const COLORS=['#E8483B','#2A9FD6','#3FAE5A','#9C86D6'],CNAME=['あか','あお','みどり','むらさき'];
 const svg=(bg,inner)=>`<svg viewBox="0 0 220 308" preserveAspectRatio="xMidYMid slice"><rect width="220" height="308" fill="${bg}"/>${inner}</svg>`;
-const front=(o,big=true)=>`<div class="art">${svg(o.bg,o.a)}</div>`+(big?`<span class="chip" style="left:9px;bottom:9px">${o.n}</span><span class="chip" style="right:9px;bottom:9px">${o.w}kg</span>`:'');
+const catBadge=o=>LUG.includes(o)?`<span class="chip" style="left:9px;top:9px;bottom:auto;font-size:11px;background:${o.w>=50?'#23466B':'#F2C230'};color:${o.w>=50?'#fff':'#1E1E1E'}">${o.w>=50?'重い':'軽い'}</span>`:'';
+const front=(o,big=true)=>`<div class="art">${svg(o.bg,o.a)}</div>`+(big?catBadge(o)+`<span class="chip" style="left:9px;bottom:9px">${o.n}</span><span class="chip" style="right:9px;bottom:9px">${o.w}kg</span>`:'');
 const backHTML=()=>`<div class="art"><svg viewBox="0 0 220 308" preserveAspectRatio="xMidYMid slice">${BACK}</svg></div>`;
 const figure=(c,faded)=>`<svg width="40" height="56" viewBox="0 0 44 56" style="opacity:${faded?.35:1}"><circle cx="22" cy="14" r="11" fill="${c}"/><path d="M4 56 L4 44 A18 18 0 0 1 40 44 L40 56 Z" fill="${c}"/></svg>`;
 const ghostSVG=c=>`<svg width="40" height="48" viewBox="0 0 40 48"><path d="M0 20 A20 20 0 0 1 40 20 L40 48 L33 42 L26 48 L20 42 L13 48 L7 42 L0 48 Z" fill="#fff" fill-opacity=".9"/><circle cx="14" cy="18" r="3" fill="#23466B"/><circle cx="26" cy="18" r="3" fill="#23466B"/><rect x="12" y="30" width="16" height="5" rx="2.5" fill="${c}"/></svg>`;
@@ -569,7 +570,7 @@ const mini=inner=>`<div class="tvCard">${`<svg viewBox="0 0 220 308" preserveAsp
 const TIPDEF={
  board:{c:'#E8483B',h:'STEP 1　乗車',t:'まずはエレベーターに乗りましょう',x:'自分の乗客カードを、搬入口からエレベーターまでドラッグ。体重が重いほどゆっくりしか動きません。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="slow" style="position:absolute;inset:0">${mini(PAS[4].a.replace(/^/,'<rect width="220" height="308" fill="'+PAS[4].bg+'"/>'))}${CUR}</div>`},
  carry:{c:'#F07A2A',h:'STEP 2　搬入',t:'荷物を載せましょう',x:'山札から引いた荷物を運びます。重さは自分だけの秘密。わざとゆっくり運んで、重そうに見せるのもアリ。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="fast" style="position:absolute;inset:0;top:-4px">${mini('<rect width="220" height="308" fill="'+LUG[0].bg+'"/>'+LUG[0].a)}${CUR}</div><div style="position:absolute;left:12px;bottom:6px;font-size:11px;font-weight:700;color:#fff">軽い荷物はスイスイ</div>`},
- guess:{c:'#23466B',h:'STEP 3　目利き',t:'重いか軽いか、当てましょう',x:'ほかの人が運んだ荷物の動きを見て予想。50kgが境目。答え合わせは最後まで秘密です。',tv:()=>`<div class="tvT popA" style="left:50px;background:#23466B;color:#fff">重</div><div class="tvT popB" style="left:130px;background:#F2C230">軽</div>`},
+ guess:{c:'#23466B',h:'STEP 3　目利き',t:'重いか軽いか、当てましょう',x:'軽い荷物は10〜45kg、重い荷物は55〜120kg。間の50kg前後の荷物はないので、動きを見てどちらかを選ぼう。答え合わせは最後。',tv:()=>{const dot=(o)=>{const x=10+(o.w-10)/110*224;return `<div title="${o.n}" style="position:absolute;left:${x-4}px;top:${o.w>=50?60:44}px;width:8px;height:8px;border-radius:50%;background:${o.w>=50?'#fff':'#1E1E1E'}"></div>`};return `<div style="position:absolute;left:10px;top:30px;width:${(45-10)/110*224+6}px;height:44px;border-radius:6px;background:#F2C230"></div><div style="position:absolute;left:${10+(55-10)/110*224-4}px;top:30px;right:10px;height:44px;border-radius:6px;background:#23466B"></div><div style="position:absolute;left:10px;top:8px;font-size:12px;font-weight:900;color:#fff">軽い 10〜45kg</div><div style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:900;color:#fff">重い 55〜120kg</div>${LUG.map(dot).join('')}<div style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10px;font-weight:700;color:#fff">点1つ＝荷物1種類。50kg前後の荷物はなし</div>`}},
  start:{c:'#5A5A5A',h:'STEP 4　はかり',t:'はかりは百の位だけ',x:'見えるのは重さの百の位だけ。数字はターンのはじめに更新。積載量を超えたら紐が切れて「ブチッ！」',tv:()=>`<div style="position:absolute;left:52px;top:28px;width:140px;height:66px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #C9C0AE"></div><div class="flick" style="position:absolute;left:66px;top:42px;width:112px;height:40px;border-radius:5px;background:#B9C9B5;font-family:Courier New,monospace;font-size:30px;font-weight:700;color:#1E2A1E"><span style="left:12px;top:2px">7</span><span style="left:12px;top:2px">8</span><span style="left:12px;top:2px">9</span><i style="position:absolute;left:36px;top:6px;width:46px;height:26px;background:#F2D27A;transform:rotate(-4deg)"></i></div>`},
  decide:{c:'#3FAE5A',h:'STEP 5　降りる？残る？',t:'降りるか、残るか',x:'降りると幽体離脱。体は残り、そのときの「荷物の数×階の点数」が確定。残ればもっと稼げるけど…',tv:()=>`<div style="position:absolute;left:96px;top:42px;width:40px;height:56px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 3px 5px rgba(0,0,0,.3)"><svg viewBox="0 0 220 308" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${PBACK(COLORS[2]).replace(/<\/?svg[^>]*>/g,'')}</svg></div><div class="rise" style="position:absolute;left:96px;top:0px">${GHOST(COLORS[2])}</div>`}
 };
@@ -679,10 +680,10 @@ function msgs(){
  }else if(V.phase==='guess'){
   head='重さ当て（答え合わせは最後）';
   if(mine){main='みんなが重さを読んでいます';sub='うまくだませたかな？'}
-  else{main=V.myAns?'答えを伏せました':'今の荷物、重い？軽い？';sub='境目は50kg。当たるごとに目利き点1点';
+  else{main=V.myAns?'答えを伏せました':'今の荷物、重い？軽い？';sub='軽い＝10〜45kg ／ 重い＝55〜120kg。当たるごとに目利き点1点';
    const ic=(t)=>`<span style="font-size:34px;font-weight:900;line-height:1">${t}</span>`;
-   card(ic('重')+'重い','#23466B','#fff',()=>act({t:'guess',v:'h'}),{dis:!!V.myAns,sel:V.myAns==='h',dim:V.myAns==='l'});
-   card(ic('軽')+'軽い','#F2C230','#1E1E1E',()=>act({t:'guess',v:'l'}),{dis:!!V.myAns,sel:V.myAns==='l',dim:V.myAns==='h'})}
+   card(ic('重')+'重い<span style="font-size:11px;font-weight:700">55〜120kg</span>','#23466B','#fff',()=>act({t:'guess',v:'h'}),{dis:!!V.myAns,sel:V.myAns==='h',dim:V.myAns==='l'});
+   card(ic('軽')+'軽い<span style="font-size:11px;font-weight:700">10〜45kg</span>','#F2C230','#1E1E1E',()=>act({t:'guess',v:'l'}),{dis:!!V.myAns,sel:V.myAns==='l',dim:V.myAns==='h'})}
  }else if(V.phase==='decide'){
   head=`${V.floor}F・降りる？残る？`;
   if(V.riding[me]){main=V.myDec?'カードを伏せました':'降りる？ 残る？';
