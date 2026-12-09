@@ -64,7 +64,11 @@ button{font-family:inherit;cursor:pointer}
 #bang{position:absolute;z-index:40;left:560px;top:250px;font-size:110px;font-weight:900;color:#FFFFFF;transform:rotate(-8deg);text-shadow:0 6px 0 #E8483B,0 12px 0 #1E1E1E}
 #bang.pop{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
 @keyframes pop{from{transform:rotate(-8deg) scale(.2)}}
-#toast{left:300px;top:6px;width:600px;text-align:center;z-index:35;pointer-events:none}
+#band{animation:band 1.9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes band{0%{transform:translateX(-100%)}18%{transform:translateX(0)}78%{transform:translateX(0);opacity:1}100%{transform:translateX(100%);opacity:.9}}
+#ribbon{animation:rib 1.2s ease-in-out infinite alternate}
+@keyframes rib{to{filter:brightness(1.12)}}
+#toast{left:300px;top:40px;width:600px;text-align:center;z-index:35;pointer-events:none}
 #toast span{display:inline-block;background:#1E1E1E;color:#fff;font-size:14px;font-weight:700;border-radius:999px;padding:5px 16px;animation:land .4s cubic-bezier(.3,1.5,.5,1)}
 table.res{border-collapse:collapse;font-size:14px;width:100%}
 table.res td,table.res th{padding:4px 8px;border-bottom:1px solid #E6E1D7;text-align:center}
@@ -89,7 +93,12 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
  <div style="font-weight:900;font-size:14px">荷物1つの点数</div>
  <div id="rateRows"></div>
 </div>
-<div class="a row" style="left:40px;top:436px"><button class="rbtn" id="bSnd" title="音">♪</button><button class="rbtn" id="bHelp" title="あそびかた">?</button></div>
+<div class="a row" style="left:40px;top:436px"><button class="rbtn" id="bSnd" title="音量">♪</button><button class="rbtn" id="bHelp" title="あそびかた">?</button></div>
+<div class="a hidden" id="volBox" style="left:40px;top:498px;width:236px;background:#FFFFFF;border-radius:14px;padding:12px 14px;z-index:55;box-shadow:0 5px 0 rgba(0,0,0,.18);font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:8px">
+ <label class="row" style="justify-content:space-between">BGM<input type="range" min="0" max="100" step="1" id="vBgm" style="width:140px"></label>
+ <label class="row" style="justify-content:space-between">効果音<input type="range" min="0" max="100" step="1" id="vSe" style="width:140px"></label>
+ <label class="row" style="gap:8px"><input type="checkbox" id="vMute" style="width:18px;height:18px">ミュート</label>
+</div>
 
 <!-- ボード -->
 <div class="a" id="board"></div>
@@ -115,6 +124,8 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 </div>
 <div class="card hidden" id="mover" style="width:100px;height:140px"></div>
 <div id="bang" class="hidden">ブチッ！</div>
+<div class="a hidden" id="band" style="left:0;top:300px;width:1280px;height:150px;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FFFFFF;pointer-events:none"><div style="font-size:64px;font-weight:900;letter-spacing:.08em;text-shadow:0 5px 0 rgba(0,0,0,.18)" id="bandT">あなたの番！</div><div style="font-size:18px;font-weight:700" id="bandS">荷物を運ぼう</div></div>
+<div class="a hidden" id="ribbon" style="left:0;top:0;width:1280px;height:34px;z-index:34;display:flex;align-items:center;justify-content:center;gap:10px;color:#FFFFFF;font-size:16px;font-weight:900;letter-spacing:.1em"></div>
 <div class="a" id="toast"></div>
 
 <!-- プレイヤーのマット -->
@@ -232,52 +243,69 @@ const PBACK=c=>`<svg viewBox="0 0 220 308" preserveAspectRatio="xMidYMid slice">
 $('lbA1').innerHTML=front(LUG[19]);$('lbA2').innerHTML=front(LUG[0]);
 $('rateRows').innerHTML='1〜4F ……… 1点<br>5〜8F ……… 2点<br>9F〜 ……… 3点';
 
-/* ===== 音（WebAudioで合成） ===== */
-const SND={ac:null,master:null,sfx:null,bgm:null,on:true,next:0,step:0};
+/* ===== 音（WebAudioで合成：マリンバ・エレピ・ウッドベース・ブラシのゆるいジャズ） ===== */
+const VOL=(()=>{try{const v=JSON.parse(localStorage.getItem('omotaka-vol'));if(v&&typeof v.bgm==='number')return v}catch(e){}return {bgm:.6,se:.8,mute:false}})();
+const SND={ac:null,next:0,step:0};
+function saveVol(){try{localStorage.setItem('omotaka-vol',JSON.stringify(VOL))}catch(e){}applyVol()}
+function applyVol(){if(!SND.ac)return;SND.master.gain.value=VOL.mute?0:1;SND.bgm.gain.value=VOL.bgm*.42;SND.sfx.gain.value=VOL.se*.9;$('bSnd').style.opacity=VOL.mute?.45:1}
 function audioInit(){
- if(SND.ac)return;try{SND.ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- const ac=SND.ac;SND.master=ac.createGain();SND.master.gain.value=SND.on?.9:0;SND.master.connect(ac.destination);
- SND.sfx=ac.createGain();SND.sfx.gain.value=.8;SND.sfx.connect(SND.master);SND.bgm=ac.createGain();SND.bgm.gain.value=.22;SND.bgm.connect(SND.master);
+ if(SND.ac){if(SND.ac.state==='suspended')SND.ac.resume();return}
+ try{SND.ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const ac=SND.ac;SND.master=ac.createGain();SND.master.connect(ac.destination);
+ SND.sfx=ac.createGain();SND.sfx.connect(SND.master);SND.bgm=ac.createGain();SND.bgm.connect(SND.master);
  SND.noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=SND.noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- SND.next=ac.currentTime+.1;setInterval(bgmTick,60);
+ applyVol();SND.next=ac.currentTime+.15;setInterval(bgmTick,50);
 }
-function tone(f,dur,type='sine',vol=.3,when=0,f2=null,dest=null){const ac=SND.ac;if(!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(dest||SND.sfx);o.start(t);o.stop(t+dur+.05)}
-function noise(dur,vol=.3,freq=2000,q=1,when=0,type='bandpass',dest=null){const ac=SND.ac;if(!ac)return;const t=ac.currentTime+when,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=SND.noiseBuf;f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(g);g.connect(dest||SND.sfx);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
-const sfx={
- pick(){noise(.07,.25,2500,1.2)},
- place(){noise(.05,.4,1200,1);tone(140,.12,'sine',.35)},
- slide(w){noise(.09,.07,900+1600*(10/w),2)},
- chip(){tone(2400,.05,'square',.06);tone(3100,.05,'square',.05,.05)},
- flip(){noise(.04,.3,3000,2);noise(.04,.25,2200,2,.12)},
- chime(){tone(1318,1.2,'sine',.22);tone(1046,1.4,'sine',.22,.32);tone(2636,.6,'sine',.04)},
- beep(){tone(2000,.07,'square',.06)},
- tick(){tone(1600,.03,'square',.04)},
- ghost(){tone(420,.9,'sine',.18,0,980);tone(630,.9,'triangle',.06,.05,1400)},
- buzz(){tone(150,.9,'sawtooth',.18);tone(157,.9,'sawtooth',.14)},
- snap(){noise(.25,.7,1800,.7);tone(90,.6,'sine',.5,.05,40);noise(.5,.4,300,.8,.15,'lowpass')},
- ok(){tone(880,.15,'triangle',.2);tone(1318,.25,'triangle',.2,.08)},
- ng(){tone(220,.2,'square',.08);tone(185,.25,'square',.08,.1)},
- fanfare(){[523,659,784,1046].forEach((f,i)=>tone(f,.5,'triangle',.18,i*.12))},
- click(){tone(900,.04,'square',.05)}
-};
-const CH=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[55,59,62,65]];
+function osc(f,dur,{type='sine',vol=.3,when=0,to=null,att=.005,dest=null}={}){const ac=SND.ac;if(!ac)return;const t=ac.currentTime+Math.max(0,when),o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dest||SND.sfx);o.start(t);o.stop(t+dur+.05)}
+function nz(dur,{vol=.3,f=2000,q=1,when=0,type='bandpass',dest=null}={}){const ac=SND.ac;if(!ac)return;const t=ac.currentTime+Math.max(0,when),s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=SND.noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(fl);fl.connect(g);g.connect(dest||SND.sfx);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
 const mid=n=>440*Math.pow(2,(n-69)/12);
+// 楽器
+function marimba(n,{vol=.22,when=0,dest=null}={}){const f=mid(n);osc(f,.55,{vol,when,dest});osc(f*4,.09,{vol:vol*.35,when,dest});osc(f*10,.03,{vol:vol*.12,when,dest})}
+function epiano(n,{vol=.06,when=0,dur=1.6,dest=null}={}){const f=mid(n);osc(f,dur,{vol,when,att:.02,dest});osc(f*1.003,dur,{vol:vol*.7,when,att:.02,dest});osc(f*2,dur*.4,{vol:vol*.25,when,dest})}
+function bass(n,{vol=.2,when=0,dest=null}={}){const f=mid(n);osc(f,.45,{vol,when,att:.01,dest});osc(f*2,.12,{vol:vol*.25,when,dest})}
+function wood(f=1200,{vol=.22,when=0,dest=null}={}){osc(f,.05,{vol,when,dest});nz(.025,{vol:vol*.6,f:f*2,q:4,when,dest})}
+const sfx={
+ pick(){nz(.06,{vol:.22,f:3500,q:1.5});nz(.04,{vol:.12,f:5000,q:2,when:.04})},
+ place(){osc(190,.16,{vol:.4,to:90});nz(.04,{vol:.3,f:900,q:1.2})},
+ slide(w){nz(.1,{vol:.05,f:700+1800*Math.min(1,10/w*2),q:2.5})},
+ chip(){osc(3300,.07,{vol:.07});osc(4150,.06,{vol:.05,when:.045})},
+ flip(){nz(.03,{vol:.25,f:4000,q:3});nz(.03,{vol:.2,f:3000,q:3,when:.1})},
+ chime(){[[1318,0],[1046,.38]].forEach(([f,w])=>{osc(f,1.4,{vol:.16,when:w});osc(f*2.76,.5,{vol:.03,when:w});osc(f*5.4,.2,{vol:.015,when:w})})},
+ beep(){osc(2200,.06,{type:'square',vol:.035})},
+ tick(){wood(1500,{vol:.12})},
+ ghost(){osc(520,1,{vol:.12,to:1040,att:.15});osc(780,1,{vol:.05,to:1560,att:.15,when:.08});[79,83,86,91].forEach((n,i)=>marimba(n,{vol:.06,when:.1+i*.09}))},
+ buzz(){for(let i=0;i<6;i++)osc(110,.12,{type:'square',vol:.07,when:i*.13})},
+ snap(){osc(420,.5,{type:'sawtooth',vol:.12,to:60});nz(.2,{vol:.5,f:1600,q:.8});osc(80,.7,{vol:.5,to:38,when:.25});nz(.5,{vol:.3,f:250,type:'lowpass',when:.25})},
+ ok(){marimba(84,{vol:.2});marimba(91,{vol:.2,when:.09})},
+ ng(){marimba(60,{vol:.18});marimba(55,{vol:.18,when:.1})},
+ turn(){[72,76,79,84].forEach((n,i)=>marimba(n,{vol:.2,when:i*.07}));wood(900,{vol:.15,when:.3})},
+ fanfare(){[72,76,79,84,88].forEach((n,i)=>marimba(n,{vol:.2,when:i*.1}));[60,64,67,71].forEach(n=>epiano(n+12,{vol:.05,when:.5,dur:2}))},
+ click(){wood(1300,{vol:.16})}
+};
+// BGM：Fのゆるいスウィング。マリンバのメロディ＋エレピ＋ウッドベース＋ブラシ
+const PROG=[[53,57,60,64],[50,53,57,60],[55,58,62,65],[48,52,55,58]];
+const MEL=[[77,0],[0,0],[81,0],[79,0],[77,0],[0,0],[74,0],[0,0], [72,0],[74,0],[77,0],[0,0],[74,0],[0,0],[0,0],[0,0], [79,0],[0,0],[82,0],[81,0],[79,0],[77,0],[74,0],[0,0], [76,0],[0,0],[72,0],[0,0],[0,0],[0,0],[67,0],[0,0]];
 function bgmTick(){
- const ac=SND.ac;if(!ac)return;
- const danger=V&&V.phase!=='reveal'&&V.hund>=Math.floor(V.limit/100)-1,bpm=danger?118:96,spb=60/bpm/2;
- while(SND.next<ac.currentTime+.25){
-  const st=SND.step,bar=Math.floor(st/8)%4,b=st%8,t=SND.next-ac.currentTime,c=CH[bar];
-  if(b===0)c.forEach((n,i)=>tone(mid(n+12),1.6,'triangle',.05,t+i*.012,null,SND.bgm));
-  if(b===3||b===6)c.slice(1).forEach(n=>tone(mid(n+12),.35,'sine',.035,t,null,SND.bgm));
-  if(b===0||b===4)tone(mid(c[0]-12),.5,'sine',.16,t,null,SND.bgm);
-  if(b===7)tone(mid(c[2]-12),.25,'sine',.1,t,null,SND.bgm);
-  noise(.03,b%2?.05:.025,8000,1,t,'highpass',SND.bgm);
-  if(danger&&b%2===0)tone(2400,.03,'square',.03,t,null,SND.bgm);
-  SND.step++;SND.next+=spb*(b%2?.82:1.18);
+ const ac=SND.ac;if(!ac||VOL.mute&&false)return;
+ const danger=!!(V&&V.phase!=='reveal'&&V.phase!=='start'&&V.hund>=Math.floor(V.limit/100)-1),bpm=danger?108:88,e=60/bpm/2;
+ while(SND.next<ac.currentTime+.3){
+  const st=SND.step,bar=Math.floor(st/8)%4,b=st%8,w=SND.next-ac.currentTime,c=PROG[bar],D=SND.bgm,m=MEL[st%32];
+  if(b===0)c.forEach((n,i)=>epiano(n+12,{when:w+i*.015,dur:1.8,dest:D}));
+  if(b===5)c.slice(1).forEach(n=>epiano(n+12,{vol:.035,when:w,dur:.5,dest:D}));
+  if(b%2===0)bass([c[0]-12,c[2]-12,c[1]-12,c[0]-13][b/2],{vol:.17,when:w,dest:D});
+  if(m[0]&&Math.floor(st/32)%2===0)marimba(m[0]+(danger?2:0),{vol:.11,when:w,dest:D});
+  if(Math.floor(st/32)%2===1&&b%4===2)marimba(c[3]+12,{vol:.06,when:w,dest:D});
+  nz(b%2?.09:.05,{vol:b%2?.035:.02,f:6000,q:.7,when:w,dest:D});
+  if(b===2||b===6)wood(1800,{vol:.035,when:w,dest:D});
+  if(danger&&b%2===0)wood(2400,{vol:.05,when:w,dest:D});
+  SND.step++;SND.next+=e*(b%2?.76:1.24);
  }
 }
-$('bSnd').onclick=()=>{audioInit();SND.on=!SND.on;if(SND.master)SND.master.gain.value=SND.on?.9:0;$('bSnd').style.opacity=SND.on?1:.4};
-document.addEventListener('pointerdown',audioInit,{once:true});
+document.addEventListener('pointerdown',audioInit);
+$('vBgm').value=Math.round(VOL.bgm*100);$('vSe').value=Math.round(VOL.se*100);$('vMute').checked=VOL.mute;
+$('bSnd').onclick=e=>{e.stopPropagation();audioInit();$('volBox').classList.toggle('hidden')};
+$('vBgm').oninput=()=>{VOL.bgm=$('vBgm').value/100;saveVol()};$('vSe').oninput=()=>{VOL.se=$('vSe').value/100;saveVol();sfx.click()};$('vMute').onchange=()=>{VOL.mute=$('vMute').checked;saveVol()};
+document.addEventListener('pointerdown',e=>{if(!$('volBox').contains(e.target)&&e.target!==$('bSnd'))$('volBox').classList.add('hidden')});
 
 /* ===== ルール定数 ===== */
 const LIMIT={1:700,2:800,3:900,4:1000},HEAVY=50,PASSES=2;
@@ -291,7 +319,7 @@ function hostNewGame(humans,cpuFill){
  const n=cpuFill?4:Math.max(1,humans);
  const pas=shuffle([0,1,2,3,4,5]).slice(0,n);
  S={n,turn:0,cpu:[...Array(n)].map((_,i)=>i>=humans),online:[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
-  floor:1,limit:LIMIT[n],total:pas.reduce((s,i)=>s+PAS[i].w,0),deck:shuffle([...Array(20).keys()]),loaded:[],phase:'start',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:[...Array(n)].map(()=>({tol:60+rnd(140),bluff:Math.random()<.5}))};
+  floor:1,limit:LIMIT[n],total:pas.reduce((s,i)=>s+PAS[i].w,0),deck:shuffle([...Array(20).keys()]),loaded:[],phase:'start',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([260,170,100,40]).slice(0,n).map(t=>({tol:t,bluff:Math.random()<.5}))};
  hideLobby();push();setTimeout(startTurn,1400);
 }
 const riders=()=>[...Array(S.n).keys()].filter(i=>S.riding[i]);
@@ -345,7 +373,7 @@ function applyDecide(){
  const outs=riders().filter(i=>S.dec[i]==='out');
  outs.forEach(i=>{S.riding[i]=false;S.out[i]={floor:S.floor,pts:S.loaded.length*RATE(S.floor)}});
  S.msg=outs.length?outs.map(pname).join('・')+' が幽体離脱！':'';
- if(!riders().length)return finish('allout');
+ if(!riders().length){S.phase='move';S.msg='全員が降りた！ 答え合わせへ';push();setTimeout(()=>finish('allout'),2000);return}
  S.phase='move';S.floor++;push();setTimeout(startTurn,1300);
 }
 function snap(){
@@ -377,8 +405,8 @@ function cpuTurn(){
 function cpuDecide(i){
  if(!S.loaded.length)return 'stay';
  const room=S.limit-estTotal(),m=S.cpuMem[i],next=S.floor+1;
- let tol=m.tol;if(RATE(next)>RATE(S.floor))tol-=40;
- return room<tol?'out':'stay';
+ let tol=m.tol+rnd(61)-30;if(RATE(next)>RATE(S.floor))tol-=40;
+ return room<tol&&Math.random()<.8?'out':'stay';
 }
 const pname=i=>S&&S.cpu&&S.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}（${CNAME[i]}）`;
 
@@ -399,12 +427,15 @@ function pub(s){
 /* ===== 描画 ===== */
 let V=null,mySeat=0,localP=0,shownP=0,dragging=false,grabOff=0,lastTurn=-1,sentDeliver=false,lastSend=0,deadlineAt=0,lastSlide=0,tilt=0,prevP=0;
 const seen={lug:0,floor:1,phase:'',out:'',ans:'',dec:'',hund:-1};
+function showBand(t,sub,c){const b=$('band');$('bandT').textContent=t;$('bandS').textContent=sub;b.style.background=c;b.classList.remove('hidden');b.style.animation='none';void b.offsetWidth;b.style.animation='';sfx.turn();clearTimeout(showBand.t);showBand.t=setTimeout(()=>b.classList.add('hidden'),1950)}
 function toast(t){if(!t)return;$('toast').innerHTML=`<span>${t}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').innerHTML='',2600)}
 function seatOrder(){const o=[];for(let k=1;k<V.n;k++)o.push((mySeat+k)%V.n);return o}
 function render(v){
  V=v;if(!V)return;
  deadlineAt=Date.now()+V.rem;
- if(V.turn!==lastTurn){lastTurn=V.turn;localP=0;shownP=0;prevP=0;sentDeliver=false;dragging=false;if(V.phase==='carry'&&V.hasCard)sfx.pick()}
+ if(V.turn!==lastTurn){lastTurn=V.turn;localP=0;shownP=0;prevP=0;sentDeliver=false;dragging=false;if(V.phase==='carry'&&V.hasCard){if(V.carrier===mySeat)showBand('あなたの番！','荷物を搬入口からエレベーターへ運ぼう',COLORS[mySeat]);else sfx.pick()}}
+ const rb=$('ribbon'),myTurn=V.phase==='carry'&&V.carrier===mySeat,needAns=V.phase==='guess'&&V.carrier!==mySeat&&!V.myAns,needDec=V.phase==='decide'&&V.riding[mySeat]&&!V.myDec;
+ rb.classList.toggle('hidden',!(myTurn||needAns||needDec));rb.style.background=COLORS[mySeat];rb.innerHTML=myTurn?'▶ あなたの番：荷物を運ぼう ◀':needAns?'▶ 重い？軽い？を答えよう ◀':needDec?'▶ 降りる？残る？を選ぼう ◀':'';
  $('deckN').textContent='山札 '+V.deckN+'枚';$('dk3').style.visibility=V.deckN>2?'visible':'hidden';$('dk2').style.visibility=V.deckN>1?'visible':'hidden';$('dk1').style.visibility=V.deckN>0?'visible':'hidden';
  $('limTxt').textContent=`積載量 ${V.limit}kg`;
  // 階の数字（めくりカウンター）
