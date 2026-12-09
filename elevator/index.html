@@ -126,6 +126,34 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 .bx .shadow{position:absolute;inset:-10px;transform:translateZ(0);background:rgba(0,0,0,.35);filter:blur(18px);border-radius:20px}
 .floatc{position:absolute;transform-style:preserve-3d}
 #menu{position:absolute;right:90px;top:120px;width:500px;transform:rotate(1.2deg)}
+
+/* チュートリアル（初回のみ） */
+#tip{position:absolute;left:24px;top:44px;width:272px;z-index:48;border-radius:16px;overflow:hidden;background:var(--noise),linear-gradient(170deg,#FFFFFF,#F5F1E8);box-shadow:0 1px 0 #EFEBE4,0 2px 0 #DDD8CE,0 3px 0 #CCC6BA,0 16px 26px rgba(0,0,0,.3);animation:tipin .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes tipin{from{transform:translateY(-20px) scale(.9);opacity:0}}
+#tip .hd{padding:10px 14px;color:#fff;font-size:12px;font-weight:900;letter-spacing:.15em}
+#tip .tv{position:relative;height:124px;margin:10px 12px 0;border-radius:10px;background:#36B3DA;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.25)}
+#tip .tt{padding:10px 14px 0;font-size:18px;font-weight:900;line-height:1.3}
+#tip .tx{padding:4px 14px 0;font-size:13px;line-height:1.55;color:#3A3A38}
+#tip .ft{display:flex;align-items:center;gap:10px;padding:10px 14px 12px}
+#tip .pb{flex:1;height:5px;border-radius:3px;background:#E6E1D7;overflow:hidden}#tip .pb i{display:block;height:100%;background:#1E1E1E;animation:pbar 9s linear forwards}
+@keyframes pbar{from{width:100%}to{width:0}}
+.tvLane{position:absolute;left:14px;right:70px;top:58px;height:8px;border-radius:4px;background:#1E1E1E}
+.tvBox{position:absolute;right:10px;top:22px;width:56px;height:80px;border-radius:5px;background:#DDE3E8;box-shadow:inset 0 4px 6px rgba(0,0,0,.2),0 0 0 3px #8E979F}
+.tvCard{position:absolute;left:12px;top:36px;width:34px;height:48px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 4px 6px rgba(0,0,0,.3)}
+.tvCard svg{width:100%;height:100%;display:block;border-radius:2px}
+.tvCur{position:absolute;left:20px;top:30px;width:16px;height:22px}
+.slow{animation:tvslow 4.2s ease-in-out infinite}
+@keyframes tvslow{0%,10%{transform:translateX(0)}80%,100%{transform:translateX(150px)}}
+.fast{animation:tvfast 3.6s cubic-bezier(.2,.9,.3,1) infinite}
+@keyframes tvfast{0%,10%{transform:translateX(0)}40%,100%{transform:translateX(150px)}}
+.tvT{position:absolute;top:34px;width:56px;height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.popA{animation:popA 2.4s ease-in-out infinite}.popB{animation:popA 2.4s ease-in-out 1.2s infinite}
+@keyframes popA{0%,100%{transform:translateY(0)}20%{transform:translateY(-12px) rotate(-4deg)}40%{transform:translateY(0)}}
+.rise{animation:rise 2.8s ease-in-out infinite}
+@keyframes rise{0%,15%{transform:translateY(20px);opacity:0}45%{opacity:1}100%{transform:translateY(-26px);opacity:0}}
+.flick span{animation:flick 3s steps(1) infinite;opacity:0;position:absolute}
+.flick span:nth-child(2){animation-delay:1s}.flick span:nth-child(3){animation-delay:2s}
+@keyframes flick{0%{opacity:1}33%{opacity:0}}
 </style>
 </head>
 <body>
@@ -178,6 +206,7 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 <div class="a hidden" id="ribbon" style="left:0;top:0;width:1280px;height:34px;z-index:34;display:flex;align-items:center;justify-content:center;gap:10px;color:#FFFFFF;font-size:16px;font-weight:900;letter-spacing:.1em"></div>
 <div class="a" id="toast"></div>
 <div id="light"></div>
+<div id="tip" class="hidden"></div>
 
 <!-- プレイヤーのマット -->
 <div id="mats"></div>
@@ -212,6 +241,7 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
   <div class="row"><input id="code" maxlength="5" placeholder="ABCDE"><button class="btn" style="background:#23466B;color:#fff" id="bJoin">入る</button></div>
   <div class="row"><button class="btn" style="background:#F2C230;color:#1E1E1E" id="bLocal">CPUと遊ぶ</button><span style="font-size:13px;color:#5A5A5A">この端末だけで、CPU 3人と対戦</span></div>
   <button style="align-self:flex-start;background:none;border:none;font-size:14px;text-decoration:underline;color:#23466B;padding:0" id="bRule">あそびかた</button>
+  <button style="align-self:flex-start;background:none;border:none;font-size:13px;text-decoration:underline;color:#5A5A5A;padding:0;margin-top:-6px" id="bTipReset">チュートリアルをもう一度見る</button>
  </div>
  <div id="lbRoom" class="hidden" style="display:flex;flex-direction:column;gap:12px">
   <div class="row" id="codeWrap"><span style="font-size:14px">部屋コード</span><span style="font-size:34px;font-weight:900;letter-spacing:.2em" id="rc"></span><button class="btn" style="height:40px;font-size:14px;background:#E6E1D7" id="bCopy">招待リンクをコピー</button></div>
@@ -384,7 +414,7 @@ function hostNewGame(humans,cpuFill){
  const n=cpuFill?4:Math.max(1,humans);
  const pas=shuffle([0,1,2,3,4,5]).slice(0,n);
  S={n,turn:0,cpu:[...Array(n)].map((_,i)=>i>=humans),online:[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
-  floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'start',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([260,170,100,40]).slice(0,n).map(t=>({tol:t,bluff:Math.random()<.5}))};
+  floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'intro',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([260,170,100,40]).slice(0,n).map(t=>({tol:t,bluff:Math.random()<.5}))};
  hideLobby();push();setTimeout(boardTurn,1200);
 }
 const T_BOARD=12000;
@@ -502,6 +532,38 @@ function pub(s){
 }
 
 
+
+/* ===== はじめての人向けのチュートリアル（各1回だけ） ===== */
+const TIPS=(()=>{let seen={};try{seen=JSON.parse(localStorage.getItem('omotaka-tips')||'{}')||{}}catch(e){}return {seen,save(){try{localStorage.setItem('omotaka-tips',JSON.stringify(this.seen))}catch(e){}}}})();
+const CUR='<svg class="tvCur" viewBox="0 0 22 30"><path d="M2 2 L2 24 L8 18 L13 28 L17 26 L12 16 L20 16 Z" fill="#fff" stroke="#1E1E1E" stroke-width="2" stroke-linejoin="round"/></svg>';
+const mini=inner=>`<div class="tvCard">${`<svg viewBox="0 0 220 308" preserveAspectRatio="xMidYMid slice">${inner}</svg>`}</div>`;
+const TIPDEF={
+ board:{c:'#E8483B',h:'STEP 1　乗車',t:'まずはエレベーターに乗りましょう',x:'自分の乗客カードを、搬入口からエレベーターまでドラッグ。体重が重いほどゆっくりしか動きません。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="slow" style="position:absolute;inset:0">${mini(PAS[4].a.replace(/^/,'<rect width="220" height="308" fill="'+PAS[4].bg+'"/>'))}${CUR}</div>`},
+ carry:{c:'#F07A2A',h:'STEP 2　搬入',t:'荷物を載せましょう',x:'山札から引いた荷物を運びます。重さは自分だけの秘密。わざとゆっくり運んで、重そうに見せるのもアリ。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="fast" style="position:absolute;inset:0;top:-4px">${mini('<rect width="220" height="308" fill="'+LUG[0].bg+'"/>'+LUG[0].a)}${CUR}</div><div style="position:absolute;left:12px;bottom:6px;font-size:11px;font-weight:700;color:#fff">軽い荷物はスイスイ</div>`},
+ guess:{c:'#23466B',h:'STEP 3　目利き',t:'重いか軽いか、当てましょう',x:'ほかの人が運んだ荷物の動きを見て予想。50kgが境目。答え合わせは最後まで秘密です。',tv:()=>`<div class="tvT popA" style="left:50px;background:#23466B;color:#fff">重</div><div class="tvT popB" style="left:130px;background:#F2C230">軽</div>`},
+ start:{c:'#5A5A5A',h:'STEP 4　はかり',t:'はかりは百の位だけ',x:'見えるのは重さの百の位だけ。数字はターンのはじめに更新。積載量を超えたら紐が切れて「ブチッ！」',tv:()=>`<div style="position:absolute;left:52px;top:28px;width:140px;height:66px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #C9C0AE"></div><div class="flick" style="position:absolute;left:66px;top:42px;width:112px;height:40px;border-radius:5px;background:#B9C9B5;font-family:Courier New,monospace;font-size:30px;font-weight:700;color:#1E2A1E"><span style="left:12px;top:2px">7</span><span style="left:12px;top:2px">8</span><span style="left:12px;top:2px">9</span><i style="position:absolute;left:36px;top:6px;width:46px;height:26px;background:#F2D27A;transform:rotate(-4deg)"></i></div>`},
+ decide:{c:'#3FAE5A',h:'STEP 5　降りる？残る？',t:'降りるか、残るか',x:'降りると幽体離脱。体は残り、そのときの「荷物の数×階の点数」が確定。残ればもっと稼げるけど…',tv:()=>`<div style="position:absolute;left:96px;top:56px;width:40px;height:56px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 3px 5px rgba(0,0,0,.3)"><svg viewBox="0 0 220 308" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${PBACK(COLORS[2]).replace(/<\/?svg[^>]*>/g,'')}</svg></div><div class="rise" style="position:absolute;left:96px;top:10px">${GHOST(COLORS[2])}</div>`}
+};
+const tipQ=[];
+function hideTip(){$('tip').classList.add('hidden');clearTimeout(showTip.t);if(tipQ.length)setTimeout(()=>openTip(tipQ.shift()),250)}
+function showTip(k){
+ if(TIPS.seen[k]||!TIPDEF[k])return;TIPS.seen[k]=1;TIPS.save();
+ if(!$('tip').classList.contains('hidden')){tipQ.push(k);return}openTip(k)}
+function openTip(k){
+ const d=TIPDEF[k],el=$('tip');
+ el.innerHTML=`<div class="hd" style="background:${d.c}">${d.h}</div><div class="tv">${d.tv()}</div><div class="tt">${d.t}</div><div class="tx">${d.x}</div><div class="ft"><div class="pb"><i></i></div><button class="btn" style="height:34px;padding:0 16px;font-size:13px;background:#1E1E1E;color:#fff">OK</button></div>`;
+ el.classList.remove('hidden');el.style.animation='none';void el.offsetWidth;el.style.animation='';
+ el.querySelector('button').onclick=()=>{sfx.click();hideTip()};
+ clearTimeout(showTip.t);showTip.t=setTimeout(hideTip,9000);
+}
+function tipFor(V){
+ if(!V||V.phase==='reveal')return;
+ if(V.phase==='board')showTip('board');
+ else if(V.phase==='start')showTip('start');
+ else if(V.phase==='carry'&&V.carrier===mySeat)showTip('carry');
+ else if(V.phase==='guess'&&V.carrier!==mySeat)showTip('guess');
+ else if(V.phase==='decide'&&V.riding[mySeat])showTip('decide');
+}
 /* ===== 描画 ===== */
 let V=null,mySeat=0,localP=0,shownP=0,dragging=false,grabOff=0,lastTurn=-1,sentDeliver=false,lastSend=0,deadlineAt=0,lastSlide=0,tilt=0,prevP=0;
 const seen={lug:0,floor:1,phase:'',out:'',ans:'',dec:'',hund:-1};
@@ -541,6 +603,7 @@ function render(v){
  const ak=V.answered.join()+'|'+V.decided.join();if(ak!==seen.ans){if(ak.length>seen.ans.length)sfx.chip();seen.ans=ak}
  if(V.msg&&V.msg!==seen.msg){toast(V.msg);seen.msg=V.msg}
  renderMats();
+ tipFor(V);
  // 自分の乗客
  $('myPax').innerHTML=V.myPax!=null?front(PAS[V.myPax],false):'';
  // 運ぶカード
@@ -571,7 +634,8 @@ function msgs(){
  const me=mySeat,mine=V.carrier===me,acts=$('acts');let head='',main='',sub='';
  const key=[V.phase,V.turn,V.myAns,V.myDec,V.passes[me],V.riding[me],localP>0.02,mine].join('|');const rebuild=key!==msgs.key;msgs.key=key;if(rebuild)acts.innerHTML='';
  const card=(html,bg,fg,fn,o={})=>{if(!rebuild)return;const b=document.createElement('button');b.className='hc'+(o.sel?' sel':'')+(o.dim?' dim':'');b.style.backgroundColor=bg;b.style.color=fg;b.innerHTML=html;b.disabled=!!o.dis;b.onclick=()=>{sfx.click();fn()};acts.appendChild(b)};
- if(V.phase==='start'){head='出発';main='全員が乗り込みました';sub='はかりの表示はターンのはじめに更新されます'}
+ if(V.phase==='intro'){head='準備';main='まもなく乗車します';sub='プレイヤー1から順に、自分の乗客カードを乗せます'}
+ else if(V.phase==='start'){head='出発';main='全員が乗り込みました';sub='はかりの表示はターンのはじめに更新されます'}
  else if(V.phase==='board'||V.phase==='boarded'){head='乗車';if(V.carrier===me&&V.phase==='board'){main='自分の乗客カードをエレベーターへドラッグ';sub='体重が重いほどゆっくりしか動かない。動きはみんなに見えている'}else{main=`${V.names[V.carrier]}が乗り込んでいます`;sub='どれくらい重そうか、よく見ておこう'}}
  else if(V.phase==='carry'){
   head=`${V.floor}F・搬入`;
@@ -714,6 +778,7 @@ $('bAgain').onclick=()=>{$('result').classList.add('hidden');S=null;V=null;
  if(mode==='local'){hostNewGame(1,true);return}
  $('lobby').classList.remove('hidden');members()};
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
+$('bTipReset').onclick=()=>{TIPS.seen={};TIPS.save();$('bTipReset').textContent='次のゲームで表示します'};
 $('bRule').onclick=()=>$('rules').classList.remove('hidden');$('bRuleX').onclick=()=>$('rules').classList.add('hidden');
 {const r=new URLSearchParams(location.search).get('room');if(r)$('code').value=r.toUpperCase().slice(0,5)}
 
