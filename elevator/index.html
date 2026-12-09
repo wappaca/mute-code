@@ -211,6 +211,7 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 <div class="a" id="board"></div>
 <div class="a" style="left:326px;top:58px;font-size:22px;font-weight:900;letter-spacing:.08em">オモタカ</div>
 <div class="a" style="left:326px;top:86px;font-size:11px;color:#8A8276;letter-spacing:.2em">OMOTAKA</div>
+<div class="a" style="left:440px;top:62px"><span class="tag" id="roundTag" style="background:#1E1E1E;color:#fff">1回戦 / 全2回戦</span></div>
 <div class="a" style="left:330px;top:198px;width:140px;height:200px;border:3px dashed #C8B48E;border-radius:12px"></div>
 <div class="a" style="left:330px;top:172px;width:140px;text-align:center;font-size:13px;font-weight:700;color:#8A6A1C">搬入口</div>
 <svg class="a" style="left:470px;top:290px" width="190" height="20" viewBox="0 0 190 20"><g fill="#C8B48E"><circle cx="12" cy="10" r="5"/><circle cx="40" cy="10" r="5"/><circle cx="68" cy="10" r="5"/><circle cx="96" cy="10" r="5"/><circle cx="124" cy="10" r="5"/><circle cx="152" cy="10" r="5"/></g><path d="M170 2 L188 10 L170 18 Z" fill="#C8B48E"/></svg>
@@ -449,17 +450,18 @@ const T_CARRY=15000,T_GUESS=7000,T_DECIDE=7000;
 
 /* ===== ホスト側のゲーム進行 ===== */
 let S=null;
-function hostNewGame(humans,cpuFill){
- const n=cpuFill?4:Math.max(1,humans);
+const ROUNDS=2;
+function hostNewGame(humans,cpuFill,prev){
+ const n=prev?prev.n:cpuFill?4:Math.max(1,humans);
  const pas=shuffle([0,1,2,3,4,5]).slice(0,n);
- S={n,turn:0,cpu:[...Array(n)].map((_,i)=>i>=humans),online:[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
+ S={n,turn:0,round:prev?prev.round+1:1,cum:prev?prev.end.cum.slice():Array(n).fill(0),hist:prev?prev.hist.slice():[],cpu:prev?prev.cpu.slice():[...Array(n)].map((_,i)=>i>=humans),online:prev?prev.online.slice():[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
   floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'intro',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([.14,.22,.3,.4]).slice(0,n).map(t=>({thr:t,bluff:.5+Math.random()*.3})),boardPeak:Array(n).fill(0),peak:0};
  hideLobby();push();setTimeout(boardTurn,1200);
 }
 const T_BOARD=12000;
 function boardTurn(){
  if(!S)return;
- if(S.boardIdx>=S.n){S.shownHund=Math.floor(S.total/100);S.carrier=-1;S.phase='start';S.msg='全員が乗り込みました';push();setTimeout(startTurn,1300);return}
+ if(S.boardIdx>=S.n){S.shownHund=Math.floor(S.total/100);S.carrier=S.round===2?0:-1;S.phase='start';S.msg='全員が乗り込みました';push();setTimeout(startTurn,1300);return}
  const c=S.boardIdx;S.carrier=c;S.card=null;S.p=0;S.cpuGo=0;S.carryT0=0;S.turn++;S.phase='board';S.deadline=Date.now()+T_BOARD;S.msg='';
  resetPeak();if(S.cpu[c])cpuCarryPlan(c,PAS[S.pas[c]].w,70);
  push();
@@ -529,7 +531,8 @@ function finish(why){
  if(why==='deck')riders().forEach(i=>{S.out[i]={floor:S.floor,pts:S.loaded.length*RATE(S.floor)};S.riding[i]=false});
  const guess=Array(S.n).fill(0);
  S.loaded.forEach(L=>{const h=LUG[L.lug].w>=HEAVY?'h':'l';for(const k in L.g)if(L.g[k]===h)guess[k]++});
- S.end={why,guess,pts:S.out.map(o=>o?o.pts:0)};S.phase='reveal';push();
+ const pts=S.out.map(o=>o?o.pts:0),rp=pts.map((x,i)=>x+guess[i]);S.hist.push(rp);
+ S.end={why,guess,pts,round:S.round,last:S.round>=ROUNDS,hist:S.hist,cum:S.cum.map((c,i)=>c+rp[i])};S.phase='reveal';push();
 }
 function hostTick(){
  if(!S)return;const now=Date.now();
@@ -587,7 +590,7 @@ const pname=i=>S&&S.cpu&&S.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}�
 /* ===== 席ごとの見え方（他人の秘密は送らない） ===== */
 function pub(s){
  if(!S)return null;
- const V={n:S.n,turn:S.turn,phase:S.phase,floor:S.floor,limit:S.limit,hund:S.shownHund,boarded:S.boarded,deckN:S.deck.length+(S.card!=null?0:0),
+ const V={n:S.n,turn:S.turn,round:S.round,cum:S.cum,phase:S.phase,floor:S.floor,limit:S.limit,hund:S.shownHund,boarded:S.boarded,deckN:S.deck.length+(S.card!=null?0:0),
   carrier:S.carrier,hasCard:S.card!=null||S.phase==='board',p:S.p,rem:Math.max(0,S.deadline-Date.now()),cpu:S.cpu,online:S.online,riding:S.riding,out:S.out,passes:S.passes,
   names:[...Array(S.n).keys()].map(pname),lugCount:S.loaded.length,lugBy:S.loaded.map(L=>L.by),
   answered:Object.keys(S.ans).map(Number),decided:Object.keys(S.dec).map(Number),myAns:S.ans[s]||null,myDec:S.dec[s]||null,msg:S.msg,
@@ -647,7 +650,7 @@ function render(v){
  const rb=$('ribbon'),myTurn=(V.phase==='carry'||V.phase==='board')&&V.carrier===mySeat,needAns=V.phase==='guess'&&V.carrier!==mySeat&&!V.myAns,needDec=V.phase==='decide'&&V.riding[mySeat]&&!V.myDec;
  rb.classList.toggle('hidden',!(myTurn||needAns||needDec));rb.style.background=COLORS[mySeat];rb.innerHTML=myTurn?(V.phase==='board'?'▶ あなたの番：乗客カードを乗せよう ◀':'▶ あなたの番：荷物を運ぼう ◀'):needAns?'▶ 重い？軽い？を答えよう ◀':needDec?'▶ 降りる？残る？を選ぼう ◀':'';
  $('deckN').textContent='山札 '+V.deckN+'枚';$('dk3').style.visibility=V.deckN>2?'visible':'hidden';$('dk2').style.visibility=V.deckN>1?'visible':'hidden';$('dk1').style.visibility=V.deckN>0?'visible':'hidden';
- $('limTxt').textContent=`積載量 ${V.limit}kg`;
+ $('limTxt').textContent=`積載量 ${V.limit}kg`;$('roundTag').textContent=`${V.round||1}回戦 ／ 全2回戦`;
  // 階の数字（めくりカウンター）
  const fs=String(V.floor).padStart(2,'0');$('f1').textContent=fs[0];$('f2').textContent=fs[1];
  if(V.floor!==seen.floor){seen.floor=V.floor;const f=$('flip');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');const c=$('car');c.classList.remove('bob');void c.offsetWidth;c.classList.add('bob');sfx.flip();setTimeout(sfx.chime,420)}
@@ -695,7 +698,7 @@ function renderMats(){
   return `<div class="mat${turn?' turn':''}" style="left:930px;top:${40+k*(H+gap)}px;width:320px;height:${H}px;background:${COLORS[i]};padding:12px 14px;display:flex;gap:12px">
 <div class="card" style="position:relative;width:64px;height:90px;flex:none;transform:rotate(-4deg)"><div class="art" style="inset:4px">${PBACK(COLORS[i])}</div></div>
 <div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1">
-<div class="row" style="gap:6px"><span class="tag">${V.cpu[i]?'CPU':'プレイヤー'+(i+1)}・${CNAME[i]}</span>${V.online[i]===false?'<span class="tag" style="color:#E8483B">切断</span>':''}</div>
+<div class="row" style="gap:6px"><span class="tag">${V.cpu[i]?'CPU':'プレイヤー'+(i+1)}・${CNAME[i]}</span>${V.round>1?`<span class="tag" style="background:#1E1E1E;color:#fff">1回戦 ${V.cum[i]}点</span>`:''}${V.online[i]===false?'<span class="tag" style="color:#E8483B">切断</span>':''}</div>
 <div class="row" style="gap:6px">${'<span class="pchip"></span>'.repeat(V.passes[i])}</div>
 <div class="row" style="gap:8px;min-height:42px">${oo?`${oo.crash?'':GHOST(COLORS[i])}<span class="tag">${oo.crash?'落下…':oo.floor+'Fで離脱・'+oo.pts+'点'}</span>`:''}${status}</div>
 </div></div>`}).join('');
@@ -740,17 +743,18 @@ $('cfmNo').onclick=()=>{sfx.click();$('cfm').classList.add('hidden')};
 $('cfmYes').onclick=()=>{$('cfm').classList.add('hidden');if(V&&V.phase==='decide'&&V.riding[mySeat]&&!V.myDec)act({t:'decide',v:'out'})};
 function showGauge(){
  const E=V.end,n=V.n,who=i=>V.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}`;
- const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),top=Math.max(5,best+3);
- $('resTitle').textContent='結果発表';$('resBody').classList.add('hidden');$('resGauge').classList.remove('hidden');$('bDetail').textContent='答え合わせを見る';
+ const fin=E.last,tot=[...Array(n).keys()].map(i=>fin?E.cum[i]:E.pts[i]+E.guess[i]),best=Math.max(...tot),top=Math.max(5,best+3);
+ $('resTitle').textContent=fin?'最終結果（2回戦の合計）':`${E.round}回戦の結果`;
+ $('bAgain').textContent=fin?'もう一度（新しい試合）':'2回戦へ';$('resBody').classList.add('hidden');$('resGauge').classList.remove('hidden');$('bDetail').textContent='答え合わせを見る';
  const Y=f=>318-(f/top)*300; // 車両の上端の位置（シャフト内）
  let sc='';for(let f=0;f<=top;f+=top>40?10:5)sc+=`<span style="top:${Y(f)+48}px">${f}F</span>`;
- let h=`<div style="font-size:14px;color:#5A5A5A;margin:-4px 0 30px">得点の数だけ上の階へ。点が尽きた人から紐が切れて脱落！（得点＝手当＋目利き点）</div><div id="race"><div id="rCount">0F</div><div class="rScale">${sc}</div>`;
- h+=[...Array(n).keys()].map(i=>{const P=PAS[V.pas[i]];return `<div class="rShaft" id="rs${i}"><div class="lines"></div><div class="rRope" id="rr${i}" style="height:${Y(0)}px"></div><div class="rCar" id="rc${i}" style="top:${Y(0)}px"><span class="mini" style="width:40px;height:56px;flex:none">${svg(P.bg,P.a)}</span><div style="display:flex;flex-direction:column;min-width:0"><span style="font-size:12px;font-weight:900;white-space:nowrap">${who(i)}</span><span style="font-size:22px;font-weight:900" id="rf${i}">0F</span></div></div><div class="rOut" id="ro${i}">ブチッ！</div><div class="rTag" style="background:${COLORS[i]}">${who(i)}${i===mySeat?'（あなた）':''}</div></div>`}).join('');
+ let h=`<div style="font-size:14px;color:#5A5A5A;margin:-4px 0 30px">得点の数だけ上の階へ。点が尽きた人から紐が切れて脱落！（得点＝手当＋目利き点${fin?'、1回戦＋2回戦の合計':''}）</div><div id="race"><div id="rCount">0F</div><div class="rScale">${sc}</div>`;
+ h+=[...Array(n).keys()].map(i=>{const P=PAS[V.pas[i]];return `<div class="rShaft" id="rs${i}"><div class="lines"></div><div class="rRope" id="rr${i}" style="height:${Y(0)}px"></div><div class="rCar" id="rc${i}" style="top:${Y(0)}px"><span class="mini" style="width:40px;height:56px;flex:none">${svg(P.bg,P.a)}</span><div style="display:flex;flex-direction:column;min-width:0"><span style="font-size:12px;font-weight:900;white-space:nowrap">${who(i)}</span><span style="font-size:22px;font-weight:900" id="rf${i}">0F</span>${fin?`<span style="font-size:10px;color:#5A5A5A">${E.hist.map(h=>h[i]).join('＋')}</span>`:''}</div></div><div class="rOut" id="ro${i}">ブチッ！</div><div class="rTag" style="background:${COLORS[i]}">${who(i)}${i===mySeat?'（あなた）':''}</div></div>`}).join('');
  h+=`<div id="congrats"></div></div>`;
  $('resGauge').innerHTML=h;
  const T=[];showGauge.T=T;const alive=new Set([...Array(n).keys()]);let F=0,last=performance.now(),lastFloor=0;
  const ending=()=>{const w=[...alive];w.forEach(i=>$('rc'+i).classList.add('win'));
-  $('congrats').innerHTML=`<div style="display:inline-block;background:#FFFFFF;border-radius:18px;padding:18px 34px;box-shadow:0 10px 0 rgba(0,0,0,.18)"><div style="font-size:22px;font-weight:900;color:#8A8276">${best}F 到達</div><div style="font-size:52px;font-weight:900">👑 おめでとう！</div><div style="font-size:30px;font-weight:900">${w.map(i=>`<span style="color:${COLORS[i]}">${who(i)}</span>`).join('・')}${w.length>1?' の同点優勝':' の優勝'}</div></div>`;
+  $('congrats').innerHTML=`<div style="display:inline-block;background:#FFFFFF;border-radius:18px;padding:18px 34px;box-shadow:0 10px 0 rgba(0,0,0,.18)"><div style="font-size:22px;font-weight:900;color:#8A8276">${best}F 到達</div><div style="font-size:52px;font-weight:900">${fin?'👑 おめでとう！':'1回戦トップ！'}</div><div style="font-size:30px;font-weight:900">${w.map(i=>`<span style="color:${COLORS[i]}">${who(i)}</span>`).join('・')}${fin?(w.length>1?' の同点優勝':' の優勝'):''}</div>${fin?'':'<div style="font-size:15px;color:#5A5A5A;margin-top:6px">2回戦の得点と合計して、優勝が決まります</div>'}</div>`;
   $('congrats').classList.add('on');sfx.fanfare();
   for(let k=0;k<80;k++){const c=document.createElement('div');c.className='conf';c.style.left=rnd(1280)+'px';c.style.background=COLORS[k%4];c.style.animationDelay=(Math.random()*.8)+'s';$('stage').appendChild(c);T.push(setTimeout(()=>c.remove(),3800))}};
  const step=now=>{
@@ -781,7 +785,7 @@ function showResult(){
  const tot=[...Array(n).keys()].map(i=>E.pts[i]+E.guess[i]),best=Math.max(...tot),dl=.5+V.loaded.length*.18;
  h+=`<div style="margin-top:12px;font-size:13px;color:#5A5A5A">最終重量 ${V.total}kg ／ 積載量 ${V.limit}kg</div><div class="row" style="margin-top:10px;gap:14px;flex-wrap:wrap">`+[...Array(n).keys()].map(i=>{const o=V.out[i],P=PAS[V.pas[i]];return `<div class="rv" style="animation-delay:${dl+i*.15}s;flex:1;min-width:230px;border-radius:14px;padding:14px;background:${COLORS[i]};color:#fff;${tot[i]===best?'box-shadow:0 0 0 4px #1E1E1E':''}"><div class="row" style="gap:10px"><span class="mini" style="width:40px;height:56px">${svg(P.bg,P.a)}</span><div><div style="font-weight:900">${V.names[i]}${i===mySeat?'（あなた）':''}</div><div style="font-size:12px">${P.n}・${P.w}kg</div></div></div><div style="margin-top:8px;font-size:14px">手当 <b>${E.pts[i]}</b>${o&&o.crash?'（落下）':o?`（${o.floor}F）`:''}　目利き <b>${E.guess[i]}</b></div><div style="font-size:30px;font-weight:900">${tot[i]}点${tot[i]===best?' 👑':''}</div></div>`}).join('')+'</div>';
  $('resBody').innerHTML=h;
- const host=mode!=='guest';$('bAgain').classList.toggle('hidden',!host);$('resWait').textContent=host?'':'ホストが次のゲームを始めるのを待っています';
+ const host=mode!=='guest';$('bAgain').classList.toggle('hidden',!host);$('resWait').textContent=host?'':(V.end.last?'ホストが次のゲームを始めるのを待っています':'ホストが2回戦を始めるのを待っています');
 }
 function tickUI(){
  requestAnimationFrame(tickUI);if(!V)return;
@@ -881,7 +885,9 @@ $('bJoin').onclick=()=>joinRoom($('code').value);
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('code').value)});
 $('bLocal').onclick=()=>{mode='local';mySeat=0;hostNewGame(1,true)};
 $('bStart').onclick=()=>{const h=humans();hostNewGame(h,$('cpuFill').checked||h<2);if(mode==='host')broadcast({t:'lobby',n:h})};
-$('bAgain').onclick=()=>{(showGauge.T||[]).forEach(clearTimeout);cancelAnimationFrame(showGauge.raf);$('result').classList.add('hidden');S=null;V=null;
+$('bAgain').onclick=()=>{(showGauge.T||[]).forEach(clearTimeout);cancelAnimationFrame(showGauge.raf);$('result').classList.add('hidden');
+ if(S&&S.end&&!S.end.last){const prev=S;V=null;showResult.done=false;hostNewGame(0,true,prev);return}
+ S=null;V=null;
  if(mode==='local'){hostNewGame(1,true);return}
  $('lobby').classList.remove('hidden');members()};
 $('bCopy').onclick=()=>{const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
