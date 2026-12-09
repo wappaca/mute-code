@@ -416,7 +416,7 @@ function hostNewGame(humans,cpuFill){
  const n=cpuFill?4:Math.max(1,humans);
  const pas=shuffle([0,1,2,3,4,5]).slice(0,n);
  S={n,turn:0,cpu:[...Array(n)].map((_,i)=>i>=humans),online:[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
-  floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'intro',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([260,170,100,40]).slice(0,n).map(t=>({tol:t,bluff:Math.random()<.5}))};
+  floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'intro',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([.14,.22,.3,.4]).slice(0,n).map(t=>({thr:t,bluff:.5+Math.random()*.3})),boardPeak:Array(n).fill(0),peak:0};
  hideLobby();push();setTimeout(boardTurn,1200);
 }
 const T_BOARD=12000;
@@ -424,12 +424,12 @@ function boardTurn(){
  if(!S)return;
  if(S.boardIdx>=S.n){S.shownHund=Math.floor(S.total/100);S.carrier=-1;S.phase='start';S.msg='全員が乗り込みました';push();setTimeout(startTurn,1300);return}
  const c=S.boardIdx;S.carrier=c;S.card=null;S.p=0;S.cpuGo=0;S.carryT0=0;S.turn++;S.phase='board';S.deadline=Date.now()+T_BOARD;S.msg='';
- if(S.cpu[c]){const m=S.cpuMem[c],w=PAS[S.pas[c]].w;m.fakeW=m.bluff&&Math.random()<.4?(w>=70?40+rnd(20):80+rnd(30)):w;S.cpuGo=Date.now()+700+rnd(600);S.cpuLast=0}
+ resetPeak();if(S.cpu[c])cpuCarryPlan(c,PAS[S.pas[c]].w,70);
  push();
 }
 function boardDeliver(){
  if(S.phase!=='board')return;
- const c=S.carrier;S.total+=PAS[S.pas[c]].w;S.boarded[c]=true;S.boardIdx++;S.p=1;S.phase='boarded';push();setTimeout(boardTurn,700);
+ const c=S.carrier;S.boardPeak[c]=S.peak;S.total+=PAS[S.pas[c]].w;S.boarded[c]=true;S.boardIdx++;S.p=1;S.phase='boarded';push();setTimeout(boardTurn,700);
 }
 const riders=()=>[...Array(S.n).keys()].filter(i=>S.riding[i]);
 function startTurn(){
@@ -437,7 +437,7 @@ function startTurn(){
  if(!riders().length)return finish('allout');
  if(!S.deck.length)return finish('deck');
  let c=S.carrier;for(let k=0;k<S.n;k++){c=(c+1)%S.n;if(S.riding[c])break}
- S.shownHund=Math.floor(S.total/100);S.carrier=c;S.card=S.deck.pop();S.p=0;S.cpuGo=0;S.turn++;S.phase='carry';S.deadline=Date.now()+T_CARRY;S.carryT0=0;S.ans={};S.dec={};
+ S.shownHund=Math.floor(S.total/100);S.dispCount=S.loaded.length;resetPeak();S.carrier=c;S.card=S.deck.pop();S.p=0;S.cpuGo=0;S.turn++;S.phase='carry';S.deadline=Date.now()+T_CARRY;S.carryT0=0;S.ans={};S.dec={};
  if(S.cpu[c])cpuTurn();
  push();
 }
@@ -447,15 +447,15 @@ function hostPass(seat){
 }
 function hostPos(seat,p){
  if(!S||(S.phase!=='carry'&&S.phase!=='board')||seat!==S.carrier)return;
- p=Math.max(0,Math.min(1,+p||0));if(p>0&&!S.carryT0)S.carryT0=Date.now();S.p=p;pushSoon();
+ p=Math.max(0,Math.min(1,+p||0));if(p>0&&!S.carryT0)S.carryT0=Date.now();trackPeak(p);S.p=p;pushSoon();
  if(p>=1)(S.phase==='board'?boardDeliver:doDeliver)();
 }
 function doDeliver(){
  if(S.phase!=='carry'||S.card==null)return;
  const dur=S.carryT0?Date.now()-S.carryT0:T_CARRY;
- S.total+=LUG[S.card].w;S.loaded.push({lug:S.card,by:S.carrier,floor:S.floor,g:{},dur});S.card=null;S.p=1;
+ S.total+=LUG[S.card].w;S.loaded.push({lug:S.card,by:S.carrier,floor:S.floor,g:{},dur,peak:S.peak});S.card=null;S.p=1;
  S.phase='guess';S.deadline=Date.now()+T_GUESS;S.ans={};S.msg='';
- for(let i=0;i<S.n;i++)if(i!==S.carrier&&S.cpu[i])setTimeout(()=>{if(S&&S.phase==='guess'){const heavy=dur>2050;hostGuess(i,(Math.random()<.22?!heavy:heavy)?'h':'l')}},900+rnd(2500));
+ const pk=S.peak,by=S.carrier;for(let i=0;i<S.n;i++)if(i!==by&&S.cpu[i])setTimeout(()=>{if(S&&S.phase==='guess')hostGuess(i,cpuGuess(i,pk,by))},900+rnd(2500));
  push();
 }
 function hostGuess(seat,v){
@@ -498,25 +498,52 @@ function hostTick(){
  if(!S)return;const now=Date.now();
  if(S.phase==='carry'||S.phase==='board'){
   const fin=S.phase==='board'?boardDeliver:doDeliver;
-  if(S.cpu[S.carrier]&&S.cpuGo&&now>S.cpuGo){const m=S.cpuMem[S.carrier];const dt=(now-(S.cpuLast||now))/1000;S.cpuLast=now;if(!S.carryT0)S.carryT0=now;S.p=Math.min(1,S.p+SPEED(m.fakeW)*dt/LANE);pushSoon();if(S.p>=1)fin()}
+  if(S.cpu[S.carrier]&&S.cpuGo&&now>S.cpuGo){const m=S.cpuMem[S.carrier];const dt=(now-(S.cpuLast||now))/1000;S.cpuLast=now;if(!S.carryT0)S.carryT0=now;
+   if(now<(m.pauseTo||0)){}else{if(Math.random()<m.pauseRate*dt)m.pauseTo=now+250+rnd(700);const np=Math.min(1,S.p+SPEED(m.fakeW)*dt/LANE);trackPeak(np);S.p=np;pushSoon();if(S.p>=1)fin()}}
   else if(now>S.deadline){if(!S.carryT0)S.carryT0=now-T_CARRY;fin()}
  }else if(S.phase==='guess'&&now>S.deadline)afterGuess();
  else if(S.phase==='decide'&&now>S.deadline)applyDecide();
 }
 setInterval(hostTick,30);
 /* CPU */
-function estTotal(){return Math.floor(S.total/100)*100+50}
+const INV=v=>10*Math.pow(626/v,1/.8); // 速さ→重さの上限
+function resetPeak(){S.peak=0;S.pkT=0;S.pkP=0}
+function trackPeak(p){const now=Date.now();if(!S.pkT){S.pkT=now;S.pkP=p;return}const dt=(now-S.pkT)/1000;if(dt<.12)return;const v=Math.abs(p-S.pkP)*LANE/dt;if(v>S.peak)S.peak=v;S.pkT=now;S.pkP=p}
+// 運び方の作戦：軽い物でもわざと重そうに。重い物は速くは運べないので、たまにさらに遅く
+function cpuCarryPlan(c,w,mid){const m=S.cpuMem[c];
+ if(w<mid&&Math.random()<m.bluff)m.fakeW=mid+rnd(60);
+ else if(w>=mid&&Math.random()<.35)m.fakeW=w+rnd(25);
+ else m.fakeW=w;
+ m.fakeW=Math.max(w,m.fakeW);m.pauseRate=Math.random()<.5?.9:0;m.pauseTo=0;
+ S.cpuGo=Date.now()+600+rnd(900);S.cpuLast=0}
+// 見えた動きから重さを見積もる（自分が運んだ物は正確に知っている）
+function estItem(i,w,peak,by,lo,hi,avg){if(by===i)return w;if(!peak)return avg;const ub=Math.max(lo,Math.min(hi,INV(peak)));return ub<avg?ub:.55*ub+.45*avg}
+function cpuEstTotal(i){
+ let disp=0,after=0;
+ for(let k=0;k<S.n;k++)disp+=estItem(i,PAS[S.pas[k]].w,S.boardPeak[k],k,35,110,68);
+ S.loaded.forEach((L,k)=>{const e=estItem(i,LUG[L.lug].w,L.peak,L.by,10,120,57);if(k<(S.dispCount||0))disp+=e;else after+=e});
+ const lo=S.shownHund*100,hi=lo+99;disp=Math.max(lo,Math.min(hi,disp));
+ return disp+after;
+}
+function pool(i){const mine=new Set(S.loaded.filter(L=>L.by===i).map(L=>L.lug));return LUG.map((o,k)=>k).filter(k=>!mine.has(k)).map(k=>LUG[k].w)}
 function cpuTurn(){
- const c=S.carrier,m=S.cpuMem[c],w=LUG[S.card].w,room=S.limit-estTotal();
- if(S.passes[c]>0&&w>=HEAVY&&room<150&&Math.random()<.75){setTimeout(()=>hostPass(c),1200+rnd(900));return}
- m.fakeW=m.bluff&&Math.random()<.4?(w>=HEAVY?15+rnd(30):60+rnd(50)):w;
- S.cpuGo=Date.now()+900+rnd(700);S.cpuLast=0;
+ const c=S.carrier,w=LUG[S.card].w,est=cpuEstTotal(c);
+ if(S.passes[c]>0&&est+w>S.limit-25){setTimeout(()=>hostPass(c),900+rnd(900));return}
+ resetPeak();cpuCarryPlan(c,w,HEAVY);
+}
+function cpuGuess(i,peak,by){
+ if(!peak)return Math.random()<.5?'h':'l';
+ const ub=INV(peak);
+ if(ub<HEAVY*.95)return 'l';           // 速すぎる＝確実に軽い
+ if(ub>=100)return Math.random()<.8?'h':'l';
+ return Math.random()<.62?'h':'l';     // 遅い＝重いか、演技
 }
 function cpuDecide(i){
  if(!S.loaded.length)return 'stay';
- const room=S.limit-estTotal(),m=S.cpuMem[i],next=S.floor+1;
- let tol=m.tol+rnd(61)-30;if(RATE(next)>RATE(S.floor))tol-=40;
- return room<tol&&Math.random()<.8?'out':'stay';
+ const m=S.cpuMem[i],est=cpuEstTotal(i),room=S.limit-est,ws=pool(i);
+ const pBreak=ws.filter(w=>w>room-15).length/ws.length;
+ let thr=m.thr;if(RATE(S.floor+1)>RATE(S.floor))thr+=.06;
+ return pBreak>thr?'out':'stay';
 }
 const pname=i=>S&&S.cpu&&S.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}（${CNAME[i]}）`;
 
@@ -761,7 +788,7 @@ async function createRoom(){
   conn.on('close',()=>{
    c.online=false;
    if(!S||S.phase==='reveal'){conns=conns.filter(x=>x.online);conns.forEach((x,i)=>{x.seat=i+1;x.conn.send({t:'seat',seat:i+1})});lobbySend();return}
-   if(c.seat<S.n){S.online[c.seat]=false;S.cpu[c.seat]=true;S.msg=`プレイヤー${c.seat+1}の接続が切れたのでCPUが代わります`;if(S.phase==='carry'&&S.carrier===c.seat)cpuTurn();if(S.phase==='board'&&S.carrier===c.seat){S.cpuMem[c.seat].fakeW=PAS[S.pas[c.seat]].w;S.cpuGo=Date.now()+300;S.cpuLast=0}push()}
+   if(c.seat<S.n){S.online[c.seat]=false;S.cpu[c.seat]=true;S.msg=`プレイヤー${c.seat+1}の接続が切れたのでCPUが代わります`;if(S.phase==='carry'&&S.carrier===c.seat)cpuTurn();if(S.phase==='board'&&S.carrier===c.seat)cpuCarryPlan(c.seat,PAS[S.pas[c.seat]].w,70);push()}
   });
  });
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
