@@ -106,6 +106,8 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .card.ghost{opacity:.18!important}
 #opHand .card{width:50px;height:70px;padding:0}
 #opHand .card.back svg{width:90px;height:90px}
+.ztag{position:absolute;display:flex;align-items:center;gap:6px;padding:3px 12px;font-size:13px;font-weight:900;border-radius:99px;box-shadow:0 3px 0 rgba(20,26,50,.25);white-space:nowrap}
+.ztag i{width:12px;height:12px;border-radius:50%}
 .ntag{position:absolute;width:110px;text-align:center;padding:3px 0;font-size:13px;font-weight:800;border-radius:99px;box-shadow:0 3px 0 rgba(20,26,50,.25)}
 #myTag{position:absolute;left:420px;top:442px;padding:4px 12px;font-size:12px;font-weight:800;border-radius:99px}
 #tabs{position:absolute;left:40px;top:240px;display:flex;gap:16px}
@@ -355,6 +357,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
   <div id="deck"></div>
   <div id="myCards"></div>
   <div id="myTag" class="paper hidden"></div>
+  <div class="ztag paper" id="opZT" style="left:420px;top:86px"></div><div class="ztag paper" id="myZT" style="left:420px;top:302px"></div><div class="ztag paper" id="opHT" style="left:944px;top:96px"></div><div class="ztag paper" id="myHT" style="left:700px;top:548px"></div>
   <div class="pips" id="myCh" style="left:440px;top:393px"></div>
   <div class="pips" id="myLf" style="left:810px;top:393px"></div>
   <div id="basics"></div>
@@ -407,7 +410,7 @@ const C={
  heal:{n:'回復',c:'gr',d:'ライフ+1。次のラウンドは溜めるだけ',s:'<rect x="19" y="7" width="10" height="34" rx="3"/><rect x="7" y="19" width="34" height="10" rx="3"/>'},
  store:{n:'蓄え',c:'gr',d:'溜めると出す。チャージがさらに+1',s:'<rect x="10" y="15" width="28" height="28" rx="8"/><rect x="14" y="6" width="20" height="7" rx="3"/><rect class="k" x="22" y="21" width="4" height="16" rx="2"/><rect class="k" x="16" y="27" width="16" height="4" rx="2"/>'},
  swap:{n:'入替',c:'yl',d:'手札を捨てて3枚引き、2枚残す',s:'<rect x="6" y="12.5" width="32" height="5" rx="2.5"/>'+chev(40,15)+'<rect x="10" y="30.5" width="32" height="5" rx="2.5"/>'+chevL(8,33)},
- steal:{n:'強奪',c:'yl',d:'相手の手札を見て1枚盗める（任意）',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
+ steal:{n:'強奪',c:'yl',d:'相手の手札から1枚盗める。バリアで防がれる',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
  null:{n:'無効',c:'yl',d:'このラウンドの特殊カードを全部消す',s:'<circle cx="24" cy="24" r="18"/><circle class="k" cx="24" cy="24" r="12"/><rect x="21" y="4" width="6" height="40" rx="3" transform="rotate(45 24 24)"/>'}
 };
 const BASICS=['barrier','charge','attack'];
@@ -599,7 +602,11 @@ function resolve(){
    const tag=(pierce?'貫通 ':'')+(d===2?'増幅 ':'');
    if(ys==='reflect'&&!pierce){dmg[x]+=d;ev.push({k:'reflect',a:x,d:y,n:d});lines.push(`${N[x]}の${tag}攻撃を ${N[y]}が反射！ ${N[x]}に${d}ダメージ`)}
    else if(yb==='attack'&&eff[x]==='reflect'&&eff[y]!=='pierce'){/* 相手の攻撃を反射した側。あいこにはしない */}
-   else if(yb==='attack'){if(!tied){tied=true;ev.push({k:'tie'});lines.push('攻撃どうしで あいこ')}}
+   else if(yb==='attack'){
+    const dy=eff[y]==='amp'?2:1;
+    if(d>dy){dmg[y]+=d-dy;ev.push({k:'hit',a:x,d:y,n:d-dy,over:true});lines.push(`${N[x]}の増幅攻撃が押し勝った！ ${N[y]}に${d-dy}ダメージ`)}
+    else if(d===dy&&!tied){tied=true;ev.push({k:'tie'});lines.push('攻撃どうしで あいこ')}
+   }
    else if(yb==='barrier'&&!pierce){ev.push({k:'block',a:x,d:y});lines.push(`${N[x]}の${tag}攻撃は ${N[y]}のバリアで防がれた`)}
    else if(yb==='charge'&&ys==='dodge'){ev.push({k:'dodge',a:x,d:y});lines.push(`${N[y]}は ${N[x]}の${tag}攻撃を回避した`)}
    else{dmg[y]+=d;ev.push({k:'hit',a:x,d:y,n:d,pierce:pierce&&yb==='barrier'});lines.push(`${N[x]}の${tag}攻撃が当たった！ ${N[y]}に${d}ダメージ`)}
@@ -609,7 +616,7 @@ function resolve(){
    if(plays[i].b==='attack')p.charge-=1;
    if(plays[i].b==='charge'){const add=1+(eff[i]==='store'?1:0);p.charge=Math.min(3,p.charge+add);ev.push({k:'charge',p:i,n:add})}
    if(eff[i]==='heal')heal[i]=true;
-   if(eff[i]==='steal')S.steal[i]={snap:null,done:false};
+   if(eff[i]==='steal'){if(plays[1-i].b==='barrier'){ev.push({k:'sblock',a:i,d:1-i});lines.push(`${N[i]}の強奪は ${N[1-i]}のバリアで防がれた`)}else S.steal[i]={snap:null,done:false}}
    if(eff[i]==='swap')S.swap[i]={draw:null,done:false};
   });
  }
@@ -724,7 +731,7 @@ function viewForPlayer(g){
  const k=S.seats.indexOf(g);
  let v;
  if(k>=0)v=viewFor(k);
- else{v=viewFor(0);v.spec=true;v.my.pick=v.my.pick?{b:null,sp:null}:null;v.stealOpts=null;v.swapOpts=null;v.op.hand=S.P[1].hand.slice()}
+ else{v=viewFor(0);v.spec=true;v.stealOpts=null;v.swapOpts=null;v.op.hand=S.P[1].hand.slice();const q=S.P[1].pick;v.op.show=q?{b:q.b,sp:q.sp==null?null:S.P[1].hand[q.sp]}:null}
  v.mid=S.mid;v.tour=T?matchLabel():null;
  const kk=k>=0?k:0;v.pc=[PCOL[S.seats[kk]%8],PCOL[S.seats[1-kk]%8]];
  return v;
@@ -982,7 +989,8 @@ function render(v){
  // 山札と相手の手札の枚数
  const dn=Math.min(3,Math.max(1,Math.ceil(v.deckN/10)));
  $('deck').innerHTML=v.deckN?[...Array(dn)].map((_,k)=>back('s','',`left:${300+(dn-1-k)*2}px;top:${254+(dn-1-k)*4}px;transform:rotate(${k%2?1:-1}deg)`)).join(''):'';
- $('opHand').innerHTML=v.op.hand?v.op.hand.map((id,k)=>face(id,'f',`left:${k*54}px;top:0;transform:rotate(${k*4-2}deg)`)).join(''):[...Array(v.op.handN)].map((_,k)=>back('s','',`left:${k*24}px;top:${k*4}px;transform:rotate(${k*6-3}deg)`)).join('');
+ const shownOpHand=v.op.hand&&v.op.show&&v.op.show.sp&&v.phase==='choose'?(()=>{const h=v.op.hand.slice();h.splice(h.indexOf(v.op.show.sp),1);return h})():v.op.hand;
+ $('opHand').innerHTML=shownOpHand?shownOpHand.map((id,k)=>face(id,'f',`left:${k*54}px;top:0;transform:rotate(${k*4-2}deg)`)).join(''):[...Array(v.op.handN)].map((_,k)=>back('s','',`left:${k*24}px;top:${k*4}px;transform:rotate(${k*6-3}deg)`)).join('');
  // 場のカード
  if(v.rev&&!cutting){
   $('opCards').innerHTML=face(v.rev.op.b,'',OPB)+(v.rev.op.sp?face(v.rev.op.sp,'',OPS):'');
@@ -992,12 +1000,19 @@ function render(v){
   const opPlaced=v.op.picked&&!(prev&&prev.round===v.round&&prev.op.picked);
   if(opPlaced)SND.play('place');
   // 何枚伏せたかはオープンまで見せない（いつも1つの山に見える）
-  $('opCards').innerHTML=v.op.picked?back('b',opPlaced?'place':'','left:640px;top:131px;--r:-3deg;transform:rotate(-3deg);--fy:-160px'):'';
+  if(v.spec&&v.op.show)$('opCards').innerHTML=face(v.op.show.b,opPlaced?'place':'',OPB)+(v.op.show.sp?face(v.op.show.sp,opPlaced?'place':'',OPS):'');
+  else $('opCards').innerHTML=v.op.picked?back('b',opPlaced?'place':'','left:640px;top:131px;--r:-3deg;transform:rotate(-3deg);--fy:-160px'):'';
   const mp=v.my.pick,myPlaced=mp&&!(prev&&prev.round===v.round&&prev.my.pick);
   // 自分のカードも伏せて置く（中身は自分の画面の札にだけ出す）
-  $('myCards').innerHTML=mp?back('b',myPlaced?'place':'',MYB+';--fx:-160px')+(mp.sp!=null?back('s',myPlaced?'place':'',MYS+';--fx:100px'):''):SLOTS;
+  if(v.spec&&mp)$('myCards').innerHTML=face(mp.b,myPlaced?'place':'',MYB)+(mp.sp!=null?face(v.my.hand[mp.sp],myPlaced?'place':'',MYS):'');
+  else $('myCards').innerHTML=mp?back('b',myPlaced?'place':'',MYB+';--fx:-160px')+(mp.sp!=null?back('s',myPlaced?'place':'',MYS+';--fx:100px'):''):SLOTS;
   if(mp&&!v.spec){$('myTag').innerHTML='伏せたカード：'+C[mp.b].n+(mp.sp!=null?'＋'+C[v.my.hand[mp.sp]].n:'');$('myTag').classList.remove('hidden')}else $('myTag').classList.add('hidden');
  }
+ {const c0=v.pc?v.pc[0]:COLORS[v.me],c1=v.pc?v.pc[1]:COLORS[1-v.me];
+  $('opZT').innerHTML=`<i style="background:${c1}"></i>${op} の場`;
+  $('myZT').innerHTML=`<i style="background:${c0}"></i>${v.spec?me:'あなた（'+me+'）'} の場`;
+  $('opHT').innerHTML=v.spec?`${op}の手札`:'相手の手札';
+  $('myHT').innerHTML=`<i style="background:${c0}"></i>${me}の手札`;$('myHT').classList.toggle('hidden',!v.spec)}
  renderTray();
  // プレイヤー一覧
  const st=v.spec?'':v.phase==='choose'?(v.my.pick?'えらびおわった':'えらんでいる'):'';
@@ -1057,6 +1072,7 @@ function renderTray(){
  const n=v.my.hand.length,mid=(n-1)/2;
  $('hand').innerHTML=v.my.hand.map((id,k)=>{
   if(pk&&pk.sp===k)return '';
+  if(v.spec&&v.my.pick&&v.my.pick.sp===k&&v.phase==='choose')return '';
   const why=sel.b?spWhy(p,sel.b,id):'',on=sel.sp===k;
   const cls=v.spec?'':(on?' sel':'')+(!choosing||why?' no':' can');
   return `<div class="card ${C[id].c}${cls}" data-k="${k}" title="${why}" style="left:${750+(k-mid)*104}px;top:${592+Math.abs(k-mid)*8-(on?24:0)}px;transform:rotate(${(k-mid)*6}deg)">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
@@ -1129,9 +1145,10 @@ async function startCut(v){
    if(e.k==='revo'){const f=document.createElement('div');f.className='flash';fx.appendChild(f);animN(e.a,'powerup');stamp('革命！','');SND.play('revo');await step(420);anim(e.d,'knock');burst(e.d,'-1');sparks(e.d);shake();SND.play('hit');await step(580);continue}
    if(e.k==='tie'){anim(0,'bounce');anim(1,'bounce');stamp('あいこ','y');SND.play('clash');sparks(v.me);await step(1000);continue}
    if(e.k==='heal'){animN(e.p,'powerup');burst(e.p,'+1','g');stamp('回復','g');SND.play('heal');await step(1000);continue}
+   if(e.k==='sblock'){animN(e.a,'powerup');animN(e.d,'guard');stamp('強奪ガード！','b');SND.play('block');await step(1000);continue}
    anim(e.a,e.k==='block'?'bounce':e.k==='reflect'?'refl':'lunge');
    await step(280);
-   if(e.k==='hit'){anim(e.d,'knock');stamp(e.pierce?'貫通！':(e.n>1?'増幅ヒット！':'ヒット！'),'');burst(e.d,'-'+e.n);sparks(e.d);shake();SND.play('hit')}
+   if(e.k==='hit'){anim(e.d,'knock');stamp(e.over?'押し勝ち！':e.pierce?'貫通！':(e.n>1?'増幅ヒット！':'ヒット！'),'');burst(e.d,'-'+e.n);sparks(e.d);shake();SND.play('hit')}
    if(e.k==='block'){animN(e.d,'guard');stamp('ガード！','b');SND.play('block')}
    if(e.k==='dodge'){animN(e.d,'dodge');stamp('回避！','b');SND.play('dodge')}
    if(e.k==='reflect'){animN(e.d,'guard');stamp('反射！','b');SND.play('reflect');await step(200);burst(e.a,'-'+e.n);sparks(e.a);shake();SND.play('hit')}
