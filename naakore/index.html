@@ -410,8 +410,8 @@ const C={
  heal:{n:'回復',c:'gr',d:'ライフ+1。次のラウンドは溜めるだけ',s:'<rect x="19" y="7" width="10" height="34" rx="3"/><rect x="7" y="19" width="34" height="10" rx="3"/>'},
  store:{n:'蓄え',c:'gr',d:'溜めると出す。チャージがさらに+1',s:'<rect x="10" y="15" width="28" height="28" rx="8"/><rect x="14" y="6" width="20" height="7" rx="3"/><rect class="k" x="22" y="21" width="4" height="16" rx="2"/><rect class="k" x="16" y="27" width="16" height="4" rx="2"/>'},
  swap:{n:'入替',c:'yl',d:'手札を捨てて3枚引き、2枚残す',s:'<rect x="6" y="12.5" width="32" height="5" rx="2.5"/>'+chev(40,15)+'<rect x="10" y="30.5" width="32" height="5" rx="2.5"/>'+chevL(8,33)},
- steal:{n:'強奪',c:'yl',d:'相手の手札から1枚盗める。バリアで防がれる',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
- null:{n:'無効',c:'yl',d:'このラウンドの特殊カードを全部消す',s:'<circle cx="24" cy="24" r="18"/><circle class="k" cx="24" cy="24" r="12"/><rect x="21" y="4" width="6" height="40" rx="3" transform="rotate(45 24 24)"/>'}
+ steal:{n:'強奪',c:'yl',d:'相手の特殊カードを奪って使う。バリアで防がれる',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
+ null:{n:'無効',c:'yl',d:'バリアと出す。特殊カードを全部消す',s:'<circle cx="24" cy="24" r="18"/><circle class="k" cx="24" cy="24" r="12"/><rect x="21" y="4" width="6" height="40" rx="3" transform="rotate(45 24 24)"/>'}
 };
 const BASICS=['barrier','charge','attack'];
 const DECK={store:6,heal:3,pierce:4,amp:3,revo:2,reflect:2,dodge:2,swap:3,steal:3,null:3};
@@ -544,6 +544,7 @@ function spWhy(p,b,sp){
  if(['pierce','amp','revo'].includes(sp)&&b!=='attack')return C[sp].n+'は攻撃と一緒に出す';
  if(sp==='revo'&&p.charge<3)return '革命は3チャージ必要';
  if(['store','dodge'].includes(sp)&&b!=='charge')return C[sp].n+'は溜めると一緒に出す';
+ if(sp==='null'&&b!=='barrier')return '無効はバリアと一緒に出す';
  return '';
 }
 function draw(){if(!S.deck.length){S.deck=shuffle(S.disc);S.disc=[]}return S.deck.pop()||null}
@@ -595,6 +596,19 @@ function resolve(){
   nul=plays.some(pl=>pl.sp==='null');
   if(nul){big='無効！';ev.push({k:'null'});lines.push('無効！ このラウンドの特殊カードはぜんぶ消えた')}
   const eff=plays.map(pl=>nul?null:pl.sp);
+  // 強奪：相手がこのラウンドに出した特殊カードを奪って、自分が使う（相手はその効果を使えない）
+  const orig=eff.slice();
+  const okFor=(sp,b)=>!(['pierce','amp'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge');
+  [0,1].forEach(i=>{
+   if(orig[i]!=='steal')return;const j=1-i;eff[i]=null;
+   if(plays[j].b==='barrier'){ev.push({k:'sblock',a:i,d:j});lines.push(`${N[i]}の強奪は ${N[j]}のバリアで防がれた`);return}
+   const t=orig[j];
+   if(!t){lines.push(`${N[i]}の強奪… ${N[j]}は特殊カードを出していなかった`);return}
+   if(t==='steal'){lines.push('おたがいの強奪が空ぶりした');return}
+   eff[j]=null;
+   if(okFor(t,plays[i].b)){eff[i]=t;ev.push({k:'steal',a:i,d:j,card:t});lines.push(`${N[i]}が ${N[j]}の${C[t].n}を奪って使った！`)}
+   else{ev.push({k:'steal',a:i,d:j,card:t,lost:true});lines.push(`${N[i]}が ${N[j]}の${C[t].n}を奪った（でも${C[t].n}は使えなかった）`)}
+  });
   let tied=false;
   [0,1].forEach(x=>{
    if(plays[x].b!=='attack')return;
@@ -616,7 +630,6 @@ function resolve(){
    if(plays[i].b==='attack')p.charge-=1;
    if(plays[i].b==='charge'){const add=1+(eff[i]==='store'?1:0);p.charge=Math.min(3,p.charge+add);ev.push({k:'charge',p:i,n:add})}
    if(eff[i]==='heal')heal[i]=true;
-   if(eff[i]==='steal'){if(plays[1-i].b==='barrier'){ev.push({k:'sblock',a:i,d:1-i});lines.push(`${N[i]}の強奪は ${N[1-i]}のバリアで防がれた`)}else S.steal[i]={snap:null,done:false}}
    if(eff[i]==='swap')S.swap[i]={draw:null,done:false};
   });
  }
@@ -1145,6 +1158,7 @@ async function startCut(v){
    if(e.k==='revo'){const f=document.createElement('div');f.className='flash';fx.appendChild(f);animN(e.a,'powerup');stamp('革命！','');SND.play('revo');await step(420);anim(e.d,'knock');burst(e.d,'-1');sparks(e.d);shake();SND.play('hit');await step(580);continue}
    if(e.k==='tie'){anim(0,'bounce');anim(1,'bounce');stamp('あいこ','y');SND.play('clash');sparks(v.me);await step(1000);continue}
    if(e.k==='heal'){animN(e.p,'powerup');burst(e.p,'+1','g');stamp('回復','g');SND.play('heal');await step(1000);continue}
+   if(e.k==='steal'){animN(e.a,'powerup');cardEl(e.d).querySelectorAll('.card:not(.nv)').forEach(c=>c.classList.add('gray'));stamp('強奪！ '+C[e.card].n,'y');SND.play('reflect');await step(1000);continue}
    if(e.k==='sblock'){animN(e.a,'powerup');animN(e.d,'guard');stamp('強奪ガード！','b');SND.play('block');await step(1000);continue}
    anim(e.a,e.k==='block'?'bounce':e.k==='reflect'?'refl':'lunge');
    await step(280);
