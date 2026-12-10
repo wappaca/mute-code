@@ -258,6 +258,10 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .bk-champ.show{opacity:1;transform:none}
 .bk-champ svg{width:96px;height:96px;fill:var(--yl)}.bk-champ b{font-size:38px;font-weight:900}.bk-champ span{color:var(--yl);font-weight:900;font-size:22px;letter-spacing:.2em}
 .bk-btns{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);z-index:7}
+#bracket .bk-m.trio .bk-tl{height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;background:var(--nv);color:var(--yl);letter-spacing:.08em}
+.bk-row .wn{margin-left:auto;font-size:13px;font-weight:900;color:var(--rd)}
+.bk-row.cur{box-shadow:inset 4px 0 0 var(--rd)}
+.bk-note{position:absolute;left:50%;top:128px;transform:translateX(-50%) rotate(-2deg);background:var(--rd);color:var(--cr);font-size:22px;font-weight:900;padding:6px 22px;border-radius:12px;animation:stamp .45s .6s cubic-bezier(.3,1.8,.5,1) both;z-index:6}
 /* あそびかたのプレビュー */
 #tut{position:absolute;left:40px;top:40px;width:252px;z-index:15;cursor:pointer;background:var(--nv);border-radius:16px;padding:6px 6px 0;box-shadow:0 8px 20px rgba(35,48,94,.25);animation:rise .5s .6s both;transition:transform .2s}
 #tut:hover{transform:scale(1.03)}
@@ -827,43 +831,65 @@ function startGame(){
 }
 function startTournament(){
  const ids=shuffle(players.map((_,g)=>g));
- T={rounds:[],fresh:[],champ:null};
+ T={rounds:[],fresh:[],champ:null,note:''};
  buildRound(ids);
- T.fresh=T.rounds[0].map((m,j)=>m.b==null?[0,j]:null).filter(Boolean);
  brThenNext();
 }
+// 偶数は2人ずつ。奇数のときは最後の3人で「3人リーグ」（総当たり3試合、いちばん勝った人が勝ち上がり）
+function slotsCount(k){return k%2?(k-3)/2+1:k/2}
+function roundSizes(n){const ks=[n];let k=n;while(k>1){k=slotsCount(k);ks.push(k)}return ks}
+function feed(kNext,pos){return kNext%2===1&&pos>=kNext-3?[(kNext-3)/2,pos-(kNext-3)]:[Math.floor(pos/2),pos%2]}
 function buildRound(ids){
- const r=[];for(let i=0;i<ids.length;i+=2){const a=ids[i],b=ids[i+1]==null?null:ids[i+1];r.push({a,b,w:b==null?a:null})}
+ const k=ids.length,r=[],np=k%2?k-3:k;
+ for(let i=0;i<np;i+=2)r.push({k:'p',p:[ids[i],ids[i+1]],w:null});
+ if(k%2){const p=ids.slice(-3);r.push({k:'t',p,games:[[0,1],[1,2],[0,2]].map(([x,y])=>({a:p[x],b:p[y],w:null})),w:null,replay:0})}
  T.rounds.push(r);
 }
-function totalRounds(n){return Math.max(1,Math.ceil(Math.log2(n)))}
+function trioWins(s){return s.p.map(g=>s.games.filter(x=>x.w===g).length)}
 function brData(){
- return {names:players.map(p=>p.name),n:players.length,rounds:T.rounds.map(r=>r.map(m=>[m.a,m.b,m.w])),fresh:T.fresh,next:T.next,champ:T.champ};
+ return {names:players.map(p=>p.name),n:players.length,fresh:T.fresh,next:T.next,champ:T.champ,note:T.note,
+  rounds:T.rounds.map(r=>r.map(s=>s.k==='p'?{k:'p',p:s.p,w:s.w}:{k:'t',p:s.p,w:s.w,wins:trioWins(s),games:s.games.map(x=>[x.a,x.b,x.w]),replay:s.replay}))};
 }
-function curMatch(){const r=T.rounds.length-1;const j=T.rounds[r].findIndex(m=>m.w==null);return j<0?null:[r,j]}
+function curMatch(){
+ const r=T.rounds.length-1;
+ for(let j=0;j<T.rounds[r].length;j++){const s=T.rounds[r][j];if(s.w!=null)continue;if(s.k==='p')return [r,j,null];const gi=s.games.findIndex(x=>x.w==null);if(gi>=0)return [r,j,gi]}
+ return null;
+}
+function nextPair(n){const s=T.rounds[n[0]][n[1]];return s.k==='p'?s.p:[s.games[n[2]].a,s.games[n[2]].b]}
+function roundName(r,R){const left=R-r;return left===1?'決勝':left===2?'準決勝':(r+1)+'回戦'}
 function matchLabel(){
- if(!T||!T.next)return null;const [r,j]=T.next,R=totalRounds(players.length);
- const left=R-r;const nm=left===1?'決勝':left===2?'準決勝':(r+1)+'回戦';
+ if(!T||!T.next)return null;const [r,j,gi]=T.next,R=roundSizes(players.length).length-1,s=T.rounds[r][j];
+ const nm=roundName(r,R);
+ if(s.k==='t')return `${nm} 3人リーグ 第${gi+1}試合`;
  return T.rounds[r].length>1?`${nm} 第${j+1}試合`:nm;
 }
 function brThenNext(){
  // 今のラウンドが終わっていたら次のラウンドを作る
  if(!curMatch()){
-  const w=T.rounds[T.rounds.length-1].map(m=>m.w);
+  const w=T.rounds[T.rounds.length-1].map(s=>s.w);
   if(w.length===1){T.champ=w[0];T.next=null}
-  else{buildRound(w);const r=T.rounds.length-1;T.rounds[r].forEach((m,j)=>{if(m.b==null)T.fresh.push([r,j])})}
+  else buildRound(w);
  }
- if(T.champ==null){const c=curMatch();T.next=c}
+ if(T.champ==null)T.next=curMatch();
  const br=brData();broadcast({t:'br',br});showBracket(br);
+ T.note='';
  if(T.champ!=null)return;
- const ms=brDuration(br);
- setTimeout(()=>{T.fresh=[];const [r,j]=T.next,m=T.rounds[r][j];startMatch(m.a,m.b)},ms);
+ setTimeout(()=>{T.fresh=[];const [a,b]=nextPair(T.next);startMatch(a,b)},brDuration(br));
 }
 function matchOver(){
  if(!T||!S)return;
- const [r,j]=T.next,m=T.rounds[r][j];
- if(S.winner==='draw'){T.fresh=[];const br=brData();br.redo=true;broadcast({t:'br',br});showBracket(br);setTimeout(()=>startMatch(m.a,m.b),brDuration(br));return}
- m.w=S.seats[S.winner];T.fresh=[[r,j]];S=null;
+ const [r,j,gi]=T.next,s=T.rounds[r][j];
+ if(S.winner==='draw'){T.fresh=[];const br=brData();br.redo=true;broadcast({t:'br',br});showBracket(br);const [a,b]=nextPair(T.next);setTimeout(()=>startMatch(a,b),brDuration(br));return}
+ const g=S.seats[S.winner];S=null;T.fresh=[];
+ if(s.k==='p'){s.w=g;T.fresh=[[r,j]]}
+ else{
+  s.games[gi].w=g;
+  if(s.games.every(x=>x.w!=null)){
+   const wins=trioWins(s),mx=Math.max(...wins),top=s.p.filter((_,i)=>wins[i]===mx);
+   if(top.length===1){s.w=top[0];T.fresh=[[r,j]]}
+   else{s.games.forEach(x=>x.w=null);s.replay++;T.note='3人とも1勝！ もう一度3人リーグ'}
+  }
+ }
  brThenNext();
 }
 function send(m){
@@ -886,75 +912,78 @@ $('bExit').onclick=()=>{if(!V||V.phase==='end'||window.confirm('ゲームをや�
 
 /* ===== トーナメント表（アニメーションつき） ===== */
 let brOn=false,brTimers=[];
-function brDuration(br){return 1600+(br.fresh||[]).length*1100+(br.next?2600:0)}
-function brPos(br,r,j){
- const R=totalRounds(br.n),cnt=[];let c=Math.ceil(br.n/2);for(let i=0;i<R;i++){cnt.push(c);c=Math.ceil(c/2)}
- const W=1180,x=130+r*(R>1?(W-230)/(R-1):0)+(R===1?(W-230)/2:0);
- const top=190,h=500,m=cnt[r]||1,y=top+(j+.5)*h/m-40;
- return {x,y,cnt};
+function brDuration(br){return 1600+(br.fresh||[]).length*1100+(br.next?2600:0)+(br.note?800:0)}
+function brLayout(n){
+ const ks=roundSizes(n),R=ks.length-1,cnt=ks.slice(0,R).map(slotsCount);
+ const kind=(r,j)=>ks[r]%2&&j===cnt[r]-1?'t':'p';
+ const pos=(r,j)=>{const W=1180,x=130+r*(R>1?(W-230)/(R-1):0)+(R===1?(W-230)/2:0);const h=kind(r,j)==='t'?120:80;const cy=190+(j+.5)*500/cnt[r];return {x,top:cy-h/2,cy,h}};
+ return {ks,R,cnt,kind,pos};
 }
 function showBracket(br){
  brOn=true;brTimers.forEach(clearTimeout);brTimers=[];
- const el=$('bracket'),R=totalRounds(br.n);
+ const el=$('bracket'),L=brLayout(br.n),R=L.R;
  const nm=g=>g==null?'':br.names[g];
- const {cnt}=brPos(br,0,0);
- let html='<div class="bk-bg"></div><div class="bk-title">TOURNAMENT<span>トーナメント表</span></div>';
- let lines='';
- const freshSet=new Set((br.fresh||[]).map(f=>f.join(',')));
+ const freshSet=new Set((br.fresh||[]).map(f=>f[0]+','+f[1]));
  // まだ作られていないラウンドも、決まっている勝者を先に並べて見せる（アニメ中の勝者はまだ隠す）
  const disp=[];
  for(let r=0;r<R;r++){
   if(br.rounds[r]){disp.push(br.rounds[r]);continue}
-  const pr=disp[r-1],row=[];
-  for(let k=0;k<cnt[r];k++){
-   const wOf=j=>{const m=pr[j];if(!m)return null;if(m[2]==null||freshSet.has((r-1)+','+j))return undefined;return m[2]};
-   row.push([wOf(2*k),pr[2*k+1]?wOf(2*k+1):null,null,true]);
-  }
+  const ws=disp[r-1].map((s,j)=>s.w==null||freshSet.has((r-1)+','+j)?undefined:s.w),row=[];
+  for(let j=0;j<L.cnt[r];j++)row.push({k:L.kind(r,j),p:[],w:null,ph:true});
+  ws.forEach((w,pos)=>{const [sj,ri]=feed(L.ks[r],pos);row[sj].p[ri]=w});
   disp.push(row);
  }
+ let html='<div class="bk-bg"></div><div class="bk-title">TOURNAMENT<span>トーナメント表</span></div>',lines='';
+ const curG=br.next&&br.rounds[br.next[0]][br.next[1]].k==='t'?br.rounds[br.next[0]][br.next[1]].games[br.next[2]]:null;
  for(let r=0;r<R;r++){
-  const rl=R-r===1?'決勝':R-r===2?'準決勝':(r+1)+'回戦';
-  const p0=brPos(br,r,0);html+=`<div class="bk-rl" style="left:${p0.x}px">${rl}</div>`;
-  for(let j=0;j<cnt[r];j++){
-   const m=disp[r][j],p=brPos(br,r,j);
-   const isNext=br.next&&br.next[0]===r&&br.next[1]===j,isFresh=freshSet.has(r+','+j);
-   const row=(g,k)=>{
-    if(!m||g===undefined)return `<div class="bk-row q">？</div>`;
-    if(g==null)return m[3]?`<div class="bk-row q">？</div>`:`<div class="bk-row bye">シード</div>`;
-    const decided=m[2]!=null&&!isFresh,won=decided&&m[2]===g,lost=decided&&m[2]!==g;
-    return `<div class="bk-row${won?' won':''}${lost?' lost':''}" data-g="${g}" data-rj="${r},${j}"><i style="background:${PCOL[g%8]}"></i>${nm(g)}</div>`;
-   };
-   html+=`<div class="bk-m${isNext?' next':''}" id="bm${r}_${j}" style="left:${p.x}px;top:${p.y}px">${row(m?m[0]:null,0)}${row(m?m[1]:null,1)}</div>`;
-   if(r<R-1){const q=brPos(br,r+1,Math.floor(j/2));const x1=p.x+230,y1=p.y+40,x2=q.x,y2=q.y+40,mx=(x1+x2)/2;
-    const on=m&&m[2]!=null&&!isFresh;lines+=`<path id="bl${r}_${j}" d="M${x1} ${y1} H${mx} V${y2} H${x2}" class="bk-ln${on?' on':''}"/>`}
+  html+=`<div class="bk-rl" style="left:${L.pos(r,0).x}px">${roundName(r,R)}</div>`;
+  for(let j=0;j<L.cnt[r];j++){
+   const s=disp[r][j],P=L.pos(r,j),isNext=br.next&&br.next[0]===r&&br.next[1]===j,isFresh=freshSet.has(r+','+j);
+   const decided=s.w!=null&&!isFresh,size=s.k==='t'?3:2;
+   let rows='';
+   for(let i=0;i<size;i++){
+    const g=s.p[i];
+    if(g===undefined||g==null){rows+=`<div class="bk-row q">？</div>`;continue}
+    const won=decided&&s.w===g,lost=decided&&s.w!==g,cur=curG&&isNext&&(curG[0]===g||curG[1]===g);
+    rows+=`<div class="bk-row${won?' won':''}${lost?' lost':''}${cur?' cur':''}" data-g="${g}"><i style="background:${PCOL[g%8]}"></i>${nm(g)}${s.k==='t'&&s.wins?`<b class="wn">${s.wins[i]}勝</b>`:''}</div>`;
+   }
+   html+=`<div class="bk-m${isNext?' next':''}${s.k==='t'?' trio':''}" id="bm${r}_${j}" style="left:${P.x}px;top:${P.top}px">${s.k==='t'?'<div class="bk-tl">3人リーグ（総当たり）</div>':''}${rows}</div>`;
+   if(r<R-1){const [nj]=feed(L.ks[r+1],j),Q=L.pos(r+1,nj);const x1=P.x+230,y1=P.cy,x2=Q.x,y2=Q.cy,mx=(x1+x2)/2;
+    lines+=`<path id="bl${r}_${j}" d="M${x1} ${y1} H${mx} V${y2} H${x2}" class="bk-ln${decided?' on':''}"/>`}
   }
  }
- if(br.champ!=null){const p=brPos(br,R-1,0);html+=`<div class="bk-champ" style="left:${p.x-30}px;top:${p.y-150}px"><div class="crown">${svg(CROWN)}</div><b>${nm(br.champ)}</b><span>優勝！</span></div>`}
+ if(br.champ!=null)html+=`<div class="bk-champ"><div class="crown">${svg(CROWN)}</div><b>${nm(br.champ)}</b><span>優勝！</span></div>`;
  html=html.replace('<div class="bk-title">',`<svg class="bk-svg" viewBox="0 0 1440 810" aria-hidden="true">${lines}</svg><div class="bk-title">`);
- if(br.next&&br.champ==null){const m=br.rounds[br.next[0]][br.next[1]];html+=`<div class="bk-next" id="bkNext"><span>${br.redo?'引き分け！ もう一度':'次の試合'}</span><b><i style="background:${PCOL[m[0]%8]}"></i>${nm(m[0])}</b><em>VS</em><b><i style="background:${PCOL[m[1]%8]}"></i>${nm(m[1])}</b>${m[0]===myId||m[1]===myId?'<small>あなたの出番！</small>':'<small>観戦しよう</small>'}</div>`}
+ if(br.note)html+=`<div class="bk-note">${br.note}</div>`;
+ if(br.next&&br.champ==null){
+  const s=br.rounds[br.next[0]][br.next[1]],pr=s.k==='p'?s.p:[s.games[br.next[2]][0],s.games[br.next[2]][1]];
+  html+=`<div class="bk-next" id="bkNext"><span>${br.redo?'引き分け！ もう一度':'次の試合'}</span><b><i style="background:${PCOL[pr[0]%8]}"></i>${nm(pr[0])}</b><em>VS</em><b><i style="background:${PCOL[pr[1]%8]}"></i>${nm(pr[1])}</b>${pr[0]===myId||pr[1]===myId?'<small>あなたの出番！</small>':'<small>観戦しよう</small>'}</div>`;
+ }
  if(br.champ!=null)html+=`<div class="bk-btns"><button class="btn sub" onclick="location.href=location.pathname">入口にもどる</button></div>`;
  el.innerHTML=html;el.classList.remove('hidden');$('over').classList.add('hidden');$('cut').classList.add('hidden');
- if($('lobby').classList.contains('hidden')===false){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');fit()}
+ if(!$('lobby').classList.contains('hidden')){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');fit()}
  SND.play('band');
  // 勝った人の名前が次の枠へ進むアニメーション
  let t=900;
  (br.fresh||[]).forEach(([r,j])=>{
-  const m=br.rounds[r][j],w=m[2];if(w==null)return;
+  const s=br.rounds[r][j],w=s.w;if(w==null)return;
   brTimers.push(setTimeout(()=>{
    const box=$(`bm${r}_${j}`);if(!box)return;
    box.querySelectorAll('.bk-row').forEach(row=>{if(row.dataset.g==null)return;row.classList.add(+row.dataset.g===w?'won':'lost')});
    SND.play('coin');
    const ln=$(`bl${r}_${j}`);if(ln)ln.classList.add('lit');
    if(r<R-1){
-    const p=brPos(br,r,j),q=brPos(br,r+1,Math.floor(j/2)),slot=j%2;
+    const P=L.pos(r,j),[nj,ri]=feed(L.ks[r+1],j),Q=L.pos(r+1,nj),off=s.k==='t'?24:0;
     const chip=document.createElement('div');chip.className='bk-chip';chip.innerHTML=`<i style="background:${PCOL[w%8]}"></i>${nm(w)}`;
-    chip.style.left=p.x+'px';chip.style.top=(p.y+(m[0]===w?0:40))+'px';el.appendChild(chip);
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{chip.style.left=q.x+'px';chip.style.top=(q.y+slot*40)+'px'}));
-    brTimers.push(setTimeout(()=>{SND.play('place');const tb=$(`bm${r+1}_${Math.floor(j/2)}`);if(tb){const rows=tb.querySelectorAll('.bk-row');const rw=rows[slot];if(rw){rw.className='bk-row pop';rw.innerHTML=chip.innerHTML}}chip.remove()},700));
+    chip.style.left=P.x+'px';chip.style.top=(P.top+off+s.p.indexOf(w)*40)+'px';el.appendChild(chip);
+    const qoff=L.kind(r+1,nj)==='t'?24:0;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{chip.style.left=Q.x+'px';chip.style.top=(Q.top+qoff+ri*40)+'px'}));
+    brTimers.push(setTimeout(()=>{SND.play('place');const tb=$(`bm${r+1}_${nj}`);if(tb){const rw=tb.querySelectorAll('.bk-row')[ri];if(rw){rw.className='bk-row pop';rw.innerHTML=chip.innerHTML}}chip.remove()},700));
    }
   },t));
   t+=1100;
  });
+ if(br.note)t+=800;
  if(br.champ!=null){brTimers.push(setTimeout(()=>{SND.play('win');const c=el.querySelector('.bk-champ');if(c)c.classList.add('show');const cols=['#F5A623','#E0412F','#2B6CD4','#1F9A5A','#F6F1E6'];for(let i=0;i<80;i++){const f=document.createElement('div');f.className='conf';f.style.left=rnd(1440)+'px';f.style.background=cols[i%5];f.style.animationDuration=(1.8+Math.random()*2)+'s';f.style.animationDelay=(Math.random()*1.2)+'s';el.appendChild(f)}},t))}
  if(br.next){brTimers.push(setTimeout(()=>{const n=$('bkNext');if(n){n.classList.add('show');SND.play('whoosh')}},t+200))}
  if(br.champ==null)brTimers.push(setTimeout(()=>{el.classList.add('hidden');brOn=false},brDuration(br)+200));
