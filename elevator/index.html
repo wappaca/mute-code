@@ -102,7 +102,11 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 #scaleBody{background:linear-gradient(180deg,#FFFFFF 0%,#F1F1EE 55%,#DCDBD6 100%)!important;box-shadow:inset 0 2px 0 #fff,0 1px 0 #D0CEC8,0 2px 0 #C2C0B9,0 3px 0 #B5B3AC,0 5px 2px rgba(0,0,0,.25),0 12px 18px rgba(0,0,0,.22)!important}
 #scaleTop{background:linear-gradient(180deg,#F4F4F1,#D9D8D2)!important;box-shadow:inset 0 2px 3px rgba(0,0,0,.12)}
 #lcd{background:linear-gradient(180deg,#A9BBA4,#C3D2BE);box-shadow:inset 0 3px 4px rgba(0,0,0,.3),0 1px 0 #fff}
-#lcd #lcdN{text-shadow:2px 2px 0 rgba(0,0,0,.12)}
+#lcd .dg{position:relative;display:inline-block;min-width:30px;height:40px;font-size:38px;line-height:40px;text-align:center;text-shadow:2px 2px 0 rgba(0,0,0,.12)}
+#lcd .dg.tp:after{content:'';position:absolute;left:-2px;right:-2px;top:3px;bottom:3px;background:linear-gradient(180deg,#F6DC8C,#EBC65F);transform:rotate(-4deg);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+#lcd .dg.on{animation:dgOn .5s ease}
+@keyframes dgOn{0%{color:#F29A2E}100%{color:#1E2A1E}}
+#lcdPos{position:absolute;left:676px;top:428px;width:158px;text-align:center;font-size:11px;font-weight:900;color:#5A5A5A}
 .tape{background:linear-gradient(180deg,#F6DC8C,#EBC65F);opacity:.96}
 .mat{background-image:var(--felt),linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,0) 45%,rgba(0,0,0,.1));box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -3px 6px rgba(0,0,0,.12),0 3px 0 rgba(0,0,0,.18),0 6px 0 rgba(0,0,0,.08),0 12px 18px rgba(0,0,0,.2)}
 .mat.turn{box-shadow:0 0 0 5px #FFFFFF,0 0 22px 6px rgba(255,255,255,.65),inset 0 2px 0 rgba(255,255,255,.3),0 12px 18px rgba(0,0,0,.2)}
@@ -224,8 +228,9 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
 <div class="a" id="scaleBody" style="left:650px;top:398px;width:210px;height:124px;background:#FFFFFF;border-radius:18px"></div>
 <div class="a" id="scaleTop" style="left:656px;top:404px;width:198px;height:30px;background:#E6E1D7;border-radius:12px"></div>
 <div class="a" style="left:668px;top:520px;width:30px;height:6px;border-radius:3px;background:#3A3A38"></div><div class="a" style="left:812px;top:520px;width:30px;height:6px;border-radius:3px;background:#3A3A38"></div>
-<div class="a" id="lcd"><span id="lcdN" style="font-size:40px">0</span><span class="tape" id="tape"></span><span style="font-size:15px">kg</span></div>
-<div class="a" style="left:676px;top:500px;width:158px;font-size:10px;color:#8A8276;text-align:center">はかり（百の位だけ見える）</div>
+<div class="a" id="lcd"><span class="dg" id="d0"></span><span class="dg" id="d1"></span><span class="dg" id="d2"></span><span style="font-size:15px;margin-left:2px">kg</span></div>
+<div id="lcdPos"></div>
+<div class="a" style="left:676px;top:500px;width:158px;font-size:10px;color:#8A8276;text-align:center">はかり（毎ターン1つの位だけ）</div>
 <div class="a" style="left:330px;top:432px;width:290px;height:104px;border-radius:12px;background:#FFFFFF;padding:12px 16px;box-shadow:inset 0 0 0 2px #E6E1D7">
  <div style="font-size:12px;color:#8A8276">エレベーター</div>
  <div style="font-size:24px;font-weight:900" id="limTxt">積載量 1000kg</div>
@@ -295,8 +300,8 @@ table.res tr.rv,.rv{animation:rowin .4s ease both}
  <div style="font-size:26px;font-weight:900;margin-bottom:8px">オモタカのあそびかた</div>
  <div>・全員が乗客カードを1枚持ってエレベーターに乗ります。自分の体重は自分にしか見えません。</div>
  <div>・手番の人は山札から荷物を1枚引き、<b>搬入口からエレベーターまでドラッグ</b>して積みます。重い荷物ほどゆっくりしか動きません。動きは全員に見えるので、わざとゆっくり運んで重そうに見せるのもアリ。見送り（パス）は1人2回まで。</div>
- <div>・荷物が積まれたら、ほかの人は「重い？軽い？」を伏せて答えます。<b>軽い＝10〜45kgの10種類、重い＝55〜120kgの10種類</b>（50kg前後の荷物はありません）。答え合わせは最後。当たるごとに目利き点1点。</div>
- <div>・はかりには重さの<b>百の位だけ</b>が見えます。積載量を超えると紐が切れて、乗っている人の手当は0点。</div>
+ <div>・荷物が積まれたら、ほかの人は「重い？軽い？」を伏せて答えます。<b>軽い＝10〜45kgの10種類、重い＝55〜120kgの10種類</b>（50kg前後の荷物はありません）。答え合わせは最後。当たるごとに目利き点2点。</div>
+ <div>・はかりは毎ターンのはじめに、<b>百・十・一の位のうちランダムな1つだけ</b>が見えます（ほかの位はテープで隠れています）。積載量を超えると紐が切れて、乗っている人の手当は0点。</div>
  <div>・毎ターンの終わりに、乗っている全員が「降りる／残る」を同時に出します。降りる＝幽体離脱。体はエレベーターに残る（重さは減らない）けど、その時の荷物の数×階の点数が手当として確定。1〜4Fは1点、5〜8Fは2点、9F〜は3点。</div>
  <div>・全員が降りるか、紐が切れるか、山札が尽きたら終了。手当＋目利き点の合計で勝負！</div>
  <button class="btn" style="margin-top:14px;background:#1E1E1E;color:#fff" id="bRuleX">とじる</button>
@@ -422,7 +427,7 @@ const PROG=[[53,57,60,64],[50,53,57,60],[55,58,62,65],[48,52,55,58]];
 const MEL=[[77,0],[0,0],[81,0],[79,0],[77,0],[0,0],[74,0],[0,0], [72,0],[74,0],[77,0],[0,0],[74,0],[0,0],[0,0],[0,0], [79,0],[0,0],[82,0],[81,0],[79,0],[77,0],[74,0],[0,0], [76,0],[0,0],[72,0],[0,0],[0,0],[0,0],[67,0],[0,0]];
 function bgmTick(){
  const ac=SND.ac;if(!ac||VOL.mute&&false)return;
- const danger=!!(V&&V.phase!=='reveal'&&V.phase!=='start'&&V.hund>=Math.floor(V.limit/100)-1),bpm=danger?108:88,e=60/bpm/2;
+ const danger=!!(V&&V.phase!=='reveal'&&V.phase!=='start'&&V.floor>=9),bpm=danger?108:88,e=60/bpm/2;
  while(SND.next<ac.currentTime+.3){
   const st=SND.step,bar=Math.floor(st/8)%4,b=st%8,w=SND.next-ac.currentTime,c=PROG[bar],D=SND.bgm,m=MEL[st%32];
   if(b===0)c.forEach((n,i)=>epiano(n+12,{when:w+i*.015,dur:1.8,dest:D}));
@@ -443,7 +448,7 @@ $('vBgm').oninput=()=>{VOL.bgm=$('vBgm').value/100;saveVol()};$('vSe').oninput=(
 document.addEventListener('pointerdown',e=>{if(!$('volBox').contains(e.target)&&e.target!==$('bSnd'))$('volBox').classList.add('hidden')});
 
 /* ===== ルール定数 ===== */
-const LIMIT={1:700,2:800,3:900,4:1000},HEAVY=50,PASSES=2;
+const LIMIT={1:700,2:800,3:900,4:1000},HEAVY=50,PASSES=2,GUESS_PT=2;
 const RATE=f=>f>=9?3:f>=5?2:1;
 const LANE=350,SPEED=w=>626*Math.pow(10/w,0.8);
 const T_CARRY=15000,T_GUESS=7000,T_DECIDE=7000;
@@ -455,13 +460,17 @@ function hostNewGame(humans,cpuFill,prev){
  const n=prev?prev.n:cpuFill?4:Math.max(1,humans);
  const pas=shuffle([0,1,2,3,4,5]).slice(0,n);
  S={n,turn:0,round:prev?prev.round+1:1,cum:prev?prev.end.cum.slice():Array(n).fill(0),hist:prev?prev.hist.slice():[],cpu:prev?prev.cpu.slice():[...Array(n)].map((_,i)=>i>=humans),online:prev?prev.online.slice():[...Array(n)].map(()=>true),pas,riding:Array(n).fill(true),out:Array(n).fill(null),passes:Array(n).fill(PASSES),
-  floor:1,limit:LIMIT[n],total:0,shownHund:0,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'intro',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([.14,.22,.3,.4]).slice(0,n).map(t=>({thr:t,bluff:.5+Math.random()*.3})),boardPeak:Array(n).fill(0),peak:0};
+  floor:1,limit:LIMIT[n],total:0,shownHund:0,dig:null,boarded:Array(n).fill(false),boardIdx:0,deck:shuffle([...Array(20).keys()]),loaded:[],phase:'intro',carrier:-1,card:null,p:0,deadline:0,ans:{},dec:{},msg:'',end:null,cpuMem:shuffle([.14,.22,.3,.4]).slice(0,n).map(t=>({thr:t,bluff:.5+Math.random()*.3})),boardPeak:Array(n).fill(0),peak:0};
  hideLobby();push();setTimeout(boardTurn,1200);
 }
-const T_BOARD=12000;
+const T_BOARD=12000,DIGN=['百','十','一'];
+const digitOf=(v,pos)=>pos===0?Math.floor(v/100):pos===1?Math.floor(v/10)%10:v%10;
+// 毎ターン、百・十・一の位のどれか1つだけを公開する（前回と同じ位にはなりにくい）
+function revealDigit(){let pos=rnd(3);if(S.dig&&pos===S.dig.pos&&Math.random()<.6)pos=(pos+1+rnd(2))%3;S.dig={pos,val:digitOf(S.total,pos)};S.shownHund=Math.floor(S.total/100)}
+
 function boardTurn(){
  if(!S)return;
- if(S.boardIdx>=S.n){S.shownHund=Math.floor(S.total/100);S.carrier=S.round===2?0:-1;S.phase='start';S.msg='全員が乗り込みました';push();setTimeout(startTurn,1300);return}
+ if(S.boardIdx>=S.n){revealDigit();S.carrier=S.round===2?0:-1;S.phase='start';S.msg='全員が乗り込みました';push();setTimeout(startTurn,1300);return}
  const c=S.boardIdx;S.carrier=c;S.card=null;S.p=0;S.cpuGo=0;S.carryT0=0;S.turn++;S.phase='board';S.deadline=Date.now()+T_BOARD;S.msg='';
  resetPeak();if(S.cpu[c])cpuCarryPlan(c,PAS[S.pas[c]].w,70);
  push();
@@ -476,7 +485,7 @@ function startTurn(){
  if(!riders().length)return finish('allout');
  if(!S.deck.length)return finish('deck');
  let c=S.carrier;for(let k=0;k<S.n;k++){c=(c+1)%S.n;if(S.riding[c])break}
- S.shownHund=Math.floor(S.total/100);S.dispCount=S.loaded.length;resetPeak();S.carrier=c;S.card=S.deck.pop();S.p=0;S.cpuGo=0;S.turn++;S.phase='carry';S.deadline=Date.now()+T_CARRY;S.carryT0=0;S.ans={};S.dec={};
+ revealDigit();S.dispCount=S.loaded.length;resetPeak();S.carrier=c;S.card=S.deck.pop();S.p=0;S.cpuGo=0;S.turn++;S.phase='carry';S.deadline=Date.now()+T_CARRY;S.carryT0=0;S.ans={};S.dec={};
  if(S.cpu[c])cpuTurn();
  push();
 }
@@ -530,7 +539,7 @@ function snap(){
 function finish(why){
  if(why==='deck')riders().forEach(i=>{S.out[i]={floor:S.floor,pts:S.loaded.length*RATE(S.floor)};S.riding[i]=false});
  const guess=Array(S.n).fill(0);
- S.loaded.forEach(L=>{const h=LUG[L.lug].w>=HEAVY?'h':'l';for(const k in L.g)if(L.g[k]===h)guess[k]++});
+ S.loaded.forEach(L=>{const h=LUG[L.lug].w>=HEAVY?'h':'l';for(const k in L.g)if(L.g[k]===h)guess[k]+=GUESS_PT});
  const pts=S.out.map(o=>o?o.pts:0),rp=pts.map((x,i)=>x+guess[i]);S.hist.push(rp);
  S.end={why,guess,pts,round:S.round,last:S.round>=ROUNDS,hist:S.hist,cum:S.cum.map((c,i)=>c+rp[i])};S.phase='reveal';push();
 }
@@ -562,7 +571,7 @@ function cpuEstTotal(i){
  let disp=0,after=0;
  for(let k=0;k<S.n;k++)disp+=estItem(i,PAS[S.pas[k]].w,S.boardPeak[k],k,35,110,68);
  S.loaded.forEach((L,k)=>{const e=estItem(i,LUG[L.lug].w,L.peak,L.by,10,120,57);if(k<(S.dispCount||0))disp+=e;else after+=e});
- const lo=S.shownHund*100,hi=lo+99;disp=Math.max(lo,Math.min(hi,disp));
+ const d=S.dig;if(d){if(d.pos===0){const lo=d.val*100;disp=Math.max(lo,Math.min(lo+99,disp))}else{let best=disp,bd=1e9;for(let v=Math.round(disp)-60;v<=Math.round(disp)+60;v++){if(v>=0&&digitOf(v,d.pos)===d.val&&Math.abs(v-disp)<bd){bd=Math.abs(v-disp);best=v}}disp=best}}
  return disp+after;
 }
 function pool(i){const mine=new Set(S.loaded.filter(L=>L.by===i).map(L=>L.lug));return LUG.map((o,k)=>k).filter(k=>!mine.has(k)).map(k=>LUG[k].w)}
@@ -590,7 +599,7 @@ const pname=i=>S&&S.cpu&&S.cpu[i]?`CPU（${CNAME[i]}）`:`プレイヤー${i+1}�
 /* ===== 席ごとの見え方（他人の秘密は送らない） ===== */
 function pub(s){
  if(!S)return null;
- const V={n:S.n,turn:S.turn,round:S.round,cum:S.cum,phase:S.phase,floor:S.floor,limit:S.limit,hund:S.shownHund,boarded:S.boarded,deckN:S.deck.length+(S.card!=null?0:0),
+ const V={n:S.n,turn:S.turn,round:S.round,cum:S.cum,phase:S.phase,floor:S.floor,limit:S.limit,dig:S.dig,boarded:S.boarded,deckN:S.deck.length+(S.card!=null?0:0),
   carrier:S.carrier,hasCard:S.card!=null||S.phase==='board',p:S.p,rem:Math.max(0,S.deadline-Date.now()),cpu:S.cpu,online:S.online,riding:S.riding,out:S.out,passes:S.passes,
   names:[...Array(S.n).keys()].map(pname),lugCount:S.loaded.length,lugBy:S.loaded.map(L=>L.by),
   answered:Object.keys(S.ans).map(Number),decided:Object.keys(S.dec).map(Number),myAns:S.ans[s]||null,myDec:S.dec[s]||null,msg:S.msg,
@@ -610,7 +619,7 @@ const TIPDEF={
  board:{c:'#E8483B',h:'STEP 1　乗車',t:'まずはエレベーターに乗りましょう',x:'自分の乗客カードを、搬入口からエレベーターまでドラッグ。体重が重いほどゆっくりしか動きません。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="slow" style="position:absolute;inset:0">${mini(PAS[4].a.replace(/^/,'<rect width="220" height="308" fill="'+PAS[4].bg+'"/>'))}${CUR}</div>`},
  carry:{c:'#F07A2A',h:'STEP 2　搬入',t:'荷物を載せましょう',x:'山札から引いた荷物を運びます。重さは自分だけの秘密。わざとゆっくり運んで、重そうに見せるのもアリ。',tv:()=>`<div class="tvLane"></div><div class="tvBox"></div><div class="fast" style="position:absolute;inset:0;top:-4px">${mini('<rect width="220" height="308" fill="'+LUG[0].bg+'"/>'+LUG[0].a)}${CUR}</div><div style="position:absolute;left:12px;bottom:6px;font-size:11px;font-weight:700;color:#fff">軽い荷物はスイスイ</div>`},
  guess:{c:'#23466B',h:'STEP 3　目利き',t:'重いか軽いか、当てましょう',x:'軽い荷物は10〜45kg、重い荷物は55〜120kg。間の50kg前後の荷物はないので、動きを見てどちらかを選ぼう。答え合わせは最後。',tv:()=>{const dot=(o)=>{const x=10+(o.w-10)/110*224;return `<div title="${o.n}" style="position:absolute;left:${x-4}px;top:${o.w>=50?60:44}px;width:8px;height:8px;border-radius:50%;background:${o.w>=50?'#fff':'#1E1E1E'}"></div>`};return `<div style="position:absolute;left:10px;top:30px;width:${(45-10)/110*224+6}px;height:44px;border-radius:6px;background:#F2C230"></div><div style="position:absolute;left:${10+(55-10)/110*224-4}px;top:30px;right:10px;height:44px;border-radius:6px;background:#23466B"></div><div style="position:absolute;left:10px;top:8px;font-size:12px;font-weight:900;color:#fff">軽い 10〜45kg</div><div style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:900;color:#fff">重い 55〜120kg</div>${LUG.map(dot).join('')}<div style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10px;font-weight:700;color:#fff">点1つ＝荷物1種類。50kg前後の荷物はなし</div>`}},
- start:{c:'#5A5A5A',h:'STEP 4　はかり',t:'はかりは百の位だけ',x:'見えるのは重さの百の位だけ。数字はターンのはじめに更新。積載量を超えたら紐が切れて「ブチッ！」',tv:()=>`<div style="position:absolute;left:52px;top:28px;width:140px;height:66px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #C9C0AE"></div><div class="flick" style="position:absolute;left:66px;top:42px;width:112px;height:40px;border-radius:5px;background:#B9C9B5;font-family:Courier New,monospace;font-size:30px;font-weight:700;color:#1E2A1E"><span style="left:12px;top:2px">7</span><span style="left:12px;top:2px">8</span><span style="left:12px;top:2px">9</span><i style="position:absolute;left:36px;top:6px;width:46px;height:26px;background:#F2D27A;transform:rotate(-4deg)"></i></div>`},
+ start:{c:'#5A5A5A',h:'STEP 4　はかり',t:'はかりは1つの位だけ',x:'毎ターンのはじめに、百・十・一の位のどれか1つだけが見えます。組み合わせて今の重さを推理しよう。超えたら「ブチッ！」',tv:()=>`<div style="position:absolute;left:52px;top:28px;width:140px;height:66px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #C9C0AE"></div><div class="flick" style="position:absolute;left:66px;top:42px;width:112px;height:40px;border-radius:5px;background:#B9C9B5;font-family:Courier New,monospace;font-size:30px;font-weight:700;color:#1E2A1E"><span style="left:12px;top:2px">7</span><span style="left:12px;top:2px">8</span><span style="left:12px;top:2px">9</span><i style="position:absolute;left:36px;top:6px;width:46px;height:26px;background:#F2D27A;transform:rotate(-4deg)"></i></div>`},
  decide:{c:'#3FAE5A',h:'STEP 5　降りる？残る？',t:'降りるか、残るか',x:'降りると幽体離脱。体は残り、そのときの「荷物の数×階の点数」が確定。残ればもっと稼げるけど…',tv:()=>`<div style="position:absolute;left:96px;top:42px;width:40px;height:56px;border-radius:4px;background:#fff;padding:2px;box-shadow:0 3px 5px rgba(0,0,0,.3)"><svg viewBox="0 0 220 308" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${PBACK(COLORS[2]).replace(/<\/?svg[^>]*>/g,'')}</svg></div><div class="rise" style="position:absolute;left:96px;top:0px">${GHOST(COLORS[2])}</div>`}
 };
 Object.assign(TIPDEF,{
@@ -656,8 +665,11 @@ function render(v){
  if(V.floor!==seen.floor){seen.floor=V.floor;const f=$('flip');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');const c=$('car');c.classList.remove('bob');void c.offsetWidth;c.classList.add('bob');sfx.flip();setTimeout(sfx.chime,420)}
  // はかり
  const snapping=V.phase==='snap'||(V.phase==='reveal'&&V.end&&V.end.why==='snap');
- $('lcdN').textContent=snapping?'Err':V.hund;$('tape').classList.toggle('hidden',snapping);$('lcd').classList.toggle('err',snapping);
- if(V.hund!==seen.hund){if(seen.hund>=0&&!snapping)sfx.beep();seen.hund=V.hund}
+ $('lcd').classList.toggle('err',snapping);
+ {const d=V.dig;for(let k=0;k<3;k++){const el=$('d'+k);if(snapping){el.textContent=['E','r','r'][k];el.classList.remove('tp');continue}
+  const show=d&&d.pos===k;el.classList.toggle('tp',!show);el.textContent=show?d.val:'8'}
+  $('lcdPos').textContent=snapping?'':d?`いま見えているのは「${DIGN[d.pos]}の位」`:'';
+  const dk=d?d.pos+':'+d.val+':'+V.turn:'';if(dk!==seen.dk){if(seen.dk&&d&&!snapping){sfx.beep();const el=$('d'+d.pos);el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}seen.dk=dk}}
  // エレベーターの中：コマと荷物の山
  {const pk=(V.boarded||[]).map(b=>b?1:0).join('')+'|'+V.out.map(o=>o?(o.crash?2:1):0).join('');if(pk!==seen.pax){const nb=(V.boarded||[]).filter(Boolean).length;if(seen.pax&&nb>seen.nb)sfx.place();seen.nb=nb;seen.pax=pk;
  $('pax').innerHTML=[...Array(V.n).keys()].filter(i=>!V.boarded||V.boarded[i]).map(i=>{const down=V.out[i]&&!V.out[i].crash;return `<div class="pc pax${down?' down':''}" style="left:${4+i*42}px;top:2px;width:38px;height:54px;transform:rotate(${[-4,3,-2,5][i]}deg)"><div class="art">${PBACK(COLORS[i])}</div></div>${down?`<div class="a" style="left:${8+i*42}px;top:-30px;transform:scale(.7)">${GHOST(COLORS[i])}</div>`:''}`}).join('');}}
@@ -718,7 +730,7 @@ function msgs(){
  }else if(V.phase==='guess'){
   head='重さ当て（答え合わせは最後）';
   if(mine){main='みんなが重さを読んでいます';sub='うまくだませたかな？'}
-  else{main=V.myAns?'答えを伏せました':'今の荷物、重い？軽い？';sub='軽い＝10〜45kg ／ 重い＝55〜120kg。当たるごとに目利き点1点';
+  else{main=V.myAns?'答えを伏せました':'今の荷物、重い？軽い？';sub='軽い＝10〜45kg ／ 重い＝55〜120kg。当たるごとに目利き点2点';
    const ic=(t)=>`<span style="font-size:34px;font-weight:900;line-height:1">${t}</span>`;
    card(ic('重')+'重い<span style="font-size:11px;font-weight:700">55〜120kg</span>','#23466B','#fff',()=>act({t:'guess',v:'h'}),{dis:!!V.myAns,sel:V.myAns==='h',dim:V.myAns==='l'});
    card(ic('軽')+'軽い<span style="font-size:11px;font-weight:700">10〜45kg</span>','#F2C230','#1E1E1E',()=>act({t:'guess',v:'l'}),{dis:!!V.myAns,sel:V.myAns==='l',dim:V.myAns==='h'})}
