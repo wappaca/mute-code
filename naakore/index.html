@@ -106,6 +106,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .card.ghost{opacity:.18!important}
 #opHand .card{width:50px;height:70px;padding:0}
 #opHand .card.back svg{width:90px;height:90px}
+.ntag{position:absolute;width:110px;text-align:center;padding:3px 0;font-size:13px;font-weight:800;border-radius:99px;box-shadow:0 3px 0 rgba(20,26,50,.25)}
 #myTag{position:absolute;left:420px;top:442px;padding:4px 12px;font-size:12px;font-weight:800;border-radius:99px}
 #tabs{position:absolute;left:40px;top:40px;display:flex;gap:16px}
 #tabs .paper{padding:8px 16px;display:flex;flex-direction:column;min-width:96px}
@@ -253,7 +254,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
    <h3>あそびかた</h3>
    <ul>
     <li>ライフは<b>3</b>。0になったら負け。チャージは最大<b>3</b>。</li>
-    <li>毎ラウンド、<b>バリア・溜める・攻撃</b>から1枚と、手札の<b>特殊カードを0〜1枚</b>、2人同時に伏せて出す。特殊カードを出したかどうかは相手にも見える。</li>
+    <li>毎ラウンド、<b>バリア・溜める・攻撃</b>から1枚と、手札の<b>特殊カードを0〜1枚</b>、2人同時に伏せて出す。何枚出したかは、オープンするまで相手には見えない。</li>
     <li><b>バリア</b>：攻撃を防ぐ。2ラウンド続けては出せない。</li>
     <li><b>溜める</b>：チャージ+1。攻撃されるとライフ-1。</li>
     <li><b>攻撃</b>：チャージ1で攻撃。チャージ0では出せない。攻撃どうしはあいこ。</li>
@@ -271,6 +272,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
   <div class="tray"></div>
   <div id="opCards"></div>
   <div id="opHand" style="position:absolute;left:944px;top:128px"></div>
+  <div class="ntag paper" id="opChT" style="left:440px;top:136px"></div><div class="ntag paper" id="opLfT" style="left:810px;top:136px"></div><div class="ntag paper" id="myChT" style="left:440px;top:354px"></div><div class="ntag paper" id="myLfT" style="left:810px;top:354px"></div>
   <div class="pips" id="opCh" style="left:440px;top:175px"></div>
   <div class="pips" id="opLf" style="left:810px;top:175px"></div>
   <div id="deck"></div>
@@ -326,11 +328,11 @@ const C={
  heal:{n:'回復',c:'gr',d:'ライフ+1。次のラウンドは溜めるだけ',s:'<rect x="19" y="7" width="10" height="34" rx="3"/><rect x="7" y="19" width="34" height="10" rx="3"/>'},
  store:{n:'蓄え',c:'gr',d:'溜めると出す。チャージがさらに+1',s:'<rect x="10" y="15" width="28" height="28" rx="8"/><rect x="14" y="6" width="20" height="7" rx="3"/><rect class="k" x="22" y="21" width="4" height="16" rx="2"/><rect class="k" x="16" y="27" width="16" height="4" rx="2"/>'},
  swap:{n:'入替',c:'yl',d:'手札を捨てて3枚引き、2枚残す',s:'<rect x="6" y="12.5" width="32" height="5" rx="2.5"/>'+chev(40,15)+'<rect x="10" y="30.5" width="32" height="5" rx="2.5"/>'+chevL(8,33)},
- steal:{n:'強奪',c:'yl',d:'相手の手札を見て1枚盗む',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
+ steal:{n:'強奪',c:'yl',d:'相手の手札を見て1枚盗める（任意）',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
  null:{n:'無効',c:'yl',d:'このラウンドの特殊カードを全部消す',s:'<circle cx="24" cy="24" r="18"/><circle class="k" cx="24" cy="24" r="12"/><rect x="21" y="4" width="6" height="40" rx="3" transform="rotate(45 24 24)"/>'}
 };
 const BASICS=['barrier','charge','attack'];
-const DECK={store:6,heal:3,pierce:4,amp:3,revo:2,reflect:3,dodge:2,swap:3,steal:3,null:3};
+const DECK={store:6,heal:3,pierce:4,amp:3,revo:2,reflect:2,dodge:2,swap:3,steal:3,null:3};
 const svg=(s,st='')=>`<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"${st}>${s}</svg>`;
 const face=(id,cls='',style='')=>`<div class="card ${C[id].c} ${cls}" style="${style}">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
 const back=(kind,cls='',style='')=>`<div class="card back ${kind==='b'?'nv':'yl'} ${cls}" style="${style}">${svg(FIST)}</div>`;
@@ -532,6 +534,7 @@ function afterReveal(){
 }
 function onSteal(i,idx){
  const st=S.steal[i];if(S.phase!=='steal'||!st||st.done)return;
+ if(idx===-1){st.idx=null;st.done=true;if(S.steal.every(x=>!x||x.done))applySteal();else push();return}
  idx|=0;if(idx<0||idx>=st.snap.length)return;
  st.idx=idx;st.done=true;
  if(S.steal.every(x=>!x||x.done))applySteal();else push();
@@ -584,7 +587,7 @@ function viewFor(i){
  const p=S.P[i],o=S.P[1-i];
  const v={phase:S.phase,round:S.round,dl:S.deadline-Date.now(),names:S.names,me:i,deckN:S.deck.length,winner:S.winner,
   my:{life:p.life,charge:p.charge,hand:p.hand.slice(),last:p.last,lock:p.lock,pick:p.pick,hits:p.hits,online:p.online},
-  op:{life:o.life,charge:o.charge,handN:o.hand.length,picked:!!o.pick,sp:!!(o.pick&&o.pick.sp!=null),hits:o.hits,online:o.online}};
+  op:{life:o.life,charge:o.charge,handN:o.hand.length,picked:!!o.pick,hits:o.hits,online:o.online}};
  if(S.rev&&S.phase!=='choose'){const r=S.rev;v.rev={my:r.plays[i],op:r.plays[1-i],lines:r.lines,big:r.big,ev:r.ev,nul:r.nul,before:{my:{life:r.before.life[i],charge:r.before.charge[i]},op:{life:r.before.life[1-i],charge:r.before.charge[1-i]}}}}
  if(S.phase==='steal'){const st=S.steal[i];v.stealOpts=st&&!st.done?st.snap:null;v.waitOther=!!(S.steal[1-i]&&!S.steal[1-i].done)}
  if(S.phase==='swap'){const sw=S.swap[i];v.swapOpts=sw&&!sw.done?sw.draw:null;v.waitOther=!!(S.swap[1-i]&&!S.swap[1-i].done)}
@@ -692,7 +695,9 @@ const OPB='left:590px;top:131px;--r:-4deg;transform:rotate(-4deg);--fy:-160px',O
 const MYB='left:590px;top:349px;--r:-2deg;transform:rotate(-2deg)',MYS='left:690px;top:350px;--r:3deg;transform:rotate(3deg)';
 const SLOTS=`<div class="slot" style="left:590px;top:349px">${svg(FIST)}</div><div class="slot" style="left:690px;top:349px">${svg(FIST)}</div>`;
 let shown={my:{life:3,charge:0},op:{life:3,charge:0}};
+function numTags(my,op){$('myChT').textContent='チャージ '+my.charge+' / 3';$('opChT').textContent='チャージ '+op.charge+' / 3';$('myLfT').textContent='ライフ '+my.life+' / 3';$('opLfT').textContent='ライフ '+op.life+' / 3'}
 function showNums(my,op,anim){
+ numTags(my,op);
  pips($('myCh'),my.charge,'coin',anim?shown.my.charge:null);pips($('opCh'),op.charge,'coin',anim?shown.op.charge:null);
  pips($('myLf'),my.life,'life',anim?shown.my.life:null);pips($('opLf'),op.life,'life',anim?shown.op.life:null);
  if(anim&&(my.charge>shown.my.charge||op.charge>shown.op.charge))SND.play('coin');
@@ -728,7 +733,8 @@ function render(v){
  }else if(!v.rev){
   const opPlaced=v.op.picked&&!(prev&&prev.round===v.round&&prev.op.picked);
   if(opPlaced)SND.play('place');
-  $('opCards').innerHTML=v.op.picked?back('b',opPlaced?'place':'',OPB)+(v.op.sp?back('s',opPlaced?'place':'',OPS):''):'';
+  // 何枚伏せたかはオープンまで見せない（いつも1つの山に見える）
+  $('opCards').innerHTML=v.op.picked?back('b',opPlaced?'place':'','left:640px;top:131px;--r:-3deg;transform:rotate(-3deg);--fy:-160px'):'';
   const mp=v.my.pick,myPlaced=mp&&!(prev&&prev.round===v.round&&prev.my.pick);
   // 自分のカードも伏せて置く（中身は自分の画面の札にだけ出す）
   $('myCards').innerHTML=mp?back('b',myPlaced?'place':'',MYB+';--fx:-160px')+(mp.sp!=null?back('s',myPlaced?'place':'',MYS+';--fx:100px'):''):SLOTS;
@@ -743,14 +749,14 @@ function render(v){
  // 相手の動き
  let os='';
  if(!v.op.online)os=`${op}との通信が切れました`;
- else if(v.phase==='choose')os=v.op.picked?`${op}が 伏せた`+(v.op.sp?'（特殊カードあり）':''):`${op}が 考え中<span class="dots"><i>.</i><i>.</i><i>.</i></span>`;
+ else if(v.phase==='choose')os=v.op.picked?`${op}が 伏せた`:`${op}が 考え中<span class="dots"><i>.</i><i>.</i><i>.</i></span>`;
  else if((v.phase==='steal'||v.phase==='swap')&&v.waitOther)os=`${op}が えらんでいる<span class="dots"><i>.</i><i>.</i><i>.</i></span>`;
  $('opSt').innerHTML=os;$('opSt').classList.toggle('hidden',!os);
  // 今やること
  let todo='';
  if(v.phase==='choose')todo=v.my.pick?'相手を待っています':(v.my.lock?'<em>溜める</em>しか出せない（回復のあと）':'<em>基本カード1枚</em>と 特殊カードを えらぶ');
  else if(v.phase==='reveal')todo='オープン！';
- else if(v.phase==='steal')todo=v.stealOpts?'<em>強奪</em>：盗む1枚をえらぶ':'強奪中…';
+ else if(v.phase==='steal')todo=v.stealOpts?'<em>強奪</em>：盗むか えらぶ':'強奪中…';
  else if(v.phase==='swap')todo=v.swapOpts?'<em>入替</em>：捨てる1枚をえらぶ':'入替中…';
  else if(v.phase==='end')todo='ゲーム終了';
  else todo='カードを引いています';
@@ -760,7 +766,7 @@ function render(v){
  if(opts&&opts.length&&!cutting){
   const isSteal=!!v.stealOpts;
   if($('pick').classList.contains('hidden'))SND.play('whoosh');
-  $('pick').innerHTML=`<div class="paper"><span class="t">${isSteal?op+'の手札から 盗む1枚をえらぶ':'3枚引いた。捨てる1枚をえらぶ'}</span><div class="cs">${opts.map((id,k)=>`<button class="card ${C[id].c}" data-k="${k}" aria-label="${C[id].n}">${svg(C[id].s)}<span class="mn">${C[id].n}</span></button>`).join('')}</div></div>`;
+  $('pick').innerHTML=`<div class="paper"><span class="t">${isSteal?op+'の手札。盗むなら1枚えらぶ':'3枚引いた。捨てる1枚をえらぶ'}</span><div class="cs">${opts.map((id,k)=>`<button class="card ${C[id].c}" data-k="${k}" aria-label="${C[id].n}">${svg(C[id].s)}<span class="mn">${C[id].n}</span></button>`).join('')}</div>${isSteal?'<button class="btn sub" data-k="-1">盗まない</button>':''}</div>`;
   $('pick').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SND.play('select');send({t:isSteal?'steal':'swap',i:+b.dataset.k});$('pick').classList.add('hidden')});
   $('pick').classList.remove('hidden');
  }else $('pick').classList.add('hidden');
