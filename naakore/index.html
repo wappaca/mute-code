@@ -404,7 +404,7 @@ const C={
  attack:{n:'攻撃',c:'nv',d:'チャージ1で攻撃。攻撃どうしはあいこ',s:'<rect x="22" y="5" width="4" height="38" rx="2"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(45 24 24)"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(90 24 24)"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(135 24 24)"/><circle cx="24" cy="24" r="10"/>'},
  pierce:{n:'貫通',c:'rd',d:'攻撃と出す。バリアと反射を貫通',s:'<rect x="21" y="4" width="6" height="14" rx="2"/><rect x="21" y="30" width="6" height="14" rx="2"/><rect x="4" y="21.5" width="34" height="5" rx="2.5"/>'+chev(40,24)},
  amp:{n:'増幅',c:'rd',d:'攻撃と出す。2ダメージ',s:chev(22,24)+chev(40,24)},
- revo:{n:'革命',c:'rd',d:'3チャージ。全部無効で1ダメージ＋ライフ+1',s:'<rect x="9" y="9" width="30" height="7" rx="2"/><rect x="9" y="12" width="7" height="20" rx="3.5"/><rect x="20.5" y="12" width="7" height="24" rx="3.5"/><rect x="32" y="12" width="7" height="20" rx="3.5"/><circle cx="12.5" cy="35" r="4.5"/><circle cx="24" cy="39" r="4.5"/><circle cx="35.5" cy="35" r="4.5"/>'},
+ revo:{n:'革命',c:'rd',d:'3チャージ。全部無効で2ダメージ＋ライフ+1',s:'<rect x="9" y="9" width="30" height="7" rx="2"/><rect x="9" y="12" width="7" height="20" rx="3.5"/><rect x="20.5" y="12" width="7" height="24" rx="3.5"/><rect x="32" y="12" width="7" height="20" rx="3.5"/><circle cx="12.5" cy="35" r="4.5"/><circle cx="24" cy="39" r="4.5"/><circle cx="35.5" cy="35" r="4.5"/>'},
  reflect:{n:'反射',c:'bl',d:'受けた攻撃を相手に跳ね返す',s:'<rect x="39" y="6" width="5" height="36" rx="2.5"/><circle cx="30" cy="24" r="6"/><rect x="6" y="21.5" width="16" height="5" rx="2.5"/>'+chevL(8,24)},
  dodge:{n:'回避',c:'bl',d:'溜めると出す。攻撃をよける（貫通も）',s:'<circle cx="33" cy="24" r="10"/><rect x="4" y="13" width="16" height="4" rx="2"/><rect x="9" y="22" width="12" height="4" rx="2"/><rect x="4" y="31" width="16" height="4" rx="2"/>'},
  heal:{n:'回復',c:'gr',d:'ライフ+1。次のラウンドは溜めるだけ',s:'<rect x="19" y="7" width="10" height="34" rx="3"/><rect x="7" y="19" width="34" height="10" rx="3"/>'},
@@ -588,7 +588,7 @@ function resolve(){
  if(revo[0]||revo[1]){
   big='革命！';
   [0,1].forEach(i=>{
-   if(revo[i]){P[i].charge-=3;dmg[1-i]+=1;revoHeal[i]=true;ev.push({k:'revo',a:i,d:1-i,n:1});lines.push(`${N[i]}の革命！ ぜんぶの効果が消えて ${N[1-i]}に1ダメージ、${N[i]}はライフ+1`)}
+   if(revo[i]){P[i].charge-=3;dmg[1-i]+=2;revoHeal[i]=true;ev.push({k:'revo',a:i,d:1-i,n:2});lines.push(`${N[i]}の革命！ ぜんぶの効果が消えて ${N[1-i]}に2ダメージ、${N[i]}はライフ+1`)}
    else if(plays[i].b==='attack')P[i].charge-=1;
   });
  }else{
@@ -1142,7 +1142,7 @@ async function startCut(v){
   const evs=v.rev.ev.filter(e=>e.k!=='charge'),charges=v.rev.ev.filter(e=>e.k==='charge');
   for(const e of evs){
    if(e.k==='null'){stamp('無効！','n');SND.play('nul');await step(1000);continue}
-   if(e.k==='revo'){const f=document.createElement('div');f.className='flash';fx.appendChild(f);animN(e.a,'powerup');stamp('革命！','');SND.play('revo');await step(420);anim(e.d,'knock');burst(e.d,'-1');sparks(e.d);shake();SND.play('hit');await step(580);continue}
+   if(e.k==='revo'){const f=document.createElement('div');f.className='flash';fx.appendChild(f);animN(e.a,'powerup');stamp('革命！','');SND.play('revo');await step(420);anim(e.d,'knock');burst(e.d,'-2');sparks(e.d);shake();SND.play('hit');await step(580);continue}
    if(e.k==='tie'){anim(0,'bounce');anim(1,'bounce');stamp('あいこ','y');SND.play('clash');sparks(v.me);await step(1000);continue}
    if(e.k==='heal'){animN(e.p,'powerup');burst(e.p,'+1','g');stamp('回復','g');SND.play('heal');await step(1000);continue}
    if(e.k==='sblock'){animN(e.a,'powerup');animN(e.d,'guard');stamp('強奪ガード！','b');SND.play('block');await step(1000);continue}
