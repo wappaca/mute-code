@@ -108,7 +108,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #opHand .card.back svg{width:90px;height:90px}
 .ntag{position:absolute;width:110px;text-align:center;padding:3px 0;font-size:13px;font-weight:800;border-radius:99px;box-shadow:0 3px 0 rgba(20,26,50,.25)}
 #myTag{position:absolute;left:420px;top:442px;padding:4px 12px;font-size:12px;font-weight:800;border-radius:99px}
-#tabs{position:absolute;left:40px;top:40px;display:flex;gap:16px}
+#tabs{position:absolute;left:40px;top:240px;display:flex;gap:16px}
 #tabs .paper{padding:8px 16px;display:flex;flex-direction:column;min-width:96px}
 #tabs .lb{font-size:12px;font-weight:800}
 #tabs .num{font-size:40px;font-weight:900;line-height:1.1}
@@ -122,7 +122,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #menu svg{width:22px;height:22px;fill:var(--nv)}
 #netDot{width:10px;height:10px;border-radius:50%;background:var(--nv)}
 #netDot.off{background:var(--life);animation:tick 1s infinite}
-#plist{position:absolute;left:40px;top:160px;display:flex;flex-direction:column;gap:12px}
+#plist{position:absolute;left:40px;top:344px;display:flex;flex-direction:column;gap:12px}
 #plist .me{width:208px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 #plist .op{width:168px;padding:8px 12px;display:flex;gap:10px;align-items:center}
 #plist .av{border-radius:50%;flex:none}
@@ -255,14 +255,14 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .bk-champ svg{width:96px;height:96px;fill:var(--yl)}.bk-champ b{font-size:38px;font-weight:900}.bk-champ span{color:var(--yl);font-weight:900;font-size:22px;letter-spacing:.2em}
 .bk-btns{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);z-index:7}
 /* あそびかたのプレビュー */
-#tut{position:fixed;left:16px;top:16px;width:300px;z-index:5;cursor:pointer;background:var(--nv);border-radius:16px;padding:6px 6px 0;box-shadow:0 8px 20px rgba(35,48,94,.25);animation:rise .5s .6s both;transition:transform .2s}
+#tut{position:absolute;left:40px;top:40px;width:252px;z-index:15;cursor:pointer;background:var(--nv);border-radius:16px;padding:6px 6px 0;box-shadow:0 8px 20px rgba(35,48,94,.25);animation:rise .5s .6s both;transition:transform .2s}
 #tut:hover{transform:scale(1.03)}
 #tut .lb{display:flex;justify-content:space-between;align-items:center;color:var(--cr);font-size:12px;font-weight:800;padding:6px 6px 8px}
 #tut .lb b{color:var(--yl)}
-#tutBox{width:288px;height:182px;overflow:hidden;border-radius:12px;position:relative}
+#tutBox{width:240px;height:152px;overflow:hidden;border-radius:12px;position:relative}
 #tutBig{position:fixed;inset:0;z-index:300;background:rgba(15,20,40,.75);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--cr);font-weight:800;font-size:13px;cursor:pointer}
 #tutBigBox{width:960px;height:608px;overflow:hidden;border-radius:20px;position:relative;box-shadow:0 20px 40px rgba(0,0,0,.4)}
-@media (max-width:1000px){#tut{position:relative;left:auto;top:auto;margin:0 auto 6px}#tutBigBox{transform:scale(.38);transform-origin:center}}
+@media (max-width:1000px){#tutBigBox{transform:scale(.38);transform-origin:center}}
 .tv{position:absolute;left:0;top:0;width:600px;height:380px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#657087 55%,#556077 100%)}
 .tv .card{width:58px;height:80px;padding:6px 4px;gap:3px;border-radius:6px;transition:left .5s cubic-bezier(.3,1.3,.5,1),top .5s cubic-bezier(.3,1.3,.5,1),opacity .35s}
 .tv .card svg{width:32px;height:32px}.tv .card.back svg{width:104px;height:104px}.tv .card .mn{font-size:9px;letter-spacing:.08em}
@@ -303,7 +303,6 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 <div id="lobby">
  <div id="floaters"></div>
  <div class="in">
-  <div id="tut" role="button" tabindex="0" aria-label="あそびかたの動画を大きく見る"><div id="tutBox"></div><div class="lb"><span><b>▶</b> あそびかた</span><span>クリックで大きく</span></div></div>
   <div class="logo" aria-label="なあ、これ、やろうぜ">
    <div class="l1" id="l1"></div>
    <div class="l2"><span class="big" id="l2a"></span><span class="badge" id="badge"></span><span class="big y" id="l2b"></span></div>
@@ -358,6 +357,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
   <div class="pips" id="myLf" style="left:810px;top:393px"></div>
   <div id="basics"></div>
   <div id="hand"></div>
+  <div id="tut" role="button" tabindex="0" aria-label="あそびかたの動画を大きく見る"><div id="tutBox"></div><div class="lb"><span><b>▶</b> あそびかた</span><span>クリックで大きく</span></div></div>
   <div id="tabs">
    <div class="paper"><span class="lb">ラウンド</span><span class="num" id="rd">1</span></div>
    <div class="paper" id="tTimer"><span class="lb">のこり</span><span class="num"><span id="tm">30</span><small> 秒</small></span></div>
@@ -399,7 +399,7 @@ const C={
  attack:{n:'攻撃',c:'nv',d:'チャージ1で攻撃。攻撃どうしはあいこ',s:'<rect x="22" y="5" width="4" height="38" rx="2"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(45 24 24)"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(90 24 24)"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(135 24 24)"/><circle cx="24" cy="24" r="10"/>'},
  pierce:{n:'貫通',c:'rd',d:'攻撃と出す。バリアと反射を貫通',s:'<rect x="21" y="4" width="6" height="14" rx="2"/><rect x="21" y="30" width="6" height="14" rx="2"/><rect x="4" y="21.5" width="34" height="5" rx="2.5"/>'+chev(40,24)},
  amp:{n:'増幅',c:'rd',d:'攻撃と出す。2ダメージ',s:chev(22,24)+chev(40,24)},
- revo:{n:'革命',c:'rd',d:'攻撃と3チャージ。全部無効で1ダメージ',s:'<rect x="9" y="9" width="30" height="7" rx="2"/><rect x="9" y="12" width="7" height="20" rx="3.5"/><rect x="20.5" y="12" width="7" height="24" rx="3.5"/><rect x="32" y="12" width="7" height="20" rx="3.5"/><circle cx="12.5" cy="35" r="4.5"/><circle cx="24" cy="39" r="4.5"/><circle cx="35.5" cy="35" r="4.5"/>'},
+ revo:{n:'革命',c:'rd',d:'3チャージ。全部無効で1ダメージ＋ライフ+1',s:'<rect x="9" y="9" width="30" height="7" rx="2"/><rect x="9" y="12" width="7" height="20" rx="3.5"/><rect x="20.5" y="12" width="7" height="24" rx="3.5"/><rect x="32" y="12" width="7" height="20" rx="3.5"/><circle cx="12.5" cy="35" r="4.5"/><circle cx="24" cy="39" r="4.5"/><circle cx="35.5" cy="35" r="4.5"/>'},
  reflect:{n:'反射',c:'bl',d:'受けた攻撃を相手に跳ね返す',s:'<rect x="39" y="6" width="5" height="36" rx="2.5"/><circle cx="30" cy="24" r="6"/><rect x="6" y="21.5" width="16" height="5" rx="2.5"/>'+chevL(8,24)},
  dodge:{n:'回避',c:'bl',d:'溜めると出す。攻撃をよける（貫通も）',s:'<circle cx="33" cy="24" r="10"/><rect x="4" y="13" width="16" height="4" rx="2"/><rect x="9" y="22" width="12" height="4" rx="2"/><rect x="4" y="31" width="16" height="4" rx="2"/>'},
  heal:{n:'回復',c:'gr',d:'ライフ+1。次のラウンドは溜めるだけ',s:'<rect x="19" y="7" width="10" height="34" rx="3"/><rect x="7" y="19" width="34" height="10" rx="3"/>'},
@@ -506,7 +506,7 @@ const CROWN='<rect x="8" y="32" width="32" height="8" rx="2"/><rect x="8" y="16"
  let s=0;const bar=tv.querySelector('.bar'),cap=tv.querySelector('.cap');
  const go=()=>{tv.dataset.s=s;cap.textContent=CAP[s];bar.style.transition='none';bar.style.width=(s/6*100)+'%';void bar.offsetWidth;bar.style.transition='';bar.style.width=((s+1)/6*100)+'%'};
  go();setInterval(()=>{s=(s+1)%6;go()},2700);
- const small=()=>{tv.style.transform='scale(.48)';$('tutBox').appendChild(tv)};
+ const small=()=>{tv.style.transform='scale(.4)';$('tutBox').appendChild(tv)};
  small();
  const open=()=>{SND.play('click');tv.style.transform='scale(1.6)';$('tutBigBox').appendChild(tv);$('tutBig').classList.remove('hidden')};
  $('tut').onclick=open;$('tut').onkeydown=e=>{if(e.key==='Enter')open()};
@@ -578,12 +578,12 @@ function resolve(){
  const before={life:P.map(p=>p.life),charge:P.map(p=>p.charge)};
  const plays=P.map(p=>{const sp=p.pick.sp==null?null:p.hand[p.pick.sp];if(sp!=null){p.hand.splice(p.pick.sp,1);S.disc.push(sp)}return {b:p.pick.b,sp}});
  const dmg=[0,0],heal=[false,false];let big='';
- const revo=plays.map(pl=>pl.b==='attack'&&pl.sp==='revo');
+ const revo=plays.map(pl=>pl.b==='attack'&&pl.sp==='revo'),revoHeal=[false,false];
  let nul=false;
  if(revo[0]||revo[1]){
   big='革命！';
   [0,1].forEach(i=>{
-   if(revo[i]){P[i].charge-=3;dmg[1-i]+=1;ev.push({k:'revo',a:i,d:1-i,n:1});lines.push(`${N[i]}の革命！ ぜんぶの効果が消えて ${N[1-i]}に1ダメージ`)}
+   if(revo[i]){P[i].charge-=3;dmg[1-i]+=1;revoHeal[i]=true;ev.push({k:'revo',a:i,d:1-i,n:1});lines.push(`${N[i]}の革命！ ぜんぶの効果が消えて ${N[1-i]}に1ダメージ、${N[i]}はライフ+1`)}
    else if(plays[i].b==='attack')P[i].charge-=1;
   });
  }else{
@@ -613,6 +613,7 @@ function resolve(){
  [0,1].forEach(i=>{
   const p=P[i];p.life=Math.max(0,p.life-dmg[i]);p.hits=dmg[i];
   if(heal[i]){p.life=Math.min(3,p.life+1);ev.push({k:'heal',p:i});lines.push(`${N[i]}は回復した（ライフ+1）`)}
+  if(revoHeal[i]){p.life=Math.min(3,p.life+1);ev.push({k:'heal',p:i})}
   p.last=plays[i].b;p.lock=heal[i];p.charge=Math.max(0,p.charge);
  });
  if(!lines.length)lines.push(plays.map((pl,i)=>N[i]+'は'+C[pl.b].n).join('、'));
