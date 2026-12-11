@@ -60,6 +60,12 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .small{font-size:13px;margin:0;text-align:center}
 .code{font-size:40px;letter-spacing:.25em;font-weight:900;text-align:center}
 #lnk{font-size:11px;word-break:break-all;text-align:center;margin:0}
+#cpuLv{display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:12px;animation:rise .3s both}
+#cpuLv span{font-size:13px;font-weight:900}
+#cpuLv div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+#cpuLv .btn{padding:11px 0;font-size:15px}
+#cpuLv .btn.on{outline:3px solid var(--yl)}
+#cpuLv [data-lv=max]{background:var(--nv);color:var(--yl);box-shadow:0 5px 0 #11183A}
 #members{list-style:none;padding:0;margin:4px 0}
 #members li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:9px 12px;margin:6px 0;font-weight:800;animation:rise .35s both}
 #members i{width:16px;height:16px;border-radius:50%}
@@ -410,6 +416,7 @@ body.ingame .snd{display:none}
    <button id="bCreate" class="btn" style="animation-delay:1s">部屋を作る</button>
    <div class="row" style="animation-delay:1.05s"><input id="code" class="tx" maxlength="5" placeholder="部屋コード" aria-label="部屋コード" autocomplete="off"><button id="bJoin" class="btn sub">入る</button></div>
    <button id="bCpu" class="btn sub" style="animation-delay:1.1s">CPUと遊ぶ</button>
+   <div id="cpuLv" class="hidden"><span>CPUの強さ</span><div><button class="btn sub" data-lv="weak">弱い</button><button class="btn sub" data-lv="normal">普通</button><button class="btn sub" data-lv="strong">強い</button><button class="btn sub" data-lv="max">最強</button></div></div>
   </div>
   <div id="lbRoom" class="col hidden">
    <p class="small">部屋コード</p><div id="rc" class="code"></div>
@@ -752,6 +759,7 @@ function resolve(){
  });
  if(!lines.length)lines.push(plays.map((pl,i)=>N[i]+'は'+C[pl.b].n).join('、'));
  if(!big)big=dmg[0]+dmg[1]?'ヒット！':'セーフ';
+ if(!S.hist)S.hist=[{charge:0,attack:0,barrier:0},{charge:0,attack:0,barrier:0}];plays.forEach((pl,i)=>S.hist[i][pl.b]++);
  S.rev={plays,lines,dmg,big,ev,nul,before};
  if(P[0].life<=0||P[1].life<=0)S.winner=P[0].life<=0&&P[1].life<=0?'draw':(P[0].life<=0?1:0);
  S.phase='reveal';clearTimeout(cpuTimer);push();
@@ -809,7 +817,22 @@ function endRound(){
  S.phase='next';push();
  setTimeout(newRound,700);
 }
+// ===== CPU（弱い・普通・強い・最強） =====
+const CPU_LV={weak:'弱い',normal:'普通',strong:'強い',max:'最強'};
 function cpuPick(i){
+ const lv=S.cpuLv||'normal';
+ if(lv==='weak')return cpuWeak(i);
+ if(lv==='normal')return cpuNormal(i);
+ return cpuSmart(i,lv==='max');
+}
+// 弱い：出せるカードからほぼ適当に選ぶ
+function cpuWeak(i){
+ const p=S.P[i],opts=BASICS.filter(b=>!basicWhy(p,b)),b=opts[rnd(opts.length)];
+ const cand=p.hand.map((sp,k)=>k).filter(k=>!spWhy(p,b,p.hand[k]));
+ return {b,sp:cand.length&&Math.random()<.3?cand[rnd(cand.length)]:null};
+}
+// 普通：チャージの数を見て、それっぽく選ぶ
+function cpuNormal(i){
  const p=S.P[i],o=S.P[1-i];
  const w={charge:3+(p.charge===0?3:0)+(p.lock?99:0),attack:2+p.charge+(o.charge===0?3:0),barrier:o.charge>0?3:.4};
  const opts=BASICS.filter(b=>!basicWhy(p,b));
@@ -819,6 +842,78 @@ function cpuPick(i){
  let sp=null;const rv=cand.find(x=>x.sp==='revo');
  if(rv)sp=rv.k;else if(cand.length&&Math.random()<.55)sp=cand[rnd(cand.length)].k;
  return {b,sp};
+}
+// 1ラウンドの結果を軽く計算する（CPUの読み用。相手の特殊カードは見えないので「なし」とみる）
+function simRound(me,op,A,B){
+ const r={dm:0,do:0,cm:0,co:0,hm:0};
+ const okFor=(sp,b)=>!(['pierce','amp','revo'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge');
+ if(A.b==='attack'&&A.sp==='revo'){r.do=1;r.hm=1;r.cm=-3;if(B.b==='attack')r.co=-1;return r}
+ let ea=A.sp,eb=B.sp;
+ if(ea==='null'||eb==='null'){ea=null;eb=null}
+ const oa=ea,ob=eb;
+ if(oa==='steal'){ea=null;if(B.b!=='barrier'&&ob&&ob!=='steal'){eb=null;if(okFor(ob,A.b))ea=ob}}
+ if(ob==='steal'){eb=null;if(A.b!=='barrier'&&oa&&oa!=='steal'){ea=null;if(okFor(oa,B.b))eb=oa}}
+ const hit=(xb,xs,yb,ys)=>{ // xの攻撃がyに与えるダメージ、[yへ, xへ]
+  if(xb!=='attack')return [0,0];
+  const d=xs==='amp'?2:1,pr=xs==='pierce';
+  if(ys==='reflect'&&!pr)return [0,d];
+  if(yb==='attack'){if(ys==='reflect'&&!(xs==='pierce'))return [0,0];const dy=ys==='amp'?2:1;return [Math.max(0,d-dy),0]}
+  if(yb==='barrier'&&!pr)return [0,0];
+  if(yb==='charge'&&ys==='dodge')return [0,0];
+  return [d,0];
+ };
+ const h1=hit(A.b,ea,B.b,eb),h2=hit(B.b,eb,A.b,ea);
+ r.do+=h1[0];r.dm+=h1[1];r.dm+=h2[0];r.do+=h2[1];
+ if(A.b==='attack')r.cm-=1;if(B.b==='attack')r.co-=1;
+ if(A.b==='charge')r.cm+=Math.min(3-me.charge,1+(ea==='store'?1:0));
+ if(B.b==='charge')r.co+=Math.min(3-op.charge,1+(eb==='store'?1:0));
+ if(ea==='heal')r.hm=1;
+ return r;
+}
+function evalRound(me,op,r,A){
+ const myL=Math.min(3,me.life-r.dm+r.hm),opL=op.life-r.do;
+ let v=0;
+ if(opL<=0&&myL<=0)v=0;else if(opL<=0)return 1000;else if(myL<=0)return -1000;
+ v+=(opL<op.life?(op.life-opL)*12:0)-(me.life-myL)*12+(myL-me.life>0?(myL-me.life)*9:0);
+ const mc=Math.max(0,me.charge+r.cm),oc=Math.max(0,op.charge+r.co);
+ v+=(mc-me.charge)*3.2-(oc-op.charge)*3.2;
+ if(A.sp)v-=1.2; // 特殊カードはなるべく大事に使う
+ if(A.sp==='heal')v-=4; // 回復のあとは溜めるしか出せない
+ return v;
+}
+// 相手が何を出しそうか（最強は相手のくせも覚える）
+function oppModel(i,learn){
+ const p=S.P[i],o=S.P[1-i],w={};
+ for(const b of BASICS){
+  if(basicWhy(o,b)){w[b]=0;continue}
+  if(b==='charge')w[b]=o.charge===0?3:(o.charge>=3?.6:1.6);
+  if(b==='attack')w[b]=1+o.charge*.7+(p.charge===0?1.2:0)+(p.life===1?1:0);
+  if(b==='barrier')w[b]=p.charge>0?1.6+p.charge*.4:.25;
+ }
+ if(learn&&S.hist){const h=S.hist[1-i],tot=h.charge+h.attack+h.barrier;if(tot>=3)for(const b of BASICS)if(w[b])w[b]=w[b]*.55+(.45*3*(h[b]+.5)/(tot+1.5))}
+ const t=Object.values(w).reduce((a,b)=>a+b,0)||1;for(const b in w)w[b]/=t;
+ return w;
+}
+// 強い・最強：自分の出せる組み合わせを全部ためして、期待値の高いものを選ぶ
+function cpuSmart(i,best){
+ const p=S.P[i],o=S.P[1-i],model=oppModel(i,best);
+ const acts=[];
+ for(const b of BASICS){if(basicWhy(p,b))continue;acts.push({b,sp:null});p.hand.forEach((sp,k)=>{if(!spWhy(p,b,sp))acts.push({b,sp:k})})}
+ const scored=acts.map(a=>{
+  const A={b:a.b,sp:a.sp==null?null:p.hand[a.sp]};let ev=0;
+  for(const b of BASICS){if(!model[b])continue;
+   // 相手が「攻撃」してくるなら、増幅で来るかもしれない分も少し考える
+   const outs=[{b,sp:null,pr:1}];if(best&&b==='attack'&&o.hand&&o.hand.length)outs[0].pr=.8,outs.push({b,sp:'amp',pr:.2});
+   for(const ob of outs)ev+=model[b]*ob.pr*evalRound(p,o,simRound(p,o,A,{b:ob.b,sp:ob.sp}),A);
+  }
+  return {a,ev};
+ }).sort((x,y)=>y.ev-x.ev);
+ if(best){ // 最強：ほぼ最善手。ただ、点差が小さい手は混ぜて読まれにくくする
+  const top=scored.filter(s=>s.ev>=scored[0].ev-1.5);return top[rnd(top.length)].a;
+ }
+ // 強い：たまに2番手も選ぶ
+ const pickFrom=Math.random()<.25&&scored.length>1?scored.slice(0,3):scored.slice(0,1);
+ return pickFrom[rnd(pickFrom.length)].a;
 }
 // 相手に見せる情報はここで作る。伏せたカードの中身は、オープンするまで相手の画面へは送らない
 function viewFor(i){
@@ -932,7 +1027,7 @@ function startMatch(a,b){
  S.P[0].online=players[a].online;S.P[1].online=players[b].online;push();
 }
 function startGame(){
- if(mode==='cpu'){newGame([myName,'CPU'],true,[0,1]);return}
+ if(mode==='cpu'){newGame([myName,'CPU（'+CPU_LV[cpuLv]+'）'],true,[0,1]);S.cpuLv=cpuLv;return}
  if(players.length===2){T=null;startMatch(0,1);return}
  startTournament();
 }
@@ -1011,7 +1106,9 @@ function send(m){
 $('bCreate').onclick=()=>{SND.play('click');createRoom()};
 $('bJoin').onclick=()=>{SND.play('click');joinRoom($('code').value)};
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('code').value)});
-$('bCpu').onclick=()=>{SND.play('click');mode='cpu';myName=getName();startGame()};
+let cpuLv='normal';try{cpuLv=localStorage.getItem('naakore-cpu')||'normal'}catch(x){}
+$('bCpu').onclick=()=>{SND.play('click');$('cpuLv').classList.toggle('hidden')};
+document.querySelectorAll('#cpuLv [data-lv]').forEach(b=>{if(b.dataset.lv===cpuLv)b.classList.add('on');b.onclick=()=>{SND.play('click');cpuLv=b.dataset.lv;try{localStorage.setItem('naakore-cpu',cpuLv)}catch(x){}mode='cpu';myName=getName();startGame()}});
 $('bStart').onclick=()=>{if(players.length>=2){SND.play('click');startGame()}};
 $('bCopy').onclick=()=>{SND.play('click');const l=link();$('lnk').textContent=l;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました',()=>{})}catch(x){}};
 $('bExit').onclick=()=>{if(!V||V.phase==='end'||window.confirm('ゲームをやめて入口にもどりますか？'))location.href=location.pathname};
