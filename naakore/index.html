@@ -137,6 +137,9 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .ztag{position:absolute;display:flex;align-items:center;gap:6px;padding:3px 12px;font-size:13px;font-weight:900;border-radius:99px;box-shadow:0 3px 0 rgba(20,26,50,.25);white-space:nowrap}
 .ztag i{width:12px;height:12px;border-radius:50%}
 .ntag{position:absolute;width:110px;text-align:center;padding:3px 0;font-size:13px;font-weight:800;border-radius:99px;box-shadow:0 3px 0 rgba(20,26,50,.25)}
+#basics .eff,#hand .eff{position:absolute;margin-left:-90px;width:180px;padding:6px 10px;font-size:12px;font-weight:500;line-height:1.4;text-align:center;border-radius:10px;z-index:12;pointer-events:none;animation:rise .25s both}
+#basics .eff b,#hand .eff b{display:block;font-size:13px;font-weight:900;margin-bottom:1px}
+.portrait #basics .eff,.portrait #hand .eff{width:230px;margin-left:-115px;font-size:15px}.portrait #basics .eff b,.portrait #hand .eff b{font-size:16px}
 #myTag{position:absolute;left:420px;top:442px;padding:4px 12px;font-size:12px;font-weight:800;border-radius:99px}
 #tabs{position:absolute;left:40px;top:240px;display:flex;gap:16px}
 #tabs .paper{padding:8px 16px;display:flex;flex-direction:column;min-width:96px}
@@ -166,7 +169,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #sheet .ib svg{width:22px;height:22px}
 #sheet .rn{font-size:13px;font-weight:800;letter-spacing:.06em;line-height:1.3}
 #sheet .re{font-size:11px;font-weight:500;line-height:1.4}
-#opSt{position:absolute;left:470px;top:752px;transform:translateX(-50%);padding:6px 18px;font-size:13px;font-weight:800;white-space:nowrap}
+#opSt{position:absolute;left:144px;top:524px;transform:translateX(-50%);padding:6px 18px;font-size:13px;font-weight:800;white-space:nowrap}
 .dots i{display:inline-block;animation:dot 1.2s infinite;font-style:normal}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes dot{0%,60%,100%{transform:none}30%{transform:translateY(-4px)}}
 #acts{position:absolute;right:40px;bottom:40px;width:240px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
@@ -316,8 +319,8 @@ body.ingame .snd{display:none}
 .portrait #myTag{left:60px;top:806px}
 .portrait #result{left:140px;top:540px;width:640px}
 .portrait .tray{left:24px;top:880px}
-.portrait #opSt{left:405px;top:1066px;font-size:16px}
-.portrait #acts{left:205px;right:auto;top:1110px;bottom:auto;width:400px}
+.portrait #opSt{left:405px;top:1108px;font-size:16px}
+.portrait #acts{left:205px;right:auto;top:1152px;bottom:auto;width:400px}
 .portrait #why{font-size:18px}.portrait #bGo{font-size:30px;padding:20px}
 .portrait #basics .card,.portrait #hand .card{width:100px;height:140px}
 .portrait #sheet{display:none;left:105px;top:240px;width:600px;transform:none;padding:22px;z-index:70;box-shadow:0 0 0 2000px rgba(15,20,40,.6)}
@@ -1107,7 +1110,7 @@ let V=null,sel={b:null,sp:null},endAt=0,prev=null,cutting=false,cutRound=0,bandR
 let PORT=false;
 // 横画面は1440×810、スマホの縦画面は810×1440の台で遊ぶ
 const LAY={
- land:{opb:[590,131,-4],ops:[690,133,5],op1:[640,131,-3],myb:[590,349,-2],mys:[690,350,3],deck:[300,254],bas:[318,106,592],hand:[750,104,592],flMy:[840,372],flOp:[840,154],
+ land:{opb:[590,131,-4],ops:[690,133,5],op1:[640,131,-3],myb:[590,349,-2],mys:[690,350,3],deck:[300,254],bas:[318,106,592],hand:[772,104,592],flMy:[840,372],flOp:[840,154],
   cutL:[300,300],cutR:[1020,300],spL:[370,400],spR:[1070,400]},
  port:{opb:[310,386,-4],ops:[410,388,5],op1:[360,386,-3],myb:[310,706,-2],mys:[410,707,3],deck:[30,546],bas:[42,106,896],hand:[590,104,896],flMy:[650,736],flOp:[650,416],
   cutL:[330,900],cutR:[330,380],spL:[405,1000],spR:[405,470]}
@@ -1250,6 +1253,10 @@ function renderTray(){
   const cls=v.spec?'':(on?' sel':'')+(!choosing||why?' no':' can');
   return `<div class="card ${C[id].c}${cls}" data-k="${k}" title="${why}" style="left:${G().hand[0]+(k-mid)*G().hand[1]}px;top:${G().hand[2]+Math.abs(k-mid)*8-(on?24:0)}px;transform:rotate(${(k-mid)*6}deg)">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
  }).join('');
+ const effTag=(id,x,y,w)=>{const hw=PORT?115:90,W=PORT?810:1440,cx=Math.max(hw+8,Math.min(W-hw-8,x+w/2));return `<div class="eff paper" style="left:${cx}px;top:${y}px"><b>${C[id].n}</b>${C[id].d}</div>`};
+ const cw=PORT?100:96,chh=PORT?140:134;
+ if(sel.b&&BASICS.indexOf(sel.b)>=0){const i=BASICS.indexOf(sel.b);$('basics').insertAdjacentHTML('beforeend',effTag(sel.b,G().bas[0]+i*G().bas[1],G().bas[2]-24+chh+8,cw))}
+ if(sel.sp!=null&&v.my.hand[sel.sp]){const k=sel.sp;$('hand').insertAdjacentHTML('beforeend',effTag(v.my.hand[k],G().hand[0]+(k-mid)*G().hand[1],G().hand[2]+Math.abs(k-mid)*8-24+chh+8,cw))}
  $('basics').querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
   if(!(V.phase==='choose'&&!V.my.pick&&!cutting))return;
   const b=el.dataset.b,w=basicWhy(myState(),b);
