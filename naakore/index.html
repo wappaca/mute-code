@@ -70,6 +70,34 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #rules ul{padding-left:1.2em;margin:4px 0}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
+
+/* ===== タイトル画面の背景アニメーション ===== */
+#bgfx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#bgfx .sun{position:absolute;left:50%;top:26%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(245,166,35,.16) 0deg 9deg,rgba(245,166,35,0) 9deg 18deg);animation:spin 90s linear infinite;-webkit-mask:radial-gradient(circle,#000 0%,#000 18%,transparent 48%);mask:radial-gradient(circle,#000 0%,#000 18%,transparent 48%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#bgfx .lay{position:absolute;inset:-60px;transition:transform .4s ease-out}
+#bgfx .sh{position:absolute;animation:bob ease-in-out infinite alternate}
+#bgfx .sh.ring{border-radius:50%;background:transparent!important;border:10px solid}
+#bgfx .sh.dot{border-radius:50%}
+#bgfx .sh.sq{border-radius:22%}
+#bgfx .sh.half{border-radius:999px 999px 0 0}
+#bgfx .sh.plus{background:transparent!important}
+#bgfx .sh.plus::before,#bgfx .sh.plus::after{content:"";position:absolute;background:var(--c);border-radius:6px}
+#bgfx .sh.plus::before{left:38%;top:0;width:24%;height:100%}#bgfx .sh.plus::after{top:38%;left:0;height:24%;width:100%}
+@keyframes bob{from{transform:translateY(-14px) rotate(var(--a0))}to{transform:translateY(16px) rotate(var(--a1))}}
+#bgfx .tw{position:absolute;width:14px;height:14px;background:var(--yl);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1.2) rotate(90deg);opacity:1}}
+#marq{position:fixed;left:0;bottom:0;width:100%;height:62px;background:var(--nv);border-top:6px solid var(--yl);overflow:hidden;pointer-events:none;z-index:1}
+#marq .tr{position:absolute;left:0;top:7px;display:flex;gap:14px;white-space:nowrap;animation:marq 40s linear infinite}
+#marq .card{position:relative;width:34px;height:46px;padding:2px;border-radius:4px;box-shadow:none;flex:none}
+#marq .card svg{width:24px;height:24px}
+#marq .lbl{color:var(--yl);font-weight:900;font-size:16px;letter-spacing:.2em;align-self:center;margin:0 14px}
+@keyframes marq{to{transform:translateX(-50%)}}
+#lobby .in{padding-bottom:100px!important;z-index:2}
+.logo{animation:logobob 3.2s ease-in-out infinite}
+@keyframes logobob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes hop{0%,82%,100%{transform:none}88%{transform:translateY(-12px) rotate(-4deg)}94%{transform:translateY(2px)}}
+@media (max-width:520px){.logo .big{font-size:40px}.logo .l1{font-size:22px}.badge{width:72px;height:72px}.badge svg{width:84px;height:84px}.logo .l2{gap:10px}.fan{transform:scale(.82);margin:-8px 0 -12px}.ribbon{font-size:12px;padding:6px 14px}}
 /* ===== 遊ぶ画面（1440×810を縮小） ===== */
 #game{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#3E4659}
 #stage{position:relative;width:1440px;height:810px;flex:none;overflow:hidden;background:radial-gradient(ellipse at 55% 50%,var(--plane) 55%,#556077 100%)}
@@ -235,7 +263,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .bk-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2B3A70,#1B223F);animation:fade .3s both}
 .bk-title{position:absolute;left:0;right:0;top:40px;text-align:center;color:var(--cr);font-size:52px;font-weight:900;letter-spacing:.12em;animation:popin .5s both}
 .bk-title span{display:block;font-size:15px;letter-spacing:.4em;color:var(--yl)}
-.bk-svg{position:absolute;left:0;top:0;width:1440px;height:810px}
+.bk-svg{position:absolute;left:0;top:0;width:100%;height:100%}
 .bk-ln{fill:none;stroke:rgba(255,255,255,.2);stroke-width:4;stroke-linejoin:round}
 .bk-ln.on{stroke:var(--yl)}
 .bk-ln.lit{stroke:var(--yl);stroke-dasharray:1200;stroke-dashoffset:1200;animation:drawln .7s forwards}
@@ -249,7 +277,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .bk-row.won{background:var(--yl)}.bk-row.lost{opacity:.4;text-decoration:line-through}
 .bk-row.q{color:rgba(35,48,94,.35)}.bk-row.bye{color:rgba(35,48,94,.5);font-size:13px}
 .bk-row.pop{animation:coin .5s}
-.bk-chip{position:absolute;width:230px;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--yl);color:var(--nv);font-weight:900;border-radius:10px;box-shadow:0 10px 18px rgba(0,0,0,.45);transition:left .65s cubic-bezier(.5,0,.3,1),top .65s cubic-bezier(.5,0,.3,1);z-index:5}
+.bk-chip{position:absolute;width:230px;overflow:hidden;white-space:nowrap;transition:left .65s cubic-bezier(.5,0,.3,1),top .65s cubic-bezier(.5,0,.3,1),width .65s;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--yl);color:var(--nv);font-weight:900;border-radius:10px;box-shadow:0 10px 18px rgba(0,0,0,.45);transition:left .65s cubic-bezier(.5,0,.3,1),top .65s cubic-bezier(.5,0,.3,1);z-index:5}
 .bk-next{position:absolute;left:50%;bottom:34px;transform:translate(-50%,200px);display:flex;align-items:center;gap:18px;background:var(--cr);padding:14px 28px;border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.3);transition:transform .55s cubic-bezier(.3,1.5,.5,1);white-space:nowrap}
 .bk-next.show{transform:translate(-50%,0)}
 .bk-next span{font-weight:800;font-size:14px}.bk-next b{font-size:24px;font-weight:900;display:flex;align-items:center;gap:8px}
@@ -262,6 +290,61 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .bk-row .wn{margin-left:auto;font-size:13px;font-weight:900;color:var(--rd)}
 .bk-row.cur{box-shadow:inset 4px 0 0 var(--rd)}
 .bk-note{position:absolute;left:50%;top:128px;transform:translateX(-50%) rotate(-2deg);background:var(--rd);color:var(--cr);font-size:22px;font-weight:900;padding:6px 22px;border-radius:12px;animation:stamp .45s .6s cubic-bezier(.3,1.8,.5,1) both;z-index:6}
+
+/* ===== スマホの縦画面（810×1440の台） ===== */
+body.ingame .snd{display:none}
+#bSnd2.off .wave{display:none}#bSnd2:not(.off) .x{display:none}
+#bSheet{display:none}#bSheet .kk{fill:var(--cr)}
+.portrait #bSheet{display:flex}
+.portrait #todo{top:24px;font-size:20px;padding:14px 30px;max-width:780px}
+.portrait #todo em{font-size:24px}
+.portrait #tut{left:24px;top:84px}
+.portrait #tabs{left:300px;top:84px}
+.portrait #menu{right:24px;top:84px;flex-wrap:wrap;width:136px;justify-content:flex-end}
+.portrait #menu .paper{width:60px;height:60px}.portrait #menu svg{width:30px;height:30px}
+.portrait #plist{left:300px;top:186px;flex-direction:row;flex-wrap:wrap;width:486px;align-items:center}
+.portrait #zOp{left:24px!important;top:360px!important;width:762px!important;height:170px!important}
+.portrait #zMy{left:24px!important;top:680px!important;width:762px!important;height:170px!important}
+.portrait #opChT{left:60px!important;top:376px!important}.portrait #opLfT{left:640px!important;top:376px!important}
+.portrait #opCh{left:60px!important;top:414px!important}.portrait #opLf{left:640px!important;top:414px!important}
+.portrait #myChT{left:60px!important;top:696px!important}.portrait #myLfT{left:640px!important;top:696px!important}
+.portrait #myCh{left:60px!important;top:734px!important}.portrait #myLf{left:640px!important;top:734px!important}
+.portrait #opZT{left:24px!important;top:322px!important}.portrait #opHT{left:540px!important;top:322px!important}
+.portrait #opHand{left:690px!important;top:284px!important}
+.portrait #myZT{left:540px!important;top:642px!important}
+.portrait #myHT{left:520px!important;top:858px!important}
+.portrait #myTag{left:60px;top:806px}
+.portrait #result{left:140px;top:540px;width:640px}
+.portrait .tray{left:24px;top:880px}
+.portrait #opSt{left:405px;top:1066px;font-size:16px}
+.portrait #acts{left:205px;right:auto;top:1110px;bottom:auto;width:400px}
+.portrait #why{font-size:18px}.portrait #bGo{font-size:30px;padding:20px}
+.portrait #basics .card,.portrait #hand .card{width:100px;height:140px}
+.portrait #sheet{display:none;left:105px;top:240px;width:600px;transform:none;padding:22px;z-index:70;box-shadow:0 0 0 2000px rgba(15,20,40,.6)}
+.portrait #sheet.open{display:flex}
+.portrait #sheet .rn{font-size:18px}.portrait #sheet .re{font-size:15px}.portrait #sheet .ib{width:40px;height:40px}.portrait #sheet .ib svg{width:30px;height:30px}
+.portrait #band{top:640px}
+.portrait #cut .stripe{top:250px;height:940px}
+.portrait #cut .side{width:520px;height:330px}
+.portrait #cut .side.L{left:145px;top:820px;animation-name:inU}
+.portrait #cut .side.R{left:145px;right:auto;top:300px;animation-name:inD}
+.portrait #cut .side.R .who{order:2}
+.portrait #cut .vs{left:405px;top:715px}
+.portrait #cut .stamp{top:140px;font-size:56px}
+.portrait #pick .cs{flex-wrap:wrap;justify-content:center}
+.portrait #over .paper{min-width:0;width:700px}
+@keyframes inU{from{transform:translateY(700px)}}
+@keyframes inD{from{transform:translateY(-700px)}}
+@keyframes lungeU{0%{transform:none}35%{transform:translateY(-190px) rotate(-6deg) scale(1.08)}100%{transform:none}}
+@keyframes lungeD{0%{transform:none}35%{transform:translateY(190px) rotate(6deg) scale(1.08)}100%{transform:none}}
+@keyframes bounceU{0%{transform:none}35%{transform:translateY(-160px)}55%{transform:translateY(50px) rotate(8deg)}100%{transform:none}}
+@keyframes bounceD{0%{transform:none}35%{transform:translateY(160px)}55%{transform:translateY(-50px) rotate(-8deg)}100%{transform:none}}
+@keyframes knockU{0%,30%{transform:none}50%{transform:translateY(150px) rotate(18deg)}100%{transform:translateY(90px) rotate(10deg);opacity:.75}}
+@keyframes knockD{0%,30%{transform:none}50%{transform:translateY(-150px) rotate(-18deg)}100%{transform:translateY(-90px) rotate(-10deg);opacity:.75}}
+@keyframes reflU{0%{transform:none}35%{transform:translateY(-190px)}60%{transform:translateY(160px) rotate(16deg)}100%{transform:translateY(90px) rotate(10deg);opacity:.75}}
+@keyframes reflD{0%{transform:none}35%{transform:translateY(190px)}60%{transform:translateY(-160px) rotate(-16deg)}100%{transform:translateY(-90px) rotate(-10deg);opacity:.75}}
+.portrait .bk-champ{left:230px;top:520px}
+.portrait .bk-title{top:60px}
 /* あそびかたのプレビュー */
 #tut{position:absolute;left:40px;top:40px;width:252px;z-index:15;cursor:pointer;background:var(--nv);border-radius:16px;padding:6px 6px 0;box-shadow:0 8px 20px rgba(35,48,94,.25);animation:rise .5s .6s both;transition:transform .2s}
 #tut:hover{transform:scale(1.03)}
@@ -309,7 +392,9 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 <button class="snd" id="bSnd" aria-label="音のオンとオフ"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="18" width="10" height="12" rx="2"/><path d="M16 18 L28 8 V40 L16 30 Z"/><g class="wave"><rect x="33" y="19" width="4" height="10" rx="2"/><rect x="39" y="14" width="4" height="20" rx="2"/></g><g class="x"><rect x="31" y="22" width="14" height="4" rx="2" transform="rotate(45 38 24)"/><rect x="31" y="22" width="14" height="4" rx="2" transform="rotate(-45 38 24)"/></g></svg></button>
 
 <div id="lobby">
+ <div id="bgfx"><div class="sun"></div><div class="lay" data-d="10" id="lay1"></div><div class="lay" data-d="24" id="lay2"></div></div>
  <div id="floaters"></div>
+ <div id="marq"><div class="tr" id="marqTr"></div></div>
  <div class="in">
   <div class="logo" aria-label="なあ、これ、やろうぜ">
    <div class="l1" id="l1"></div>
@@ -350,8 +435,8 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 <div id="tutBig" class="hidden"><div id="tutBigBox"></div><span>クリックで閉じる</span></div>
 <div id="game" class="hidden">
  <div id="stage">
-  <div class="zone" style="left:410px;top:112px;width:520px;height:156px"></div>
-  <div class="zone" style="left:410px;top:330px;width:520px;height:156px"></div>
+  <div class="zone" id="zOp" style="left:410px;top:112px;width:520px;height:156px"></div>
+  <div class="zone" id="zMy" style="left:410px;top:330px;width:520px;height:156px"></div>
   <div class="tray"></div>
   <div id="opCards"></div>
   <div id="opHand" style="position:absolute;left:944px;top:128px"></div>
@@ -373,6 +458,8 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
   </div>
   <div id="todo"></div>
   <div id="menu">
+   <button class="paper" id="bSheet" aria-label="効果の早見表"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="5"/><rect class="kk" x="16" y="14" width="16" height="4" rx="2"/><rect class="kk" x="16" y="22" width="16" height="4" rx="2"/><rect class="kk" x="16" y="30" width="10" height="4" rx="2"/></svg></button>
+   <button class="paper" id="bSnd2" aria-label="音のオンとオフ"></button>
    <button class="paper" id="bExit" aria-label="入口にもどる"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="11" width="32" height="5" rx="2.5"/><rect x="8" y="21.5" width="32" height="5" rx="2.5"/><rect x="8" y="32" width="32" height="5" rx="2.5"/></svg></button>
    <div class="paper" role="img" aria-label="通信状態" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center"><span id="netDot"></span></div>
   </div>
@@ -491,7 +578,10 @@ const SND=(()=>{
   get on(){return on}
  };
 })();
-function sndBtn(){$('bSnd').classList.toggle('off',!SND.on)}
+function sndBtn(){$('bSnd').classList.toggle('off',!SND.on);const b2=$('bSnd2');if(b2){b2.classList.toggle('off',!SND.on)}}
+$('bSnd2').innerHTML=$('bSnd').innerHTML;$('bSnd2').onclick=e=>{e.stopPropagation();SND.start();SND.toggle();sndBtn()};
+$('bSheet').onclick=e=>{e.stopPropagation();SND.play('click');$('sheet').classList.toggle('open')};
+$('sheet').onclick=()=>{if(PORT)$('sheet').classList.remove('open')};
 sndBtn();
 $('bSnd').onclick=e=>{e.stopPropagation();SND.start();SND.toggle();sndBtn()};
 addEventListener('pointerdown',()=>SND.start(),{once:false,passive:true});
@@ -524,9 +614,23 @@ const CROWN='<rect x="8" y="32" width="32" height="8" rx="2"/><rect x="8" y="16"
 
 /* ===== 入口の演出 ===== */
 (function title(){
- const put=(el,txt,d0)=>{$(el).innerHTML=[...txt].map((c,i)=>`<span class="ch" style="animation-delay:${d0+i*.07}s">${c}</span>`).join('')};
+ let ci=0;const put=(el,txt,d0)=>{$(el).innerHTML=[...txt].map((c,i)=>`<span class="ch" style="animation:popin .6s ${d0+i*.07}s cubic-bezier(.3,1.8,.5,1) both,hop 5s ${2+(ci++)*.09}s ease-in-out infinite">${c}</span>`).join('')};
  put('l1','なあ、',.05);put('l2a','これ',.3);put('l2b','やろうぜ',.75);
  $('badge').innerHTML=svg(FIST);
+ // 背景：回る光、ふわふわ動く図形（2段の奥行き）、きらめき、下を流れるカードの帯
+ const cols=['#F5A623','#E0412F','#2B6CD4','#1F9A5A','#23305E','#F49AB0'],kinds=['dot','ring','sq','half','plus'];
+ const mk=(n,big)=>{let h='';for(let i=0;i<n;i++){const c=cols[rnd(cols.length)],k=kinds[rnd(kinds.length)],sz=big?40+rnd(60):16+rnd(26);
+  h+=`<div class="sh ${k}" style="left:${rnd(100)}%;top:${rnd(100)}%;width:${sz}px;height:${k==='half'?sz/2:sz}px;background:${c};border-color:${c};--c:${c};--a0:${rnd(60)-30}deg;--a1:${rnd(120)-60}deg;opacity:${big?.9:.55};animation-duration:${3+Math.random()*4}s;animation-delay:-${Math.random()*4}s"></div>`}return h};
+ $('lay1').innerHTML=mk(16,false);$('lay2').innerHTML=mk(9,true);
+ let tw='';for(let i=0;i<12;i++)tw+=`<div class="tw" style="left:${rnd(100)}%;top:${rnd(90)}%;animation-delay:${Math.random()*2.4}s;animation-duration:${1.8+Math.random()*1.6}s"></div>`;
+ $('lay1').insertAdjacentHTML('beforeend',tw);
+ const strip=[...Object.keys(C),...Object.keys(C)].map((k,i)=>(i%7===3?'<span class="lbl">なあ、これやろうぜ</span>':'')+face(k,'','')).join('');
+ $('marqTr').innerHTML=strip+strip;
+ // マウスやスマホの傾きに少しついてくる
+ const par=(x,y)=>{document.querySelectorAll('#bgfx .lay').forEach(l=>{const d=+l.dataset.d;l.style.transform=`translate(${x*d}px,${y*d}px)`})};
+ addEventListener('pointermove',e=>{if(!$('lobby').classList.contains('hidden'))par(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5)},{passive:true});
+ addEventListener('deviceorientation',e=>{if(e.gamma!=null&&!$('lobby').classList.contains('hidden'))par(Math.max(-1,Math.min(1,e.gamma/40))*.5,Math.max(-1,Math.min(1,(e.beta-40)/40))*.5)},{passive:true});
+
  const fan=['barrier','charge','attack','revo','reflect','heal','steal'];
  $('fan').innerHTML=fan.map((k,i)=>{const r=(i-3)*13;return face(k,'',`--r:${r}deg;animation-delay:${.9+i*.07}s`)}).join('');
  const ks=Object.keys(C);let h='';
@@ -916,11 +1020,19 @@ function brDuration(br){return 1600+(br.fresh||[]).length*1100+(br.next?2600:0)+
 function brLayout(n){
  const ks=roundSizes(n),R=ks.length-1,cnt=ks.slice(0,R).map(slotsCount);
  const kind=(r,j)=>ks[r]%2&&j===cnt[r]-1?'t':'p';
- const pos=(r,j)=>{const W=1180,x=130+r*(R>1?(W-230)/(R-1):0)+(R===1?(W-230)/2:0);const h=kind(r,j)==='t'?120:80;const cy=190+(j+.5)*500/cnt[r];return {x,top:cy-h/2,cy,h}};
+ const pos=(r,j)=>{
+  const h=kind(r,j)==='t'?144:80;
+  if(PORT){ // 縦画面：ラウンドを上から下へ
+   const w=Math.min(230,810/cnt[r]-16),cx=(j+.5)*810/cnt[r],cy=R>1?300+r*(820/(R-1)):640;
+   return {x:cx-w/2,w,top:cy-h/2,cy,h,cx,out:[cx,cy+h/2],inn:[cx,cy-h/2]};
+  }
+  const x=130+r*(R>1?950/(R-1):0)+(R===1?475:0),cy=190+(j+.5)*500/cnt[r];
+  return {x,w:230,top:cy-h/2,cy,h,cx:x+115,out:[x+230,cy],inn:[x,cy]};
+ };
  return {ks,R,cnt,kind,pos};
 }
 function showBracket(br){
- brOn=true;brTimers.forEach(clearTimeout);brTimers=[];
+ fit();brOn=true;brTimers.forEach(clearTimeout);brTimers=[];
  const el=$('bracket'),L=brLayout(br.n),R=L.R;
  const nm=g=>g==null?'':br.names[g];
  const freshSet=new Set((br.fresh||[]).map(f=>f[0]+','+f[1]));
@@ -936,7 +1048,7 @@ function showBracket(br){
  let html='<div class="bk-bg"></div><div class="bk-title">TOURNAMENT<span>トーナメント表</span></div>',lines='';
  const curG=br.next&&br.rounds[br.next[0]][br.next[1]].k==='t'?br.rounds[br.next[0]][br.next[1]].games[br.next[2]]:null;
  for(let r=0;r<R;r++){
-  html+=`<div class="bk-rl" style="left:${L.pos(r,0).x}px">${roundName(r,R)}</div>`;
+  {const p0=L.pos(r,0);html+=PORT?`<div class="bk-rl" style="left:0;width:810px;top:${p0.cy-112}px">${roundName(r,R)}</div>`:`<div class="bk-rl" style="left:${p0.x}px">${roundName(r,R)}</div>`}
   for(let j=0;j<L.cnt[r];j++){
    const s=disp[r][j],P=L.pos(r,j),isNext=br.next&&br.next[0]===r&&br.next[1]===j,isFresh=freshSet.has(r+','+j);
    const decided=s.w!=null&&!isFresh,size=s.k==='t'?3:2;
@@ -947,13 +1059,14 @@ function showBracket(br){
     const won=decided&&s.w===g,lost=decided&&s.w!==g,cur=curG&&isNext&&(curG[0]===g||curG[1]===g);
     rows+=`<div class="bk-row${won?' won':''}${lost?' lost':''}${cur?' cur':''}" data-g="${g}"><i style="background:${PCOL[g%8]}"></i>${nm(g)}${s.k==='t'&&s.wins?`<b class="wn">${s.wins[i]}勝</b>`:''}</div>`;
    }
-   html+=`<div class="bk-m${isNext?' next':''}${s.k==='t'?' trio':''}" id="bm${r}_${j}" style="left:${P.x}px;top:${P.top}px">${s.k==='t'?'<div class="bk-tl">3人リーグ（総当たり）</div>':''}${rows}</div>`;
-   if(r<R-1){const [nj]=feed(L.ks[r+1],j),Q=L.pos(r+1,nj);const x1=P.x+230,y1=P.cy,x2=Q.x,y2=Q.cy,mx=(x1+x2)/2;
-    lines+=`<path id="bl${r}_${j}" d="M${x1} ${y1} H${mx} V${y2} H${x2}" class="bk-ln${decided?' on':''}"/>`}
+   html+=`<div class="bk-m${isNext?' next':''}${s.k==='t'?' trio':''}" id="bm${r}_${j}" style="left:${P.x}px;top:${P.top}px;width:${P.w}px">${s.k==='t'?'<div class="bk-tl">3人リーグ（総当たり）</div>':''}${rows}</div>`;
+   if(r<R-1){const [nj]=feed(L.ks[r+1],j),Q=L.pos(r+1,nj);const [x1,y1]=P.out,[x2,y2]=Q.inn;
+    const d=PORT?`M${x1} ${y1} V${(y1+y2)/2} H${x2} V${y2}`:`M${x1} ${y1} H${(x1+x2)/2} V${y2} H${x2}`;
+    lines+=`<path id="bl${r}_${j}" d="${d}" class="bk-ln${decided?' on':''}"/>`}
   }
  }
  if(br.champ!=null)html+=`<div class="bk-champ"><div class="crown">${svg(CROWN)}</div><b>${nm(br.champ)}</b><span>優勝！</span></div>`;
- html=html.replace('<div class="bk-title">',`<svg class="bk-svg" viewBox="0 0 1440 810" aria-hidden="true">${lines}</svg><div class="bk-title">`);
+ html=html.replace('<div class="bk-title">',`<svg class="bk-svg" viewBox="0 0 ${PORT?810:1440} ${PORT?1440:810}" aria-hidden="true">${lines}</svg><div class="bk-title">`);
  if(br.note)html+=`<div class="bk-note">${br.note}</div>`;
  if(br.next&&br.champ==null){
   const s=br.rounds[br.next[0]][br.next[1]],pr=s.k==='p'?s.p:[s.games[br.next[2]][0],s.games[br.next[2]][1]];
@@ -961,7 +1074,7 @@ function showBracket(br){
  }
  if(br.champ!=null)html+=`<div class="bk-btns"><button class="btn sub" onclick="location.href=location.pathname">入口にもどる</button></div>`;
  el.innerHTML=html;el.classList.remove('hidden');$('over').classList.add('hidden');$('cut').classList.add('hidden');
- if(!$('lobby').classList.contains('hidden')){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');fit()}
+ if(!$('lobby').classList.contains('hidden')){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');document.body.classList.add('ingame');fit()}
  SND.play('band');
  // 勝った人の名前が次の枠へ進むアニメーション
  let t=900;
@@ -975,9 +1088,9 @@ function showBracket(br){
    if(r<R-1){
     const P=L.pos(r,j),[nj,ri]=feed(L.ks[r+1],j),Q=L.pos(r+1,nj),off=s.k==='t'?24:0;
     const chip=document.createElement('div');chip.className='bk-chip';chip.innerHTML=`<i style="background:${PCOL[w%8]}"></i>${nm(w)}`;
-    chip.style.left=P.x+'px';chip.style.top=(P.top+off+s.p.indexOf(w)*40)+'px';el.appendChild(chip);
+    chip.style.width=P.w+'px';chip.style.left=P.x+'px';chip.style.top=(P.top+off+s.p.indexOf(w)*40)+'px';el.appendChild(chip);
     const qoff=L.kind(r+1,nj)==='t'?24:0;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{chip.style.left=Q.x+'px';chip.style.top=(Q.top+qoff+ri*40)+'px'}));
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{chip.style.width=Q.w+'px';chip.style.left=Q.x+'px';chip.style.top=(Q.top+qoff+ri*40)+'px'}));
     brTimers.push(setTimeout(()=>{SND.play('place');const tb=$(`bm${r+1}_${nj}`);if(tb){const rw=tb.querySelectorAll('.bk-row')[ri];if(rw){rw.className='bk-row pop';rw.innerHTML=chip.innerHTML}}chip.remove()},700));
    }
   },t));
@@ -991,14 +1104,31 @@ function showBracket(br){
 
 /* ===== 画面 ===== */
 let V=null,sel={b:null,sp:null},endAt=0,prev=null,cutting=false,cutRound=0,bandRound=0,lastTick=-1,cutSkip=null;
-function fit(){const s=Math.min(innerWidth/1440,innerHeight/810);$('stage').style.transform=`scale(${s})`}
+let PORT=false;
+// 横画面は1440×810、スマホの縦画面は810×1440の台で遊ぶ
+const LAY={
+ land:{opb:[590,131,-4],ops:[690,133,5],op1:[640,131,-3],myb:[590,349,-2],mys:[690,350,3],deck:[300,254],bas:[318,106,592],hand:[750,104,592],flMy:[840,372],flOp:[840,154],
+  cutL:[300,300],cutR:[1020,300],spL:[370,400],spR:[1070,400]},
+ port:{opb:[310,386,-4],ops:[410,388,5],op1:[360,386,-3],myb:[310,706,-2],mys:[410,707,3],deck:[30,546],bas:[42,106,896],hand:[590,104,896],flMy:[650,736],flOp:[650,416],
+  cutL:[330,900],cutR:[330,380],spL:[405,1000],spR:[405,470]}
+};
+const G=()=>PORT?LAY.port:LAY.land;
+const at=(p,extra='')=>`left:${p[0]}px;top:${p[1]}px;--r:${p[2]}deg;transform:rotate(${p[2]}deg)${extra}`;
+function fit(){
+ const port=innerHeight>innerWidth*1.05,ch=port!==PORT;PORT=port;
+ const st=$('stage');st.classList.toggle('portrait',PORT);
+ const W=PORT?810:1440,H=PORT?1440:810;st.style.width=W+'px';st.style.height=H+'px';
+ st.style.transform=`scale(${Math.min(innerWidth/W,innerHeight/H)})`;
+ if(ch&&V){const p=prev;render(V);prev=p}
+}
 addEventListener('resize',fit);
+setTimeout(fit,0);
 function pips(el,n,cls,prevN){
  el.innerHTML=[0,1,2].map(i=>{let c=i<n?cls:'';if(prevN!=null){if(i<n&&i>=prevN)c+=' new';if(i>=n&&i<prevN)c+=cls==='life'?' lost':' spent'}return `<span class="${c}"></span>`}).join('');
 }
-const OPB='left:590px;top:131px;--r:-4deg;transform:rotate(-4deg);--fy:-160px',OPS='left:690px;top:133px;--r:5deg;transform:rotate(5deg);--fy:-160px';
-const MYB='left:590px;top:349px;--r:-2deg;transform:rotate(-2deg)',MYS='left:690px;top:350px;--r:3deg;transform:rotate(3deg)';
-const SLOTS=`<div class="slot" style="left:590px;top:349px">${svg(FIST)}</div><div class="slot" style="left:690px;top:349px">${svg(FIST)}</div>`;
+let OPB,OPS,MYB,MYS,SLOTS;
+function layConsts(){const g=G();OPB=at(g.opb,';--fy:-160px');OPS=at(g.ops,';--fy:-160px');MYB=at(g.myb);MYS=at(g.mys);
+ SLOTS=`<div class="slot" style="left:${g.myb[0]}px;top:${g.myb[1]}px">${svg(FIST)}</div><div class="slot" style="left:${g.mys[0]}px;top:${g.myb[1]}px">${svg(FIST)}</div>`}
 let shown={my:{life:3,charge:0},op:{life:3,charge:0}};
 function numTags(my,op){$('myChT').textContent='チャージ '+my.charge+' / 3';$('opChT').textContent='チャージ '+op.charge+' / 3';$('myLfT').textContent='ライフ '+my.life+' / 3';$('opLfT').textContent='ライフ '+op.life+' / 3'}
 function showNums(my,op,anim){
@@ -1010,10 +1140,11 @@ function showNums(my,op,anim){
 }
 function floatNum(x,y,t,col){const d=document.createElement('div');d.className='fnum';d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';if(col)d.style.webkitTextStrokeColor=col;$('float').appendChild(d);setTimeout(()=>d.remove(),1300)}
 function render(v){
+ layConsts();
  if(V&&v.mid!=null&&V.mid!==v.mid){prev=null;bandRound=0;cutRound=0;sel={b:null,sp:null};cutting=false;$('cut').classList.add('hidden');$('over').classList.add('hidden');$('result').classList.add('hidden');shown={my:{life:v.my.life,charge:v.my.charge},op:{life:v.op.life,charge:v.op.charge}}}
  const first=!V;V=v;
  $('stage').classList.toggle('spec',!!v.spec);
- if(first){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');fit();shown={my:{life:v.my.life,charge:v.my.charge},op:{life:v.op.life,charge:v.op.charge}}}
+ if(first){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');document.body.classList.add('ingame');fit();shown={my:{life:v.my.life,charge:v.my.charge},op:{life:v.op.life,charge:v.op.charge}}}
  if(prev&&v.round<prev.round){bandRound=0;cutRound=0}
  const isNewRound=!prev||prev.round!==v.round;
  if(isNewRound){sel={b:null,sp:null};$('result').classList.add('hidden')}
@@ -1030,7 +1161,7 @@ function render(v){
  }
  // 山札と相手の手札の枚数
  const dn=Math.min(3,Math.max(1,Math.ceil(v.deckN/10)));
- $('deck').innerHTML=v.deckN?[...Array(dn)].map((_,k)=>back('s','',`left:${300+(dn-1-k)*2}px;top:${254+(dn-1-k)*4}px;transform:rotate(${k%2?1:-1}deg)`)).join(''):'';
+ $('deck').innerHTML=v.deckN?[...Array(dn)].map((_,k)=>back('s','',`left:${G().deck[0]+(dn-1-k)*2}px;top:${G().deck[1]+(dn-1-k)*4}px;transform:rotate(${k%2?1:-1}deg)`)).join(''):'';
  const shownOpHand=v.op.hand&&v.op.show&&v.op.show.sp&&v.phase==='choose'?(()=>{const h=v.op.hand.slice();h.splice(h.indexOf(v.op.show.sp),1);return h})():v.op.hand;
  $('opHand').innerHTML=shownOpHand?shownOpHand.map((id,k)=>face(id,'f',`left:${k*54}px;top:0;transform:rotate(${k*4-2}deg)`)).join(''):[...Array(v.op.handN)].map((_,k)=>back('s','',`left:${k*24}px;top:${k*4}px;transform:rotate(${k*6-3}deg)`)).join('');
  // 場のカード
@@ -1043,7 +1174,7 @@ function render(v){
   if(opPlaced)SND.play('place');
   // 何枚伏せたかはオープンまで見せない（いつも1つの山に見える）
   if(v.spec&&v.op.show)$('opCards').innerHTML=face(v.op.show.b,opPlaced?'place':'',OPB)+(v.op.show.sp?face(v.op.show.sp,opPlaced?'place':'',OPS):'');
-  else $('opCards').innerHTML=v.op.picked?back('b',opPlaced?'place':'','left:640px;top:131px;--r:-3deg;transform:rotate(-3deg);--fy:-160px'):'';
+  else $('opCards').innerHTML=v.op.picked?back('b',opPlaced?'place':'',at(G().op1,';--fy:-160px')):'';
   const mp=v.my.pick,myPlaced=mp&&!(prev&&prev.round===v.round&&prev.my.pick);
   // 自分のカードも伏せて置く（中身は自分の画面の札にだけ出す）
   if(v.spec&&mp)$('myCards').innerHTML=face(mp.b,myPlaced?'place':'',MYB)+(mp.sp!=null?face(v.my.hand[mp.sp],myPlaced?'place':'',MYS):'');
@@ -1108,7 +1239,7 @@ function renderTray(){
  $('basics').innerHTML=BASICS.map((b,i)=>{
   const why=basicWhy(p,b),on=sel.b===b,used=pk&&pk.b===b;
   const cls=(on?' sel':'')+(!choosing||why?' no':' can')+(used?' ghost':'');
-  return `<div class="card ${C[b].c}${cls}" data-b="${b}" title="${why}" style="left:${318+i*106}px;top:${592-(on?24:0)}px;transform:rotate(${(i-1)*3}deg)">${svg(C[b].s)}<span class="mn">${C[b].n}</span></div>`;
+  return `<div class="card ${C[b].c}${cls}" data-b="${b}" title="${why}" style="left:${G().bas[0]+i*G().bas[1]}px;top:${G().bas[2]-(on?24:0)}px;transform:rotate(${(i-1)*3}deg)">${svg(C[b].s)}<span class="mn">${C[b].n}</span></div>`;
  }).join('');
  // 特殊カードの手札
  const n=v.my.hand.length,mid=(n-1)/2;
@@ -1117,7 +1248,7 @@ function renderTray(){
   if(v.spec&&v.my.pick&&v.my.pick.sp===k&&v.phase==='choose')return '';
   const why=sel.b?spWhy(p,sel.b,id):'',on=sel.sp===k;
   const cls=v.spec?'':(on?' sel':'')+(!choosing||why?' no':' can');
-  return `<div class="card ${C[id].c}${cls}" data-k="${k}" title="${why}" style="left:${750+(k-mid)*104}px;top:${592+Math.abs(k-mid)*8-(on?24:0)}px;transform:rotate(${(k-mid)*6}deg)">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
+  return `<div class="card ${C[id].c}${cls}" data-k="${k}" title="${why}" style="left:${G().hand[0]+(k-mid)*G().hand[1]}px;top:${G().hand[2]+Math.abs(k-mid)*8-(on?24:0)}px;transform:rotate(${(k-mid)*6}deg)">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
  }).join('');
  $('basics').querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
   if(!(V.phase==='choose'&&!V.my.pick&&!cutting))return;
@@ -1173,12 +1304,12 @@ async function startCut(v){
   SND.play('flip');
   await step(650);
   const cardEl=(i)=>$(i===v.me?'cL':'cR');
-  const anim=(i,name)=>{const el=cardEl(i);el.style.animation='none';void el.offsetWidth;el.style.animation=`${name}${side(i)==='L'?'L':'R'} .8s cubic-bezier(.3,1.2,.5,1) both`};
+  const anim=(i,name)=>{const el=cardEl(i);el.style.animation='none';void el.offsetWidth;el.style.animation=`${name}${PORT?(side(i)==='L'?'U':'D'):(side(i)==='L'?'L':'R')} .8s cubic-bezier(.3,1.2,.5,1) both`};
   const animN=(i,name)=>{const el=cardEl(i);el.style.animation='none';void el.offsetWidth;el.style.animation=`${name} .8s cubic-bezier(.3,1.2,.5,1) both`};
   const fx=$('cfx');
   const stamp=(t,c='')=>{fx.querySelectorAll('.stamp').forEach(s=>s.remove());const s=document.createElement('div');s.className='stamp '+c;s.textContent=t;fx.appendChild(s)};
-  const burst=(i,t,c='')=>{const b=document.createElement('div');b.className='burst '+c;b.textContent=t;b.style.left=(side(i)==='L'?300:1020)+'px';b.style.top='300px';fx.appendChild(b)};
-  const sparks=(i)=>{const cx=side(i)==='L'?370:1070;for(let k=0;k<12;k++){const s=document.createElement('div');s.className='spark';const a=k/12*Math.PI*2;s.style.left=cx+'px';s.style.top='400px';s.style.setProperty('--dx',Math.cos(a)*140+'px');s.style.setProperty('--dy',Math.sin(a)*140+'px');s.style.background=['#F5A623','#fff','#E0412F'][k%3];fx.appendChild(s)}};
+  const burst=(i,t,c='')=>{const b=document.createElement('div');b.className='burst '+c;b.textContent=t;const bp=side(i)==='L'?G().cutL:G().cutR;b.style.left=bp[0]+'px';b.style.top=bp[1]+'px';fx.appendChild(b)};
+  const sparks=(i)=>{const sp=side(i)==='L'?G().spL:G().spR,cx=sp[0];for(let k=0;k<12;k++){const s=document.createElement('div');s.className='spark';const a=k/12*Math.PI*2;s.style.left=cx+'px';s.style.top=sp[1]+'px';s.style.setProperty('--dx',Math.cos(a)*140+'px');s.style.setProperty('--dy',Math.sin(a)*140+'px');s.style.background=['#F5A623','#fff','#E0412F'][k%3];fx.appendChild(s)}};
   const shake=()=>{const s=$('stage');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')};
   if(v.rev.nul){[...cut.querySelectorAll('.cs .card')].filter(c=>!c.classList.contains('nv')).forEach(c=>c.classList.add('gray'))}
   const evs=v.rev.ev.filter(e=>e.k!=='charge'),charges=v.rev.ev.filter(e=>e.k==='charge');
@@ -1207,10 +1338,10 @@ function finishCut(v){
  showNums({life:cur.my.life,charge:cur.my.charge},{life:cur.op.life,charge:cur.op.charge},true);
  if(cur.rev){
   const r=cur.rev;
-  if(r.before.my.life>cur.my.life)floatNum(840,372,'-'+(r.before.my.life-cur.my.life),'#C8341E');
-  if(r.before.op.life>cur.op.life)floatNum(840,154,'-'+(r.before.op.life-cur.op.life),'#C8341E');
-  if(cur.my.life>r.before.my.life)floatNum(840,372,'+1','#1F9A5A');
-  if(cur.op.life>r.before.op.life)floatNum(840,154,'+1','#1F9A5A');
+  if(r.before.my.life>cur.my.life)floatNum(G().flMy[0],G().flMy[1],'-'+(r.before.my.life-cur.my.life),'#C8341E');
+  if(r.before.op.life>cur.op.life)floatNum(G().flOp[0],G().flOp[1],'-'+(r.before.op.life-cur.op.life),'#C8341E');
+  if(cur.my.life>r.before.my.life)floatNum(G().flMy[0],G().flMy[1],'+1','#1F9A5A');
+  if(cur.op.life>r.before.op.life)floatNum(G().flOp[0],G().flOp[1],'+1','#1F9A5A');
   if(cur.phase!=='end'){$('result').innerHTML=`<div class="big">${r.big}</div>`+r.lines.map(l=>`<div>${l}</div>`).join('');$('result').classList.remove('hidden')}
  }
  render(cur);
