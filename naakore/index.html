@@ -503,7 +503,7 @@ const C={
  barrier:{n:'バリア',c:'nv',d:'攻撃を防ぐ。2回続けては出せない',s:'<circle cx="24" cy="30" r="18"/><circle class="k" cx="24" cy="30" r="11"/><rect class="k" x="0" y="30" width="48" height="18"/><rect x="4" y="30" width="40" height="5" rx="2.5"/>'},
  charge:{n:'溜める',c:'nv',d:'チャージ+1（最大3）。被弾でライフ-1',s:'<circle cx="10" cy="36" r="5"/><circle cx="21" cy="30" r="7.5"/><circle cx="36" cy="21" r="10.5"/>'},
  attack:{n:'攻撃',c:'nv',d:'チャージ1で攻撃。攻撃どうしはあいこ',s:'<rect x="22" y="5" width="4" height="38" rx="2"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(45 24 24)"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(90 24 24)"/><rect x="22" y="5" width="4" height="38" rx="2" transform="rotate(135 24 24)"/><circle cx="24" cy="24" r="10"/>'},
- pierce:{n:'貫通',c:'rd',d:'攻撃と出す。バリアと反射を貫通',s:'<rect x="21" y="4" width="6" height="14" rx="2"/><rect x="21" y="30" width="6" height="14" rx="2"/><rect x="4" y="21.5" width="34" height="5" rx="2.5"/>'+chev(40,24)},
+ pierce:{n:'貫通',c:'rd',d:'攻撃と出す。バリア・反射・攻撃を貫通',s:'<rect x="21" y="4" width="6" height="14" rx="2"/><rect x="21" y="30" width="6" height="14" rx="2"/><rect x="4" y="21.5" width="34" height="5" rx="2.5"/>'+chev(40,24)},
  amp:{n:'増幅',c:'rd',d:'攻撃と出す。2ダメージ',s:chev(22,24)+chev(40,24)},
  revo:{n:'革命',c:'rd',d:'3チャージ。全部無効で1ダメージ＋ライフ+1',s:'<rect x="9" y="9" width="30" height="7" rx="2"/><rect x="9" y="12" width="7" height="20" rx="3.5"/><rect x="20.5" y="12" width="7" height="24" rx="3.5"/><rect x="32" y="12" width="7" height="20" rx="3.5"/><circle cx="12.5" cy="35" r="4.5"/><circle cx="24" cy="39" r="4.5"/><circle cx="35.5" cy="35" r="4.5"/>'},
  reflect:{n:'反射',c:'bl',d:'受けた攻撃を相手に跳ね返す',s:'<rect x="39" y="6" width="5" height="36" rx="2.5"/><circle cx="30" cy="24" r="6"/><rect x="6" y="21.5" width="16" height="5" rx="2.5"/>'+chevL(8,24)},
@@ -736,8 +736,9 @@ function resolve(){
    else if(yb==='attack'&&eff[x]==='reflect'&&eff[y]!=='pierce'){/* 相手の攻撃を反射した側。あいこにはしない */}
    else if(yb==='attack'){
     const dy=eff[y]==='amp'?2:1;
-    if(d>dy){dmg[y]+=d-dy;ev.push({k:'hit',a:x,d:y,n:d-dy,over:true});lines.push(`${N[x]}の増幅攻撃が押し勝った！ ${N[y]}に${d-dy}ダメージ`)}
-    else if(d===dy&&!tied){tied=true;ev.push({k:'tie'});lines.push('攻撃どうしで あいこ')}
+    if(pierce){dmg[y]+=d;ev.push({k:'hit',a:x,d:y,n:d,pierce:true});lines.push(`${N[x]}の貫通攻撃が 攻撃をつらぬいた！ ${N[y]}に${d}ダメージ`)}
+    else if(d>dy){dmg[y]+=d-dy;ev.push({k:'hit',a:x,d:y,n:d-dy,over:true});lines.push(`${N[x]}の増幅攻撃が押し勝った！ ${N[y]}に${d-dy}ダメージ`)}
+    else if(d===dy&&!tied&&eff[y]!=='pierce'){tied=true;ev.push({k:'tie'});lines.push('攻撃どうしで あいこ')}
    }
    else if(yb==='barrier'&&!pierce){ev.push({k:'block',a:x,d:y});lines.push(`${N[x]}の${tag}攻撃は ${N[y]}のバリアで防がれた`)}
    else if(yb==='charge'&&ys==='dodge'){ev.push({k:'dodge',a:x,d:y});lines.push(`${N[y]}は ${N[x]}の${tag}攻撃を回避した`)}
@@ -857,7 +858,7 @@ function simRound(me,op,A,B){
   if(xb!=='attack')return [0,0];
   const d=xs==='amp'?2:1,pr=xs==='pierce';
   if(ys==='reflect'&&!pr)return [0,d];
-  if(yb==='attack'){if(ys==='reflect'&&!(xs==='pierce'))return [0,0];const dy=ys==='amp'?2:1;return [Math.max(0,d-dy),0]}
+  if(yb==='attack'){if(pr)return [d,0];if(ys==='reflect')return [0,0];const dy=ys==='amp'?2:1;return [Math.max(0,d-dy),0]}
   if(yb==='barrier'&&!pr)return [0,0];
   if(yb==='charge'&&ys==='dodge')return [0,0];
   return [d,0];
