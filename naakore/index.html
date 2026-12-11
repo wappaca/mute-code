@@ -167,14 +167,17 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #plist .av{border-radius:50%;flex:none}
 #plist .nm{font-weight:800}
 #plist .st{font-size:12px;font-weight:500}
-#sheet{position:absolute;left:1056px;top:116px;width:300px;padding:14px 14px 16px;transform:rotate(-1.5deg);display:flex;flex-direction:column;gap:4px}
-#sheet .h{font-size:14px;font-weight:800;letter-spacing:.1em;margin-bottom:4px}
-#sheet .r{display:flex;gap:10px;align-items:center;border-radius:6px;transition:background .2s}
+#sheet{position:absolute;left:1046px;top:96px;width:340px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:2px}
+#sheet .h{font-size:15px;font-weight:900;letter-spacing:.12em;padding-bottom:6px;border-bottom:2px solid rgba(35,48,94,.15)}
+#sheet .sec{font-size:11px;font-weight:900;color:#5E6788;letter-spacing:.08em;margin:5px 0 1px}
+#sheet .r{display:flex;gap:10px;align-items:center;border-radius:8px;padding:1px 4px;transition:background .2s}
 #sheet .r.hl{background:rgba(245,166,35,.28)}
-#sheet .ib{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none}
-#sheet .ib svg{width:22px;height:22px}
-#sheet .rn{font-size:13px;font-weight:800;letter-spacing:.06em;line-height:1.3}
-#sheet .re{font-size:11px;font-weight:500;line-height:1.4}
+#sheet .ib{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none}
+#sheet .ib svg{width:20px;height:20px}
+#sheet .rt{min-width:0}
+#sheet .rn{font-size:13px;font-weight:900;letter-spacing:.06em;line-height:1.25;display:flex;align-items:center;gap:6px}
+#sheet .cd{font-size:10px;font-weight:800;letter-spacing:0;padding:1px 7px;border-radius:99px;background:rgba(35,48,94,.1);color:var(--nv)}
+#sheet .re{font-size:11px;font-weight:500;line-height:1.35;color:#3A4466}
 #opSt{position:absolute;left:144px;top:524px;transform:translateX(-50%);padding:6px 18px;font-size:13px;font-weight:800;white-space:nowrap}
 .dots i{display:inline-block;animation:dot 1.2s infinite;font-style:normal}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes dot{0%,60%,100%{transform:none}30%{transform:translateY(-4px)}}
@@ -329,9 +332,9 @@ body.ingame .snd{display:none}
 .portrait #acts{left:205px;right:auto;top:1152px;bottom:auto;width:400px}
 .portrait #why{font-size:18px}.portrait #bGo{font-size:30px;padding:20px}
 .portrait #basics .card,.portrait #hand .card{width:100px;height:140px}
-.portrait #sheet{display:none;left:105px;top:240px;width:600px;transform:none;padding:22px;z-index:70;box-shadow:0 0 0 2000px rgba(15,20,40,.6)}
+.portrait #sheet{display:none;left:25px;top:190px;width:760px;gap:6px;transform:none;padding:22px;z-index:70;box-shadow:0 0 0 2000px rgba(15,20,40,.6)}
 .portrait #sheet.open{display:flex}
-.portrait #sheet .rn{font-size:18px}.portrait #sheet .re{font-size:15px}.portrait #sheet .ib{width:40px;height:40px}.portrait #sheet .ib svg{width:30px;height:30px}
+.portrait #sheet .h{font-size:24px}.portrait #sheet .rn{font-size:23px}.portrait #sheet .cd{font-size:15px;padding:2px 10px}.portrait #sheet .sec{font-size:17px;margin-top:10px}.portrait #sheet .re{font-size:19px}.portrait #sheet .ib{width:50px;height:50px;border-radius:10px}.portrait #sheet .ib svg{width:36px;height:36px}.portrait #sheet .r{gap:16px}
 .portrait #band{top:640px}
 .portrait #cut .stripe{top:250px;height:940px}
 .portrait #cut .side{width:520px;height:330px}
@@ -519,7 +522,26 @@ const DECK={store:6,heal:3,pierce:4,amp:3,revo:2,reflect:2,dodge:2,swap:3,steal:
 const svg=(s,st='')=>`<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"${st}>${s}</svg>`;
 const face=(id,cls='',style='')=>`<div class="card ${C[id].c} ${cls}" style="${style}">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
 const back=(kind,cls='',style='')=>`<div class="card back ${kind==='b'?'nv':'yl'} ${cls}" style="${style}">${svg(FIST)}</div>`;
-$('sheet').innerHTML='<span class="h">効果の早見表</span>'+Object.keys(C).map(k=>`<div class="r" data-k="${k}"><span class="ib ${C[k].c}">${svg(C[k].s)}</span><div><div class="rn">${C[k].n}</div><div class="re">${C[k].d}</div></div></div>`).join('');
+
+// 早見表の文（出せるとき／効果）。選んだカードの下の札にも使う
+const SH={
+ barrier:['','攻撃を防ぐ。2回続けては出せない'],
+ charge:['','チャージ+1（最大3）。攻撃されるとライフ-1'],
+ attack:['','チャージ1で攻撃。攻撃どうしはあいこ'],
+ pierce:['攻撃と','バリア・反射・攻撃をつらぬく'],
+ amp:['攻撃と','ダメージが2。攻撃とぶつかると差が入る'],
+ revo:['攻撃と・3チャージ','ぜんぶ無効にして1ダメージ＋ライフ+1'],
+ reflect:['いつでも','受けた攻撃をそのまま相手に返す'],
+ dodge:['溜めると','攻撃をよける（貫通もよける）'],
+ heal:['バリアと','ライフ+1（最大3）'],
+ store:['溜めると','チャージがさらに+1'],
+ swap:['いつでも','手札を捨てて3枚引き、2枚残す'],
+ steal:['いつでも','相手の特殊カードを奪って使う。バリアに防がれる'],
+ null:['バリアと','このラウンドの特殊カードを全部消す']
+};
+for(const k in SH)C[k].d=(SH[k][0]&&SH[k][0]!=='いつでも'?SH[k][0].replace('と・','と出す・').replace(/と$/,'と出す')+'。':'')+SH[k][1];
+const shRow=k=>`<div class="r" data-k="${k}"><span class="ib ${C[k].c}">${svg(C[k].s)}</span><div class="rt"><div class="rn">${C[k].n}${SH[k][0]?`<span class="cd">${SH[k][0].replace('と・','と出す・').replace(/と$/,'と出す')}</span>`:''}</div><div class="re">${SH[k][1]}</div></div></div>`;
+$('sheet').innerHTML='<div class="h">効果の早見表</div><div class="sec">基本カード（毎ラウンド1枚）</div>'+BASICS.map(shRow).join('')+'<div class="sec">特殊カード（0〜1枚いっしょに出す）</div>'+Object.keys(C).filter(k=>!BASICS.includes(k)).map(shRow).join('');
 
 /* ===== 音（Web Audio で合成。音源ファイルなし） ===== */
 const SND=(()=>{
@@ -662,6 +684,7 @@ function spWhy(p,b,sp){
  if(['pierce','amp','revo'].includes(sp)&&b!=='attack')return C[sp].n+'は攻撃と一緒に出す';
  if(sp==='revo'&&p.charge<3)return '革命は3チャージ必要';
  if(['store','dodge'].includes(sp)&&b!=='charge')return C[sp].n+'は溜めると一緒に出す';
+ if(sp==='heal'&&b!=='barrier')return '回復はバリアと一緒に出す';
  if(sp==='null'&&b!=='barrier')return '無効はバリアと一緒に出す';
  return '';
 }
@@ -716,7 +739,7 @@ function resolve(){
   const eff=plays.map(pl=>nul?null:pl.sp);
   // 強奪：相手がこのラウンドに出した特殊カードを奪って、自分が使う（相手はその効果を使えない）
   const orig=eff.slice();
-  const okFor=(sp,b)=>!(['pierce','amp'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge');
+  const okFor=(sp,b)=>!(['pierce','amp'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge')&&!(sp==='heal'&&b!=='barrier');
   [0,1].forEach(i=>{
    if(orig[i]!=='steal')return;const j=1-i;eff[i]=null;
    if(plays[j].b==='barrier'){ev.push({k:'sblock',a:i,d:j});lines.push(`${N[i]}の強奪は ${N[j]}のバリアで防がれた`);return}
@@ -756,7 +779,7 @@ function resolve(){
   const p=P[i];p.life=Math.max(0,p.life-dmg[i]);p.hits=dmg[i];
   if(heal[i]){p.life=Math.min(3,p.life+1);ev.push({k:'heal',p:i});lines.push(`${N[i]}は回復した（ライフ+1）`)}
   if(revoHeal[i]){p.life=Math.min(3,p.life+1);ev.push({k:'heal',p:i})}
-  p.last=plays[i].b;p.lock=heal[i];p.charge=Math.max(0,p.charge);
+  p.last=plays[i].b;p.lock=false;p.charge=Math.max(0,p.charge);
  });
  if(!lines.length)lines.push(plays.map((pl,i)=>N[i]+'は'+C[pl.b].n).join('、'));
  if(!big)big=dmg[0]+dmg[1]?'ヒット！':'セーフ';
@@ -847,7 +870,7 @@ function cpuNormal(i){
 // 1ラウンドの結果を軽く計算する（CPUの読み用。相手の特殊カードは見えないので「なし」とみる）
 function simRound(me,op,A,B){
  const r={dm:0,do:0,cm:0,co:0,hm:0};
- const okFor=(sp,b)=>!(['pierce','amp','revo'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge');
+ const okFor=(sp,b)=>!(['pierce','amp','revo'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge')&&!(sp==='heal'&&b!=='barrier');
  if(A.b==='attack'&&A.sp==='revo'){r.do=1;r.hm=1;r.cm=-3;if(B.b==='attack')r.co=-1;return r}
  let ea=A.sp,eb=B.sp;
  if(ea==='null'||eb==='null'){ea=null;eb=null}
@@ -879,7 +902,6 @@ function evalRound(me,op,r,A){
  const mc=Math.max(0,me.charge+r.cm),oc=Math.max(0,op.charge+r.co);
  v+=(mc-me.charge)*3.2-(oc-op.charge)*3.2;
  if(A.sp)v-=1.2; // 特殊カードはなるべく大事に使う
- if(A.sp==='heal')v-=4; // 回復のあとは溜めるしか出せない
  return v;
 }
 // 相手が何を出しそうか（最強は相手のくせも覚える）
