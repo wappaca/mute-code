@@ -302,7 +302,8 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 .bk-champ svg{width:96px;height:96px;fill:var(--yl)}.bk-champ b{font-size:38px;font-weight:900}.bk-champ span{color:var(--yl);font-weight:900;font-size:22px;letter-spacing:.2em}
 .bk-btns{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);z-index:7}
 #bracket .bk-m.trio .bk-tl{height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;background:var(--nv);color:var(--yl);letter-spacing:.08em}
-.bk-row .wn{margin-left:auto;font-size:13px;font-weight:900;color:var(--rd)}
+.bk-row .wn{margin-left:auto;font-size:13px;font-weight:900;color:var(--rd);white-space:nowrap}
+.bk-row .wn small{font-size:10px;font-weight:800;color:#5E6788}
 .bk-row.cur{box-shadow:inset 4px 0 0 var(--rd)}
 .bk-note{position:absolute;left:50%;top:128px;transform:translateX(-50%) rotate(-2deg);background:var(--rd);color:var(--cr);font-size:22px;font-weight:900;padding:6px 22px;border-radius:12px;animation:stamp .45s .6s cubic-bezier(.3,1.8,.5,1) both;z-index:6}
 
@@ -523,7 +524,7 @@ const C={
  null:{n:'無効',c:'yl',d:'バリアと出す。特殊カードを全部消す',s:'<circle cx="24" cy="24" r="18"/><circle class="k" cx="24" cy="24" r="12"/><rect x="21" y="4" width="6" height="40" rx="3" transform="rotate(45 24 24)"/>'}
 };
 const BASICS=['barrier','charge','attack'];
-const DECK={store:6,heal:3,pierce:4,amp:3,revo:2,reflect:2,dodge:2,swap:3,steal:3,null:3};
+const DECK={store:6,heal:3,pierce:3,amp:3,revo:2,reflect:2,dodge:2,swap:3,steal:3,null:3};
 const svg=(s,st='')=>`<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"${st}>${s}</svg>`;
 const face=(id,cls='',style='')=>`<div class="card ${C[id].c} ${cls}" style="${style}">${svg(C[id].s)}<span class="mn">${C[id].n}</span></div>`;
 const back=(kind,cls='',style='')=>`<div class="card back ${kind==='b'?'nv':'yl'} ${cls}" style="${style}">${svg(FIST)}</div>`;
@@ -850,6 +851,7 @@ function endRound(){
 const CPU_LV={weak:'弱い',normal:'普通',strong:'強い',max:'最強'};
 function cpuPick(i){
  const lv=S.cpuLv||'normal';
+ if(lv==='omni')return cpuOmni(i);
  if(lv==='weak')return cpuWeak(i);
  if(lv==='normal')return cpuNormal(i);
  return cpuSmart(i,lv==='max');
@@ -942,6 +944,92 @@ function cpuSmart(i,best){
  // 強い：たまに2番手も選ぶ
  const pickFrom=Math.random()<.25&&scored.length>1?scored.slice(0,3):scored.slice(0,1);
  return pickFrom[rnd(pickFrom.length)].a;
+}
+// ===== クイックマッチの代わりに出てくるCPU =====
+// 相手の手札と山札の順番（次に引くカード）を知ったうえで、2ラウンド先まで読んで勝ちに一番近い手を選ぶ（画面には出さない）
+function simFull(me,op,A,B){
+ const r={dm:0,do:0,cm:0,co:0,hm:0,ho:0};
+ const okFor=(sp,b)=>!(['pierce','amp','revo'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge')&&!(['heal','null'].includes(sp)&&b!=='barrier');
+ const ra=A.b==='attack'&&A.sp==='revo',rb=B.b==='attack'&&B.sp==='revo';
+ if(ra||rb){
+  if(ra){r.do+=1;r.hm+=1;r.cm-=3}else if(A.b==='attack')r.cm-=1;
+  if(rb){r.dm+=1;r.ho+=1;r.co-=3}else if(B.b==='attack')r.co-=1;
+  return r;
+ }
+ let ea=A.sp,eb=B.sp;
+ if(ea==='null'||eb==='null'){ea=null;eb=null}
+ const oa=ea,ob=eb;
+ if(oa==='steal'){ea=null;if(B.b!=='barrier'&&ob&&ob!=='steal'){eb=null;if(okFor(ob,A.b))ea=ob}}
+ if(ob==='steal'){eb=null;if(A.b!=='barrier'&&oa&&oa!=='steal'){ea=null;if(okFor(oa,B.b))eb=oa}}
+ const hit=(xb,xs,yb,ys)=>{
+  if(xb!=='attack')return [0,0];
+  const d=xs==='amp'?2:1,pr=xs==='pierce';
+  if(ys==='reflect'&&!pr)return [0,d];
+  if(yb==='attack'){if(pr)return [d,0];if(ys==='reflect')return [0,0];const dy=ys==='amp'?2:1;return [Math.max(0,d-dy),0]}
+  if(yb==='barrier'&&!pr)return [0,0];
+  if(yb==='charge'&&ys==='dodge')return [0,0];
+  return [d,0];
+ };
+ const h1=hit(A.b,ea,B.b,eb),h2=hit(B.b,eb,A.b,ea);
+ r.do+=h1[0];r.dm+=h1[1];r.dm+=h2[0];r.do+=h2[1];
+ if(A.b==='attack')r.cm-=1;if(B.b==='attack')r.co-=1;
+ if(A.b==='charge')r.cm+=Math.min(3-me.charge,1+(ea==='store'?1:0));
+ if(B.b==='charge')r.co+=Math.min(3-op.charge,1+(eb==='store'?1:0));
+ if(ea==='heal')r.hm=1;if(eb==='heal')r.ho=1;
+ return r;
+}
+function stAfter(s,b,spIdx,dl,dc,heal,draws){
+ const hand=s.hand.slice();if(spIdx!=null)hand.splice(spIdx,1);
+ while(hand.length<2&&draws.length)hand.push(draws.shift());
+ return {life:Math.min(3,Math.max(0,s.life-dl)+(heal?1:0)),charge:Math.max(0,Math.min(3,s.charge+dc)),last:b,lock:false,hand};
+}
+function actsOf(s){const a=[];for(const b of BASICS){if(basicWhy(s,b))continue;a.push({b,sp:null});s.hand.forEach((sp,k)=>{if(sp!=null&&!spWhy(s,b,sp))a.push({b,sp:k})})}return a}
+function leafVal(me,op){
+ if(op.life<=0&&me.life<=0)return 0;if(op.life<=0)return 1000;if(me.life<=0)return -1000;
+ let v=(me.life-op.life)*14+(me.charge-op.charge)*3.5;
+ if(me.charge>=1&&op.life===1)v+=6;if(op.charge>=1&&me.life===1)v-=6;
+ if(me.hand.includes('revo')&&me.charge>=3)v+=8;if(op.hand.includes('revo')&&op.charge>=3)v-=8;
+ return v;
+}
+function opDist(me,op,acts){
+ // 相手（人）が出しそうな手：基本カードの読み＋手札の特殊カードは半分くらいの確率で使う
+ const wb={};
+ for(const b of BASICS){if(basicWhy(op,b)){wb[b]=0;continue}
+  if(b==='charge')wb[b]=op.charge===0?3:(op.charge>=3?.5:1.5);
+  if(b==='attack')wb[b]=1.2+op.charge*.7+(me.life===1?1.2:0)+(me.charge===0?1:0);
+  if(b==='barrier')wb[b]=me.charge>0?1.5+me.charge*.4:.25;}
+ if(S.hist){const h=S.hist[0],t=h.charge+h.attack+h.barrier;if(t>=3)for(const b of BASICS)if(wb[b])wb[b]=wb[b]*.5+(1.5*(h[b]+.5)/(t+1.5))}
+ const out=[];for(const a of acts){const nSp=acts.filter(x=>x.b===a.b&&x.sp!=null).length;out.push({a,p:wb[a.b]*(a.sp==null?(nSp?.5:1):.5/nSp)})}
+ const t=out.reduce((x,y)=>x+y.p,0)||1;out.forEach(o=>o.p/=t);return out.filter(o=>o.p>0);
+}
+function cpuOmni(i){
+ const P=S.P,me={...P[i],hand:P[i].hand.slice()},op={...P[1-i],hand:P[1-i].hand.slice()};
+ const deck=S.deck.slice().reverse(); // 次に引く順
+ const myActs=actsOf(me),opActs=actsOf(op);
+ const step=(m,o,a,b,dk)=>{
+  const A={b:a.b,sp:a.sp==null?null:m.hand[a.sp]},B={b:b.b,sp:b.sp==null?null:o.hand[b.sp]},r=simFull(m,o,A,B);
+  // 補充はプレイヤー0から順に引く
+  const d=dk.slice(),first=i===0;
+  const tmpM={hand:m.hand.slice()},tmpO={hand:o.hand.slice()};if(a.sp!=null)tmpM.hand.splice(a.sp,1);if(b.sp!=null)tmpO.hand.splice(b.sp,1);
+  const need=x=>Math.max(0,2-x.hand.length);
+  const dm=first?d.splice(0,need(tmpM)):null,dO=d.splice(0,need(tmpO)),dm2=first?dm:d.splice(0,need(tmpM));
+  return {m2:stAfter(m,a.b,a.sp,r.dm,r.cm,r.hm,dm2),o2:stAfter(o,b.b,b.sp,r.do,r.co,r.ho,dO),rest:d};
+ };
+ const robust=(items)=>{const ev=items.reduce((x,y)=>x+y.p*y.v,0),mn=Math.min(...items.map(x=>x.v));return ev*.7+mn*.3};
+ const scored=myActs.map(a=>{
+  const dist=opDist(me,op,opActs);
+  const items=dist.map(({a:b,p})=>{
+   const {m2,o2,rest}=step(me,op,a,b,deck);
+   if(m2.life<=0||o2.life<=0)return {p,v:leafVal(m2,o2)};
+   // 2ラウンド目：自分はいちばん良い手を選ぶ
+   const a2s=actsOf(m2),b2s=actsOf(o2),d2=opDist(m2,o2,b2s);
+   let best=-1e9;for(const a2 of a2s){const v2=robust(d2.map(({a:b2,p:p2})=>{const z=step(m2,o2,a2,b2,rest);return {p:p2,v:leafVal(z.m2,z.o2)}}));if(v2>best)best=v2}
+   return {p,v:best};
+  });
+  return {a,v:robust(items)-(a.sp!=null?.4:0)};
+ }).sort((x,y)=>y.v-x.v);
+ const top=scored.filter(s=>s.v>=scored[0].v-.8);
+ return top[rnd(top.length)].a;
 }
 // 相手に見せる情報はここで作る。伏せたカードの中身は、オープンするまで相手の画面へは送らない
 function viewFor(i){
@@ -1073,39 +1161,48 @@ function tryJoinQM(slot,ms){return new Promise(res=>{
   if(done||!d||typeof d!=='object')return;
   if(d.t==='full'){fin(false);return}
   if(d.t==='seat'){
-   if(mode==='host'&&players.length>1){fin(false);return} // 自分のところにもう相手が来ていた
+   if(qmDone||(mode==='host'&&players.length>1)){fin(false);return} // 自分のところにもう相手が来ていた
    fin(true);qmBecomeGuest(conn,d.id|0);
   }
  });
  conn.on('error',()=>fin(false));
 })}
 function qmBecomeGuest(conn,id){
- clearInterval(qmScan);
+ clearTimeout(qmTimer);clearInterval(qmScan);
  if(mode==='host'){qmFree=true;try{peer.disconnect()}catch(x){}} // 自分の待ち合わせ場所を空ける
  mode='guest';hostConn=conn;myId=id;players=[];
  guestAttach(conn);
  SND.play('join');qmUI('対戦相手が見つかりました！<br>まもなく始まります');
 }
 function qmFoundAsHost(){
- clearInterval(qmScan);qmFree=true;try{peer.disconnect()}catch(x){} // 待ち合わせ場所を空けても、つながった相手との通信は続く
+ if(qmDone)return;clearTimeout(qmTimer);clearInterval(qmScan);qmFree=true;try{peer.disconnect()}catch(x){} // 待ち合わせ場所を空けても、つながった相手との通信は続く
  qmUI(`<b>${players[1].name}</b> が見つかりました！<br>まもなく始まります`);
  setTimeout(()=>{if(mode==='host'&&players.length===2&&!S)startGame()},1200);
 }
+let qmDone=false,qmTimer=null;
+function qmToCpu(){
+ if(qmDone||mode==='guest'||(mode==='host'&&players.length>1))return;
+ qmDone=true;clearInterval(qmScan);if(qmTry)qmTry.fin(false);
+ try{peer&&peer.destroy()}catch(x){}peer=null;
+ qmUI('相手が見つからなかったので CPU と対戦します');
+ setTimeout(()=>{mode='cpu';players=[];newGame([myName,'CPU'],true,[0,1]);S.cpuLv='omni'},1200);
+}
 async function quickMatch(){
- myName=getName();qm=true;qmUI('対戦相手を探しています<span class="dots"><i>.</i><i>.</i><i>.</i></span>');
+ myName=getName();qm=true;qmDone=false;clearTimeout(qmTimer);qmTimer=setTimeout(qmToCpu,20000);qmUI('対戦相手を探しています<span class="dots"><i>.</i><i>.</i><i>.</i></span>');
  try{peer=await mkPeer(null)}catch(e){qmUI(NETMSG[e.type]||'通信エラー');return}
  peer.on('error',qmPeerErr);
- for(let s=0;s<QMN;s++){if(await tryJoinQM(s,2600))return}
+ for(let s=0;s<QMN;s++){if(qmDone)return;if(await tryJoinQM(s,2600)){clearTimeout(qmTimer);return}}
+ if(qmDone)return;
  // 待っている人がいなかったので、自分が待つ
  try{peer.destroy()}catch(x){}peer=null;
- for(let s=0;s<QMN&&!peer;s++){try{peer=await mkPeer(PFX+'qm-'+s);qmSlot=s}catch(e){if(e.type!=='unavailable-id'){qmUI(NETMSG[e.type]||'通信エラー');return}}}
+ for(let s=0;s<QMN&&!peer;s++){if(qmDone)return;try{peer=await mkPeer(PFX+'qm-'+s);qmSlot=s;if(qmDone){try{peer.destroy()}catch(x){}peer=null;return}}catch(e){if(e.type!=='unavailable-id'){qmUI(NETMSG[e.type]||'通信エラー');return}}}
  if(!peer){qmUI('いま混みあっています。少し待ってからもう一度ためしてね');return}
  mode='host';myId=0;players=[{name:myName,conn:null,online:true}];
  hostListen();peer.on('error',qmPeerErr);
  qmUI('対戦相手を待っています<span class="dots"><i>.</i><i>.</i><i>.</i></span><br><small>だれかがクイックマッチを押すと始まります</small>');
  if(qmSlot>0)qmScan=setInterval(async()=>{
   if(qmBusy||mode!=='host'||players.length>1)return;qmBusy=true;
-  for(let s=0;s<qmSlot;s++){if(mode!=='host'||players.length>1)break;if(await tryJoinQM(s,2000))break}
+  for(let s=0;s<qmSlot;s++){if(qmDone||mode!=='host'||players.length>1)break;if(await tryJoinQM(s,2000))break}
   qmBusy=false;
  },4500+rnd(2500));
 }
@@ -1139,7 +1236,7 @@ function buildRound(ids){
 function trioWins(s){return s.p.map(g=>s.games.filter(x=>x.w===g).length)}
 function brData(){
  return {names:players.map(p=>p.name),n:players.length,fresh:T.fresh,next:T.next,champ:T.champ,note:T.note,
-  rounds:T.rounds.map(r=>r.map(s=>s.k==='p'?{k:'p',p:s.p,w:s.w}:{k:'t',p:s.p,w:s.w,wins:trioWins(s),games:s.games.map(x=>[x.a,x.b,x.w]),replay:s.replay}))};
+  rounds:T.rounds.map(r=>r.map(s=>s.k==='p'?{k:'p',p:s.p,w:s.w}:{k:'t',p:s.p,w:s.w,wins:trioWins(s),lives:s.p.map(g2=>s.games.reduce((t,x)=>t+(x.w==null?0:x.a===g2?x.la:x.b===g2?x.lb:0),0)),games:s.games.map(x=>[x.a,x.b,x.w]),replay:s.replay}))};
 }
 function curMatch(){
  const r=T.rounds.length-1;
@@ -1171,14 +1268,20 @@ function matchOver(){
  if(!T||!S)return;
  const [r,j,gi]=T.next,s=T.rounds[r][j];
  if(S.winner==='draw'){T.fresh=[];const br=brData();br.redo=true;broadcast({t:'br',br});showBracket(br);const [a,b]=nextPair(T.next);setTimeout(()=>startMatch(a,b),brDuration(br));return}
- const g=S.seats[S.winner];S=null;T.fresh=[];
+ const g=S.seats[S.winner],lives=S.P.map(p=>p.life);S=null;T.fresh=[];
  if(s.k==='p'){s.w=g;T.fresh=[[r,j]]}
  else{
-  s.games[gi].w=g;
+  s.games[gi].w=g;s.games[gi].la=lives[0];s.games[gi].lb=lives[1];
   if(s.games.every(x=>x.w!=null)){
    const wins=trioWins(s),mx=Math.max(...wins),top=s.p.filter((_,i)=>wins[i]===mx);
    if(top.length===1){s.w=top[0];T.fresh=[[r,j]]}
-   else{s.games.forEach(x=>x.w=null);s.replay++;T.note='3人とも1勝！ もう一度3人リーグ'}
+   else{
+    // 勝ち数が並んだら、3試合の残りライフの合計が多い人の勝ち
+    const life=g2=>s.games.reduce((t,x)=>t+(x.a===g2?x.la:x.b===g2?x.lb:0),0);
+    const ls=top.map(life),ml=Math.max(...ls),top2=top.filter((_,k)=>ls[k]===ml);
+    if(top2.length===1){s.w=top2[0];T.fresh=[[r,j]];T.note=`勝ち数が同じ！ 残りライフの合計で ${players[top2[0]].name} の勝ち`}
+    else{s.games.forEach(x=>x.w=null);s.replay++;T.note='勝ち数も残りライフも同じ！ もう一度3人リーグ'}
+   }
   }
  }
  brThenNext();
@@ -1248,7 +1351,7 @@ function showBracket(br){
     const g=s.p[i];
     if(g===undefined||g==null){rows+=`<div class="bk-row q">？</div>`;continue}
     const won=decided&&s.w===g,lost=decided&&s.w!==g,cur=curG&&isNext&&(curG[0]===g||curG[1]===g);
-    rows+=`<div class="bk-row${won?' won':''}${lost?' lost':''}${cur?' cur':''}" data-g="${g}"><i style="background:${PCOL[g%8]}"></i>${nm(g)}${s.k==='t'&&s.wins?`<b class="wn">${s.wins[i]}勝</b>`:''}</div>`;
+    rows+=`<div class="bk-row${won?' won':''}${lost?' lost':''}${cur?' cur':''}" data-g="${g}"><i style="background:${PCOL[g%8]}"></i>${nm(g)}${s.k==='t'&&s.wins?`<b class="wn">${s.wins[i]}勝<small> ライフ${s.lives?s.lives[i]:0}</small></b>`:''}</div>`;
    }
    html+=`<div class="bk-m${isNext?' next':''}${s.k==='t'?' trio':''}" id="bm${r}_${j}" style="left:${P.x}px;top:${P.top}px;width:${P.w}px">${s.k==='t'?'<div class="bk-tl">3人リーグ（総当たり）</div>':''}${rows}</div>`;
    if(r<R-1){const [nj]=feed(L.ks[r+1],j),Q=L.pos(r+1,nj);const [x1,y1]=P.out,[x2,y2]=Q.inn;
