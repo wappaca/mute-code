@@ -714,7 +714,7 @@ function newRound(){
   if(S.phase==='choose'&&Date.now()>S.deadline){S.P.forEach(p=>{if(!p.pick)p.pick={b:'charge',sp:null}});resolve()}
   else if((S.phase==='steal'||S.phase==='swap')&&Date.now()>S.deadline)autoChoices();
  },400);
- if(S.cpu){clearTimeout(cpuTimer);cpuTimer=setTimeout(()=>{if(S.phase==='choose'&&!S.P[1].pick){S.P[1].pick=cpuPick(1);if(S.P.every(q=>q.pick))resolve();else push()}},BAND_MS+1200+rnd(3000))}
+ if(S.cpu){clearTimeout(cpuTimer);cpuTimer=setTimeout(()=>{if(S.phase==='choose'&&!S.P[1].pick){S.P[1].pick=cpuPick(1);if(S.P.every(q=>q.pick))resolve();else push()}},BAND_MS+(S.cpuLv==='omni'?1500+rnd(6000):1200+rnd(3000)))}
  push();
 }
 function onPick(i,b,spIdx){
@@ -1185,7 +1185,9 @@ function qmToCpu(){
  qmDone=true;clearInterval(qmScan);if(qmTry)qmTry.fin(false);
  try{peer&&peer.destroy()}catch(x){}peer=null;
  qmUI('対戦相手が見つかりました。<br>試合を開始します。');
- setTimeout(()=>{mode='cpu';players=[];newGame([myName,'CPU'],true,[0,1]);S.cpuLv='omni'},1200);
+ // 名前でバレないように、ふざけた物の名前にする
+ const FUNNY=['ちくわ大明神','くつした','冷蔵庫の奥','ねこじゃらし','割りばし','メロンパン','ぬるいコーラ','こたつむり','爪切り','眠いトースター','靴の中の小石','炊飯器','おでんの大根','折りたたみ傘','ゴム手袋','消しゴムのカス','扇風機','もちもち餅','じゃがいも','ハンガー','麦茶','輪ゴム','ほうき','たまごかけご飯','ピーマン'];
+ setTimeout(()=>{mode='cpu';players=[];newGame([myName,FUNNY[rnd(FUNNY.length)]],true,[0,1]);S.cpuLv='omni'},1200);
 }
 async function quickMatch(){
  myName=getName();qm=true;qmDone=false;clearTimeout(qmTimer);qmTimer=setTimeout(qmToCpu,15000);qmUI('対戦相手を探しています<span class="dots"><i>.</i><i>.</i><i>.</i></span>');
