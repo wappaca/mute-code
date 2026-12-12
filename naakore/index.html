@@ -1184,11 +1184,11 @@ function qmToCpu(){
  if(qmDone||mode==='guest'||(mode==='host'&&players.length>1))return;
  qmDone=true;clearInterval(qmScan);if(qmTry)qmTry.fin(false);
  try{peer&&peer.destroy()}catch(x){}peer=null;
- qmUI('相手が見つからなかったので CPU と対戦します');
+ qmUI('対戦相手が見つかりました。<br>試合を開始します。');
  setTimeout(()=>{mode='cpu';players=[];newGame([myName,'CPU'],true,[0,1]);S.cpuLv='omni'},1200);
 }
 async function quickMatch(){
- myName=getName();qm=true;qmDone=false;clearTimeout(qmTimer);qmTimer=setTimeout(qmToCpu,20000);qmUI('対戦相手を探しています<span class="dots"><i>.</i><i>.</i><i>.</i></span>');
+ myName=getName();qm=true;qmDone=false;clearTimeout(qmTimer);qmTimer=setTimeout(qmToCpu,15000);qmUI('対戦相手を探しています<span class="dots"><i>.</i><i>.</i><i>.</i></span>');
  try{peer=await mkPeer(null)}catch(e){qmUI(NETMSG[e.type]||'通信エラー');return}
  peer.on('error',qmPeerErr);
  for(let s=0;s<QMN;s++){if(qmDone)return;if(await tryJoinQM(s,2600)){clearTimeout(qmTimer);return}}
