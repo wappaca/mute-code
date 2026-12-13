@@ -166,7 +166,7 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #netDot.off{background:var(--life);animation:tick 1s infinite}
 #plist{position:absolute;left:40px;top:344px;display:flex;flex-direction:column;gap:12px}
 #plist .me{width:208px;padding:12px 14px;display:flex;gap:12px;align-items:center}
-#plist .op{width:168px;padding:8px 12px;display:flex;gap:10px;align-items:center}
+#plist .op{min-width:168px;max-width:260px;white-space:nowrap;padding:8px 12px;display:flex;gap:10px;align-items:center}
 #plist .av{border-radius:50%;flex:none}
 #plist .nm{font-weight:800}
 #plist .st{font-size:12px;font-weight:500}
@@ -205,6 +205,12 @@ input#code{text-transform:uppercase;letter-spacing:.2em;width:9em}
 #over{position:absolute;inset:0;background:rgba(20,26,50,.6);display:flex;align-items:center;justify-content:center;z-index:60}
 #over .paper{padding:28px 40px;display:flex;flex-direction:column;align-items:center;gap:16px;min-width:440px;animation:boom .6s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes boom{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
+#over .rateBox{display:flex;align-items:baseline;gap:12px;font-size:18px;font-weight:800;background:#fff;border-radius:12px;padding:8px 20px}
+#over .rateBox b{font-size:40px;font-weight:900;min-width:3.2ch;text-align:right}
+#over .rateBox em{font-style:normal;font-size:26px;font-weight:900;animation:popin .5s .4s cubic-bezier(.3,1.8,.5,1) both}
+#over .rateBox em.up{color:var(--gr)}#over .rateBox em.dn{color:var(--rd)}
+#over .rateBox.done b{animation:coin .5s}
+#rateTag b{font-size:18px;color:var(--rd)}
 #over .big{font-size:52px;font-weight:900}
 #over p{margin:0;font-size:15px;font-weight:500;text-align:center}
 .conf{position:absolute;top:-30px;width:14px;height:20px;border-radius:3px;animation:fall linear forwards;z-index:61}
@@ -421,6 +427,7 @@ body.ingame .snd{display:none}
   <div id="lbMain" class="col">
    <input id="name" class="tx" maxlength="8" placeholder="なまえ" aria-label="なまえ" autocomplete="off" style="animation-delay:.9s">
    <button id="bQuick" class="btn" style="animation-delay:.95s">クイックマッチ</button>
+   <p id="rateTag" class="small" style="animation-delay:.97s;margin-top:-4px"></p>
    <button id="bCreate" class="btn sub" style="animation-delay:1s">部屋を作る</button>
    <div class="row" style="animation-delay:1.05s"><input id="code" class="tx" maxlength="5" placeholder="部屋コード" aria-label="部屋コード" autocomplete="off"><button id="bJoin" class="btn sub">入る</button></div>
    <button id="bCpu" class="btn sub" style="animation-delay:1.1s">CPUと遊ぶ</button>
@@ -1103,7 +1110,7 @@ function hostListen(){
   });
   conn.on('data',d=>{
    if(!d||typeof d!=='object'||g<0)return;
-   if(d.t==='hello'){players[g].name=cleanName(d.name)||'フレンド'+g;sendTo(g,{t:'seat',id:g});SND.play('join');lobbySync();if(qm&&players.length===2)qmFoundAsHost();return}
+   if(d.t==='hello'){players[g].name=cleanName(d.name)||'フレンド'+g;players[g].rate=(d.rate|0)||null;sendTo(g,{t:'seat',id:g,rate:qm?myRate:null});SND.play('join');lobbySync();if(qm&&players.length===2)qmFoundAsHost();return}
    if(!S)return;
    const k=S.seats.indexOf(g);if(k<0)return;
    if(d.t==='pick')onPick(k,String(d.b),d.sp==null?null:d.sp);
@@ -1156,13 +1163,13 @@ function tryJoinQM(slot,ms){return new Promise(res=>{
  const fin=v=>{if(done)return;done=true;clearTimeout(tm);if(qmTry&&qmTry.fin===fin)qmTry=null;if(!v)try{conn&&conn.close()}catch(x){}res(v)};
  qmTry={fin};tm=setTimeout(()=>fin(false),ms);
  try{conn=peer.connect(PFX+'qm-'+slot,{reliable:true})}catch(x){fin(false);return}
- conn.on('open',()=>{if(!done)conn.send({t:'hello',name:myName,qm:1})});
+ conn.on('open',()=>{if(!done)conn.send({t:'hello',name:myName,qm:1,rate:myRate})});
  conn.on('data',d=>{
   if(done||!d||typeof d!=='object')return;
   if(d.t==='full'){fin(false);return}
   if(d.t==='seat'){
    if(qmDone||(mode==='host'&&players.length>1)){fin(false);return} // 自分のところにもう相手が来ていた
-   fin(true);qmBecomeGuest(conn,d.id|0);
+   fin(true);opRate=(d.rate|0)||null;qmBecomeGuest(conn,d.id|0);
   }
  });
  conn.on('error',()=>fin(false));
@@ -1175,11 +1182,22 @@ function qmBecomeGuest(conn,id){
  SND.play('join');qmUI('対戦相手が見つかりました！<br>まもなく始まります');
 }
 function qmFoundAsHost(){
- if(qmDone)return;clearTimeout(qmTimer);clearInterval(qmScan);qmFree=true;try{peer.disconnect()}catch(x){} // 待ち合わせ場所を空けても、つながった相手との通信は続く
+ if(qmDone)return;opRate=players[1].rate||null;clearTimeout(qmTimer);clearInterval(qmScan);qmFree=true;try{peer.disconnect()}catch(x){} // 待ち合わせ場所を空けても、つながった相手との通信は続く
  qmUI(`<b>${players[1].name}</b> が見つかりました！<br>まもなく始まります`);
  setTimeout(()=>{if(mode==='host'&&players.length===2&&!S)startGame()},1200);
 }
-let qmDone=false,qmTimer=null,qmCpuName='';
+let qmDone=false,qmTimer=null,qmCpuName='',qmCpuLv='omni';
+// ===== クイックマッチのレート（この端末に保存。はじめは1000、勝ち+200・負け-100・引き分け+100） =====
+let myRate=1000,opRate=null,ratedKey='';
+try{const r=parseInt(localStorage.getItem('naakore-rate'),10);if(r>=0)myRate=r}catch(x){}
+function showRate(){$('rateTag').innerHTML=`あなたのレート <b>${myRate}</b>`}
+function applyRate(v){
+ const key=v.mid+':'+v.round;if(!qm||v.spec||ratedKey===key)return null;ratedKey=key;
+ const d=v.winner==='draw'?100:(v.winner===v.me?200:-100),old=myRate;myRate=Math.max(0,myRate+d);
+ try{localStorage.setItem('naakore-rate',String(myRate))}catch(x){}
+ if(opRate!=null)opRate=Math.max(0,opRate+(v.winner==='draw'?100:(v.winner===v.me?-100:200)));
+ return {old,d};
+}
 function qmToCpu(){
  if(qmDone||mode==='guest'||(mode==='host'&&players.length>1))return;
  qmDone=true;clearInterval(qmScan);if(qmTry)qmTry.fin(false);
@@ -1187,7 +1205,7 @@ function qmToCpu(){
  qmUI('対戦相手が見つかりました。<br>試合を開始します。');
  // 名前でバレないように、ふざけた物の名前にする
  const FUNNY=['ちくわ大明神','くつした','冷蔵庫の奥','ねこじゃらし','割りばし','メロンパン','ぬるいコーラ','こたつむり','爪切り','眠いトースター','靴の中の小石','炊飯器','おでんの大根','折りたたみ傘','ゴム手袋','消しゴムのカス','扇風機','もちもち餅','じゃがいも','ハンガー','麦茶','輪ゴム','ほうき','たまごかけご飯','ピーマン'];
- qmCpuName=FUNNY[rnd(FUNNY.length)];
+ qmCpuName=FUNNY[rnd(FUNNY.length)];qmCpuLv=Math.random()<.5?'omni':['weak','normal','strong'][rnd(3)];opRate=Math.max(0,myRate+(rnd(31)-15)*10);
  setTimeout(()=>{mode='cpu';players=[];startGame()},1200);
 }
 async function quickMatch(){
@@ -1216,7 +1234,7 @@ function startMatch(a,b){
  S.P[0].online=players[a].online;S.P[1].online=players[b].online;push();
 }
 function startGame(){
- if(mode==='cpu'&&qmCpuName){newGame([myName,qmCpuName],true,[0,1]);S.cpuLv='omni';return} // もう一度でも同じ名前・同じ強さ
+ if(mode==='cpu'&&qmCpuName){newGame([myName,qmCpuName],true,[0,1]);S.cpuLv=qmCpuLv;return} // もう一度でも同じ名前・同じ強さ
  if(mode==='cpu'){newGame([myName,'CPU（'+CPU_LV[cpuLv]+'）'],true,[0,1]);S.cpuLv=cpuLv;return}
  if(players.length===2){T=null;startMatch(0,1);return}
  startTournament();
@@ -1299,6 +1317,7 @@ function send(m){
  if(m.t==='swap')onSwap(k,m.i);
  if(m.t==='again'&&!T)startGame();
 }
+showRate();
 $('bQuick').onclick=()=>{SND.play('click');quickMatch()};
 $('bQmCancel').onclick=()=>location.href=location.pathname;
 $('bCreate').onclick=()=>{SND.play('click');createRoom()};
@@ -1487,8 +1506,8 @@ function render(v){
  renderTray();
  // プレイヤー一覧
  const st=v.spec?'':v.phase==='choose'?(v.my.pick?'えらびおわった':'えらんでいる'):'';
- $('plist').innerHTML=`<div class="paper me"><span class="av" style="width:44px;height:44px;background:${v.pc?v.pc[0]:COLORS[v.me]}"></span><div style="display:flex;flex-direction:column"><span class="nm" style="font-size:18px">${me}</span><span class="st">${st}</span></div></div>`+
-  `<div class="paper op"><span class="av" style="width:26px;height:26px;background:${v.pc?v.pc[1]:COLORS[1-v.me]}"></span><span class="nm" style="font-size:14px">${op}</span></div>`+(v.tour?`<div class="paper" id="tourTag">トーナメント ${v.tour}</div>`:'');
+ $('plist').innerHTML=`<div class="paper me"><span class="av" style="width:44px;height:44px;background:${v.pc?v.pc[0]:COLORS[v.me]}"></span><div style="display:flex;flex-direction:column"><span class="nm" style="font-size:18px">${me}</span><span class="st">${qm&&!v.spec?'レート '+myRate+(st?'・':''):''}${st}</span></div></div>`+
+  `<div class="paper op"><span class="av" style="width:26px;height:26px;background:${v.pc?v.pc[1]:COLORS[1-v.me]}"></span><span class="nm" style="font-size:14px">${op}</span>${qm&&opRate!=null?`<span class="st" style="margin-left:auto">${opRate}</span>`:''}</div>`+(v.tour?`<div class="paper" id="tourTag">トーナメント ${v.tour}</div>`:'');
  $('netDot').classList.toggle('off',!v.op.online);
  // 相手の動き
  let os='';
@@ -1522,11 +1541,12 @@ function render(v){
 function showOver(v){
  if(!$('over').classList.contains('hidden'))return;
  const w=v.winner,op=v.names[1-v.me],won=!v.spec&&w===v.me,res=w==='draw'?'引き分け':(v.spec?`${v.names[w]}の勝ち！`:(won?'あなたの勝ち！':`${op}の勝ち`));
- const canAgain=mode!=='guest'&&!v.tour;
- $('over').innerHTML=`<div class="paper"><div class="big">${res}</div><p>${v.rev?v.rev.lines.join('<br>'):''}</p>${v.tour?'<p><b>トーナメント表にもどります…</b></p>':(canAgain?'<button class="btn" id="bAgain">もう一度</button>':'<p>ホストが「もう一度」を押すのを待っています</p>')}${v.tour?'':'<button class="btn sub" id="bHome">入口にもどる</button>'}</div>`;
+ const canAgain=mode!=='guest'&&!v.tour,rt=applyRate(v);
+ $('over').innerHTML=`<div class="paper"><div class="big">${res}</div>${rt?`<div class="rateBox">レート <b id="rtNum">${rt.old}</b><em class="${rt.d<0?'dn':'up'}">${rt.d>0?'+':''}${rt.d}</em></div>`:''}<p>${v.rev?v.rev.lines.join('<br>'):''}</p>${v.tour?'<p><b>トーナメント表にもどります…</b></p>':(canAgain?'<button class="btn" id="bAgain">もう一度</button>':'<p>ホストが「もう一度」を押すのを待っています</p>')}${v.tour?'':'<button class="btn sub" id="bHome">入口にもどる</button>'}</div>`;
  $('over').classList.remove('hidden');
  SND.play(won||w==='draw'||v.spec?'win':'lose');
  if(won){const cols=['#F5A623','#E0412F','#2B6CD4','#1F9A5A','#F6F1E6'];for(let i=0;i<60;i++){const c=document.createElement('div');c.className='conf';c.style.left=rnd(1440)+'px';c.style.background=cols[i%5];c.style.animationDuration=(1.8+Math.random()*1.8)+'s';c.style.animationDelay=(Math.random()*.8)+'s';$('over').appendChild(c)}}
+ if(rt){const el=$('rtNum'),t0=performance.now(),from=rt.old,to=myRate;setTimeout(()=>{SND.play('coin');const tick=t=>{const k=Math.min(1,(t-t0-500)/900);if(k<0){requestAnimationFrame(tick);return}el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick);else el.parentNode.classList.add('done')};requestAnimationFrame(tick)},300)}
  if(canAgain)$('bAgain').onclick=()=>{SND.play('click');$('over').classList.add('hidden');send({t:'again'})};
  if($('bHome'))$('bHome').onclick=()=>location.href=location.pathname;
 }
