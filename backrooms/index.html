@@ -34,6 +34,13 @@ button{font:inherit;color:inherit}
 #banner{position:absolute;left:0;right:0;top:44%;z-index:7;pointer-events:none;text-align:center;font-family:"VT323",monospace;font-size:clamp(34px,6vw,72px);color:#fff;opacity:0;text-shadow:3px 0 rgba(255,40,60,.7),-3px 0 rgba(80,220,255,.6);transition:opacity .25s;background:linear-gradient(90deg,transparent,rgba(0,0,0,.7) 20%,rgba(0,0,0,.7) 80%,transparent);padding:6px 0}
 #banner small{display:block;font-family:"Zen Kaku Gothic New";font-size:16px;font-weight:700;text-shadow:none;color:var(--ink)}
 #banner.on{opacity:1}
+#tip{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:8;width:min(92%,360px);background:rgba(10,9,7,.92);border:1px solid #5a5032;border-radius:8px;padding:10px 14px;display:none;font-size:14px;box-shadow:0 8px 24px #000}
+#tip.on{display:block}
+#tip .tt{display:flex;align-items:baseline;gap:10px}
+#tip .tt b{font-family:VT323,monospace;font-size:36px;font-weight:400;color:var(--yel);line-height:1}
+#tip .tt span{font-size:20px;font-weight:900}
+#tip .mo{color:#ff8a8a;font-weight:700}
+#tip .me{color:var(--yel);font-weight:700}
 #panel{background:var(--pan);border-left:1px solid var(--line);overflow-y:auto;padding:14px 14px 40px;display:flex;flex-direction:column;gap:14px}
 @media (max-aspect-ratio:1/1){#panel{border-left:0;border-top:1px solid var(--line)}}
 .sec h3{margin:0 0 6px;font:700 12px/1.2 "Zen Kaku Gothic New";letter-spacing:.14em;color:var(--sub)}
@@ -103,6 +110,7 @@ table.rb td.ex{font-family:"VT323",monospace;font-size:18px;white-space:nowrap;c
       <div class="bl"><div id="clock">AM 0:00:00</div><div id="date">MAY. 07 1997</div></div>
     </div>
     <div id="banner"></div>
+    <div id="tip" role="status"></div>
   </div>
   <aside id="panel">
     <div id="todo" class="wait">準備中…</div>
@@ -212,9 +220,11 @@ function tileTex(t) {
   if (im) x.drawImage(im, 0, 0, 256, 256); else { x.fillStyle = '#665a2a'; x.fillRect(0, 0, 256, 256); }
   const gr = x.createRadialGradient(128, 128, 60, 128, 128, 190); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
   x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
-  x.fillStyle = 'rgba(0,0,0,.72)'; x.fillRect(8, 8, 58, 62);
-  x.font = '64px VT323'; x.fillStyle = '#fff'; x.textBaseline = 'top'; x.fillText(t.letter, 20, 8);
-  x.font = '22px VT323'; x.fillStyle = '#e6cf5a'; x.textAlign = 'right'; x.fillText(BR.AREA[t.area].en, 248, 228);
+  // 下の帯に「A　プール」
+  x.fillStyle = 'rgba(0,0,0,.78)'; x.fillRect(0, 194, 256, 62);
+  x.textBaseline = 'middle'; x.fillStyle = '#f2d74e'; x.font = '70px VT323'; x.fillText(t.letter, 14, 226);
+  x.fillStyle = '#fff'; x.font = '900 34px "Zen Kaku Gothic New"'; x.fillText(BR.AREA[t.area].ja, 62, 222);
+  x.font = '18px VT323'; x.fillStyle = '#a99f7d'; x.textAlign = 'right'; x.fillText(BR.AREA[t.area].en, 250, 246);
   const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4; return tx;
 }
 function tileBackTex() {
@@ -377,7 +387,7 @@ function popCard(i, content) {
 function spawnMonster(i, m) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: monsterTex(m), transparent: true, depthWrite: false }));
   const v = pos3(i); sp.position.set(v.x + .1, .45, v.z); sp.scale.set(.01, .01, 1);
-  three.scene.add(sp); three.monsters[i] = sp;
+  sp.userData.i = i; three.scene.add(sp); three.monsters[i] = sp;
   const glow = new THREE.PointLight('#ff2020', 0, 2.2); glow.position.set(v.x, .5, v.z); three.scene.add(glow); sp.userData.glow = glow;
   anim(700, k => { const s = .55 + .45 * k; sp.scale.set(.6 * s, .9 * s, 1); glow.intensity = 1.2 * k; });
 }
@@ -411,7 +421,7 @@ function loop(now) {
 }
 // クリックとドラッグ（ドラッグで盤を回す）
 function setupPointer(canvas) {
-  let down = null; const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  let down = null, hoverI = null; const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, yaw: three.yaw, pitch: three.pitch, moved: false }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
     if (down) {
@@ -420,14 +430,15 @@ function setupPointer(canvas) {
       if (down.moved) { three.yaw = down.yaw - dx * .006; three.pitch = Math.max(.55, Math.min(1.4, down.pitch + dy * .004)); }
       return;
     }
-    const i = pick(e); canvas.style.cursor = i !== null && three.hi[i].userData.on ? 'pointer' : 'grab';
+    const i = pick(e); canvas.style.cursor = i !== null ? 'pointer' : 'grab';
+    if (e.pointerType === 'mouse' && g) { if (i !== hoverI) { hoverI = i; if (i === null) $('#tip').classList.remove('on'); else showTip(i); } }
   });
   canvas.addEventListener('pointerup', e => { const d = down; down = null; if (d && !d.moved) { const i = pick(e); if (i !== null) onTile(i); } });
   canvas.addEventListener('wheel', e => { e.preventDefault(); three.dist = Math.max(6, Math.min(18, three.dist + e.deltaY * .01)); }, { passive: false });
   function pick(e) {
     const r = canvas.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(v2, three.camera);
-    const hit = ray.intersectObjects(three.tiles)[0];
+    const hit = ray.intersectObjects(Object.values(three.monsters).concat(three.tiles))[0];
     return hit ? hit.object.userData.i : null;
   }
 }
@@ -507,6 +518,31 @@ function renderUI() {
 }
 function todo(text, mine) { const t = $('#todo'); t.textContent = text; t.classList.toggle('wait', !mine); }
 
+// マスの説明（タップ・マウスを乗せたとき）
+function tileInfo(i) {
+  const t = g.tiles[i], me = g.players[0], here = g.players.filter(p => p.pos === i).map(p => p.name);
+  if (!t.revealed) return `<div class="tt"><b>?</b><span>裏向きのマス</span></div><div>まだ何のエリアか、何があるかわからない。入ると表になる。</div>${here.length ? `<div>ここにいる：${here.join('・')}</div>` : ''}`;
+  const c = t.content, lines = [];
+  if (t.monster) {
+    const M = BR.MONSTERS[t.monster], W = BR.ITEMS[M.weapon];
+    lines.push(`<div class="mo">怪異：${M.en}（${M.kana}）</div>`);
+    lines.push(`<div>倒すには <b>${W.en}（${W.kana}）</b> が必要。倒すまでこのマスは通れない。${me.hand.includes(M.weapon) ? '<br>あなたは持っている。となりから入れば倒せる。' : ''}</div>`);
+  } else if (i === BR.CENTER) lines.push('<div>スタートのマス</div>');
+  else if (c.type === 'monster') lines.push(`<div>${BR.MONSTERS[c.m].en}（${BR.MONSTERS[c.m].kana}）は倒された。通れる。</div>`);
+  else if (c.type === 'item') lines.push(`<div>${BR.ITEMS[c.item].en}（${BR.ITEMS[c.item].kana}）があった（もう取られた）</div>`);
+  else lines.push('<div>何もない</div>');
+  if (t.loc === me.recipe.exit) lines.push(`<div class="me">★ あなたの出口${BR.isBlocked(g, i) ? '（でも封鎖されている）' : ''}</div>`);
+  else if (BR.isBlocked(g, i)) lines.push('<div style="color:#ffb35a">封鎖されている（ここからは脱出できない）</div>');
+  if (here.length) lines.push(`<div>ここにいる：${here.join('・')}</div>`);
+  return `<div class="tt"><b>${t.letter}</b><span>${BR.AREA[t.area].ja}</span><small style="color:var(--sub)">${BR.AREA[t.area].en}</small></div>${lines.join('')}`;
+}
+function showTip(i, sticky) {
+  const el = $('#tip');
+  if (i === null || !g) { if (!sticky) el.classList.remove('on'); return; }
+  el.innerHTML = tileInfo(i); el.classList.add('on');
+  clearTimeout(showTip.t); if (sticky) showTip.t = setTimeout(() => el.classList.remove('on'), 4000);
+}
+
 // ---------------- 進行 ----------------
 async function startGame(n) {
   sndInit();
@@ -583,7 +619,10 @@ function animateMoves(p, moves, done) {
 
 // 人間の操作
 function onTile(i) {
-  if (!g || g.over || ui.busy || g.turn !== 0) return;
+  if (!g) return;
+  if (g.over || ui.busy || g.turn !== 0 || (!ui.blockMode && !BR.legalMoves(g, g.players[0]).includes(i))) {
+    if (!(g.turn === 0 && !ui.busy && !g.over && BR.neighbors(g.players[0].pos).includes(i) && g.tiles[i].monster)) return showTip(i, true);
+  }
   const me = g.players[0];
   if (ui.blockMode) {
     if (!BR.canBlock(g, me, i)) { banner('×', g.tiles[i].revealed ? 'その出口は、もう片方が封鎖されている' : '裏向きのマスには置けない', 1200); return; }
@@ -593,6 +632,7 @@ function onTile(i) {
     return;
   }
   if (!BR.legalMoves(g, me).includes(i)) {
+    showTip(i, true);
     if (BR.neighbors(me.pos).includes(i) && g.tiles[i].monster) banner('×', `${BR.MONSTERS[g.tiles[i].monster].en} がいる。${BR.ITEMS[BR.MONSTERS[g.tiles[i].monster].weapon].en} があれば倒して進める`, 1800);
     return;
   }
