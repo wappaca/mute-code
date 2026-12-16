@@ -38,14 +38,14 @@
     { id: 5, m: 'item', items: { LN: 2, EXS: 1 }, exit: 'parking-D' },
     { id: 6, m: 'kill', kills: { PM: 1 }, items: { AW: 1, VHS: 1 }, exit: 'pipes-A' },
     { id: 7, m: 'kill', kills: { HW: 1 }, items: { EXS: 1 }, exit: 'yellow-D' },
-    { id: 8, m: 'kill', kills: { PM: 2 }, items: { LN: 1 }, exit: 'office-E' },
-    { id: 9, m: 'kill', kills: { HW: 2 }, items: {}, exit: 'pool-B' },
+    { id: 8, m: 'kill', kills: { PM: 1 }, items: { LN: 1 }, exit: 'office-E' },
+    { id: 9, m: 'kill', kills: { HW: 1 }, items: { LN: 1 }, exit: 'pool-B' },
     { id: 10, m: 'kill', kills: { PM: 1, HW: 1 }, items: {}, exit: 'parking-C' },
-    { id: 11, m: 'area', area: { parking: 4 }, items: { AW: 1 }, exit: 'office-A' },
-    { id: 12, m: 'area', area: { pool: 4 }, items: { EXS: 1 }, exit: 'parking-B' },
-    { id: 13, m: 'area', area: { pipes: 4 }, items: { LN: 1 }, exit: 'pool-E' },
-    { id: 14, m: 'area', area: { office: 4 }, items: { VHS: 1 }, exit: 'pipes-C' },
-    { id: 15, m: 'area', area: { yellow: 4 }, items: { VHS: 1 }, exit: 'yellow-C' }
+    { id: 11, m: 'area', area: { parking: 6 }, items: { AW: 1, EXS: 1 }, exit: 'office-A' },
+    { id: 12, m: 'area', area: { pool: 6 }, items: { EXS: 1, LN: 1 }, exit: 'parking-B' },
+    { id: 13, m: 'area', area: { pipes: 6 }, items: { LN: 1, AW: 1 }, exit: 'pool-E' },
+    { id: 14, m: 'area', area: { office: 6 }, items: { VHS: 1, EXS: 1 }, exit: 'pipes-C' },
+    { id: 15, m: 'area', area: { yellow: 6 }, items: { VHS: 1, LN: 1 }, exit: 'yellow-C' }
   ];
   RECIPES.forEach(r => { r.kills = r.kills || {}; r.area = r.area || {}; });
   const METHOD_JA = { item: 'アイテム集め', kill: '怪異を倒す', area: 'エリア開放' };
