@@ -1,7 +1,9 @@
 {
     "name": "RCJ.Naakore.Editor",
     "rootNamespace": "RCJ.Games.Naakore",
-    "references": [],
+    "references": [
+        "RCJ.Naakore"
+    ],
     "includePlatforms": [
         "Editor"
     ],
@@ -9,7 +11,7 @@
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
-    "autoReferenced": false,
+    "autoReferenced": true,
     "defineConstraints": [],
     "versionDefines": [],
     "noEngineReferences": false
