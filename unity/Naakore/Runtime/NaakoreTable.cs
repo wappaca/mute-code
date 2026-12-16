@@ -559,7 +559,7 @@ namespace RCJ.Games.Naakore
     int kk = k;
     var c = NewCard(NaakoreCards.Basics[k], false);
     c.transform.localPosition = new Vector3(-7, 2, -6); c.transform.localRotation = Up(-50);
-    c.Clicked = x => ClickBasic(kk); c.Entered = x => HoverCard(); c.Exited = x => HoverCard();
+    c.Clicked = x => ClickBasic(kk); c.Entered = x => { if (Choosing) _sfx.Play("hover", .45f); HoverCard(); }; c.Exited = x => HoverCard();
     _basics[k] = c;
     MoveTo(c, BasicHandPos(k), Up(-25), .5f, .6f, k * .08f);
     StartCoroutine(Later(k * .08f, () => _sfx.Play("whoosh", .5f)));
@@ -600,7 +600,7 @@ namespace RCJ.Games.Naakore
     c.transform.localPosition = DeckTop(); c.transform.localRotation = Down();
     HookSpecial(c);
     _hand.Add(c); LayoutHand(.45f);
-    _sfx.Play("whoosh", .6f);
+    _sfx.Play("deal", .8f);
     yield return new WaitForSecondsRealtime(.16f);
    }
    while (_opHand.Count < op.Hand.Count)
@@ -608,7 +608,7 @@ namespace RCJ.Games.Naakore
     var c = NewCard(null, true); c.GetComponent<Collider>().enabled = false;
     c.transform.localPosition = DeckTop(); c.transform.localRotation = Down();
     _opHand.Add(c); LayoutOpHand(.45f);
-    _sfx.Play("whoosh", .45f, 1.1f);
+    _sfx.Play("deal", .6f, 1.1f);
     yield return new WaitForSecondsRealtime(.12f);
    }
    RefreshDeck(_m.Deck.Count);
@@ -618,7 +618,7 @@ namespace RCJ.Games.Naakore
   void HookSpecial(NaakoreCard3D c)
   {
    c.Clicked = x => { int i = _hand.IndexOf(x); if (i >= 0) ClickSpecial(i); };
-   c.Entered = x => HoverCard(); c.Exited = x => HoverCard();
+   c.Entered = x => { if (Choosing) _sfx.Play("hover", .45f); HoverCard(); }; c.Exited = x => HoverCard();
   }
 
   bool Choosing { get { return _phase == Phase.Choose && _m != null && _m.P[Me].Pick == null; } }
@@ -667,7 +667,7 @@ namespace RCJ.Games.Naakore
   void BuildHud()
   {
    _hud = MakeScreen("Hud");
-   for (int s = 0; s < 2; s++) BuildPanel(s, s == Me ? P(165, 735) : P(165, 75));
+   for (int s = 0; s < 2; s++) BuildPanel(s, s == Me ? P(190, 470) : P(190, 100));
    _opStatus = Shadowed(Label(_hud, "", 19, Color.white, P(600, 105), new Vector2(360, 30)));
    var band = Box(_hud, "Band", new Color(.04f, .09f, .22f, .7f), P(560, 38), new Vector2(240, 50), 25);
    _round = Label(band.transform, "", 24, Color.white, Vector2.zero, new Vector2(230, 50));
@@ -688,7 +688,7 @@ namespace RCJ.Games.Naakore
   void BuildPanel(int s, Vector2 pos)
   {
    var panel = Box(_hud, "Player", new Color(.04f, .09f, .22f, .72f), pos, new Vector2(300, 118), 22).rectTransform;
-   _panel[s] = panel;
+   _panel[s] = panel; panel.localScale = Vector3.one * 1.15f;
    // 顔の丸
    var av = Img(panel, "Avatar", NaakoreArt.Circle(), s == Me ? NaakoreArt.Yellow : NaakoreArt.Hex("E9EEF8"), new Vector2(-108, 14), new Vector2(64, 64));
    Img(av.transform, "Hands", NaakoreArt.Hands(), NaakoreArt.Navy, new Vector2(0, 1), new Vector2(54, 54));
@@ -763,6 +763,7 @@ namespace RCJ.Games.Naakore
      _m.TrySubmit(Me, "charge", -1, out why);
      _selBasic = "charge"; _selSp = -1;
      _todo.text = "時間切れ！ 溜めるを出した";
+     _sfx.Play("timeout", .8f);
      AfterMySubmit();
     }
    }
@@ -775,6 +776,7 @@ namespace RCJ.Games.Naakore
    string why;
    if (!_m.TrySubmit(Op, pick.Basic, pick.SpecialIndex, out why)) _m.TrySubmit(Op, "charge", -1, out why);
    _opStatus.text = "決定！";
+   _sfx.Play("cpu_decide", .8f);
    // 伏せたカードは1枚だけ見せる（何枚出したかはオープンまで分からない）
    var c = NewCard(null, false); c.GetComponent<Collider>().enabled = false;
    c.transform.localPosition = new Vector3(0, 1.2f, 5.2f); c.transform.localRotation = Down(30);
@@ -886,7 +888,16 @@ namespace RCJ.Games.Naakore
    // 基本カードをめくる（少し持ち上げて、くるっと）
    for (int s = 0; s < 2; s++) FlipUp(_slot[s, 0]);
    _sfx.Play("flip");
-   yield return new WaitForSecondsRealtime(.5f);
+   yield return new WaitForSecondsRealtime(.3f);
+   for (int s = 0; s < 2; s++)
+   {
+    var b = R.Plays[s].Basic;
+    if (b == "barrier") _sfx.Play("barrier_up", .7f, s == Op ? 1.06f : 1);
+    else if (b == "attack") _sfx.Play("attack_swing", .75f, s == Op ? .94f : 1);
+    else _sfx.Play("charge", .35f, 1.2f);
+    yield return new WaitForSecondsRealtime(.12f);
+   }
+   yield return new WaitForSecondsRealtime(.1f);
    // 攻撃したらチャージを払う
    for (int s = 0; s < 2; s++)
     if (R.Plays[s].Basic == "attack") { int cost = R.Plays[s].Special == "revo" ? 3 : 1; SetChips(s, false, before[s] - cost, true); }
@@ -894,7 +905,16 @@ namespace RCJ.Games.Naakore
    {
     for (int s = 0; s < 2; s++) if (_slot[s, 1] != null) FlipUp(_slot[s, 1]);
     _sfx.Play("flip", 1, 1.08f);
-    yield return new WaitForSecondsRealtime(.55f);
+    yield return new WaitForSecondsRealtime(.3f);
+    // 特殊カードごとの音
+    for (int s = 0; s < 2; s++)
+    {
+     var sp = R.Plays[s].Special; string snd = null;
+     if (sp == "pierce") snd = "pierce"; else if (sp == "amp") snd = "amp"; else if (sp == "store") snd = "store";
+     else if (sp == "swap") snd = "shuffle"; else if (sp == "dodge") snd = "dodge"; else if (sp == "reflect") snd = "barrier_up";
+     if (snd != null) { _sfx.Play(snd, .8f); yield return new WaitForSecondsRealtime(.2f); }
+    }
+    yield return new WaitForSecondsRealtime(.25f);
    }
    bool revo = R.Events.Any(x => x.Kind == EventKind.Revo);
    if (R.Nullified || revo)
@@ -948,6 +968,7 @@ namespace RCJ.Games.Naakore
     {
      var d = _m.BeginSwap(Op); if (d != null) _m.FinishSwap(Op, NaakoreCpu.SwapDiscard(d));
      foreach (var c in _opHand) ToDiscard(c); _opHand.Clear();
+     _sfx.Play("shuffle", .7f, 1.1f);
     }
     if (R.SwapPending[Me])
     {
@@ -970,8 +991,16 @@ namespace RCJ.Games.Naakore
    c.Clicked = null; c.Entered = null; c.Exited = null; c.HideLabel = true;
    c.GetComponent<Collider>().enabled = false; c.SetGlow(false, Color.clear);
    _discard.Add(c);
-   MoveTo(c, DiscardPos + new Vector3(UnityEngine.Random.Range(-.15f, .15f), .02f + _discard.Count * .006f, UnityEngine.Random.Range(-.1f, .1f)), Up(0, UnityEngine.Random.Range(-25f, 25f)), .45f, .7f, delay);
-   while (_discard.Count > 10) { var o = _discard[0]; _discard.RemoveAt(0); if (o != null) Destroy(o.gameObject); }
+   while (_discard.Count > 8) { var o = _discard[0]; _discard.RemoveAt(0); if (o != null) Destroy(o.gameObject); }
+   // 一番上にのせる（カードの厚みより大きく上げて、ちらつかないようにする）
+   for (int i = 0; i < _discard.Count; i++)
+   {
+    var d = _discard[i]; if (d == null) continue;
+    var p = d.transform.localPosition; float y = .02f + i * (NaakoreCard3D.T + .008f);
+    if (d != c && Mathf.Abs(p.y - y) > .001f && !_tweens.ContainsKey(d.transform)) d.transform.localPosition = new Vector3(p.x, y, p.z);
+   }
+   float top = .02f + (_discard.Count - 1) * (NaakoreCard3D.T + .008f);
+   MoveTo(c, DiscardPos + new Vector3(UnityEngine.Random.Range(-.07f, .07f), top, UnityEngine.Random.Range(-.05f, .05f)), Up(0, UnityEngine.Random.Range(-12f, 12f)), .45f, .7f, delay);
   }
 
   void FlipUp(NaakoreCard3D c)
@@ -1024,7 +1053,9 @@ namespace RCJ.Games.Naakore
      break;
     case EventKind.Hit:
      {
-      _sfx.Play("hit"); Shake(e.N >= 2 ? 1f : .7f); Flash(NaakoreArt.Red, .28f);
+      if (e.Pierce) _sfx.Play("pierce", .9f);
+      if (e.Over || e.N >= 2) _sfx.Play("amp", .8f);
+      _sfx.Play("hit", 1, e.N >= 2 ? .85f : 1); Shake(e.N >= 2 ? 1f : .7f); Flash(NaakoreArt.Red, .28f);
       var atk = _slot[e.A, 0];
       if (atk != null) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .45f, .15f), 40 + e.N * 20, 5.5f, .35f, .7f, .8f);
@@ -1060,7 +1091,7 @@ namespace RCJ.Games.Naakore
       break;
      }
     case EventKind.Tie:
-     _sfx.Play("block", .9f, 1.15f); Shake(.4f);
+     _sfx.Play("tie"); Shake(.4f);
      for (int s = 0; s < 2; s++) { var c = _slot[s, 0]; if (c != null) StartCoroutine(Lunge(c.transform, Vector3.zero)); }
      yield return new WaitForSecondsRealtime(.12f);
      Burst(new Vector3(0, .3f, 0), new Color(1, .9f, .6f), 40, 4.5f, .3f, .5f, .3f);
@@ -1145,6 +1176,7 @@ namespace RCJ.Games.Naakore
   IEnumerator SwapSeq(List<string> three)
   {
    var cards = new List<NaakoreCard3D>(); int chosen = -1;
+   _sfx.Play("shuffle");
    for (int k = 0; k < three.Count; k++)
    {
     int kk = k;
