@@ -15,23 +15,50 @@ namespace RCJ.Games.Naakore
   void Awake()
   {
    _se = gameObject.AddComponent<AudioSource>(); _se.playOnAwake = false;
-   _bgm = gameObject.AddComponent<AudioSource>(); _bgm.playOnAwake = false; _bgm.loop = true; _bgm.volume = .22f;
+   _bgm = gameObject.AddComponent<AudioSource>(); _bgm.playOnAwake = false; _bgm.loop = true; _bgm.volume = .38f;
   }
 
   public void SetMuted(bool m) { Muted = m; _se.mute = m; _bgm.mute = m; }
 
-  public void Play(string name, float vol = 1)
+  /// <summary>効果音。Resources/Naakore/Audio に音ファイルがあればそれを使い、なければコードで作った音</summary>
+  public void Play(string name, float vol = 1, float pitch = 1)
   {
    AudioClip c;
-   if (!_clips.TryGetValue(name, out c)) { c = Make(name); _clips[name] = c; }
-   if (c != null) _se.PlayOneShot(c, vol);
+   if (!_clips.TryGetValue(name, out c))
+   {
+    c = Resources.Load<AudioClip>("Naakore/Audio/" + name);
+    if (c == null) c = Make(name);
+    _clips[name] = c;
+   }
+   if (c == null) return;
+   if (Mathf.Approximately(pitch, 1)) { _se.PlayOneShot(c, vol); return; }
+   var src = gameObject.AddComponent<AudioSource>(); src.playOnAwake = false; src.pitch = pitch; src.volume = vol; src.mute = Muted;
+   src.clip = c; src.Play(); Destroy(src, c.length / Mathf.Max(.1f, pitch) + .1f);
   }
 
-  public void Bgm(bool on)
+  string _bgmName;
+  /// <summary>BGM（"title" か "battle"）。null で止める</summary>
+  public void Bgm(string which)
   {
-   if (!on) { _bgm.Stop(); return; }
-   if (_bgm.clip == null) _bgm.clip = MakeBgm();
-   if (!_bgm.isPlaying) _bgm.Play();
+   if (which == null) { StopAllCoroutines(); StartCoroutine(FadeBgm(null)); _bgmName = null; return; }
+   if (which == _bgmName && _bgm.isPlaying) return;
+   _bgmName = which;
+   var clip = Resources.Load<AudioClip>("Naakore/Audio/bgm_" + which);
+   if (clip == null) { if (_fallback == null) _fallback = MakeBgm(); clip = _fallback; }
+   StopAllCoroutines(); StartCoroutine(FadeBgm(clip));
+  }
+  public void Bgm(bool on) { Bgm(on ? "title" : null); }
+  AudioClip _fallback;
+
+  System.Collections.IEnumerator FadeBgm(AudioClip next)
+  {
+   const float vol = .32f;
+   for (float t = _bgm.volume; t > 0 && _bgm.isPlaying; t -= Time.unscaledDeltaTime * 1.5f) { _bgm.volume = t; yield return null; }
+   _bgm.Stop();
+   if (next == null) yield break;
+   _bgm.clip = next; _bgm.volume = 0; _bgm.Play();
+   for (float t = 0; t < vol; t += Time.unscaledDeltaTime * .6f) { _bgm.volume = t; yield return null; }
+   _bgm.volume = vol;
   }
 
   // ---------- 合成 ----------

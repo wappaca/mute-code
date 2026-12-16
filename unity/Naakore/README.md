@@ -1,7 +1,9 @@
 # なあ、これ✊やろうぜ（Unity版・CPU戦）
 
 Web版（`naakore/index.html`）と同じルールとCPUを、Unity用に移植したものです。
-このフォルダをUnityプロジェクトにコピーすれば動きます。プレハブ・シーン・画像・音声ファイルは使っていません。カードの絵も音も、すべてコードで作っています。
+このフォルダをUnityプロジェクトにコピーすれば動きます。プレハブやシーンは使っていません。
+3Dのテーブル（Let's Play! Oink Games 風の、照明を使わないフラットな見た目）で、カードは手札から場へ飛び、オープンで本当にめくれます。
+カードの絵はコードで描き、BGMと効果音は `Resources/Naakore/Audio`、文字は丸ゴシック（M PLUS Rounded 1c・SIL Open Font License）を `Resources/Naakore/Fonts` に入れています。
 
 > Unity 6.7 LTS（6000.7.0f1）で、エラー0でコンパイルし、タイトル → CPU戦の画面まで動くことを確認済みです。
 > 必要なパッケージは **uGUI（com.unity.ugui）** だけです。入っていないと `Image` や `Text` が見つからないエラーになるので、Package Manager で「Unity UI」を入れてください。
