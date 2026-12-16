@@ -512,8 +512,10 @@ namespace RCJ.Games.Naakore
    StartCoroutine(Pop(badge.rectTransform, .05f));
    var logo = Label(_title, "なあ、これ やろうぜ", 78, Color.white, P(720, 345), new Vector2(1100, 110));
    logo.font = _fontHeavy;
-   logo.text = "なあ、これ<color=#F5A623>✊</color>やろうぜ";
-   if (!_fontHeavy.HasCharacter('✊')) logo.text = "なあ、これ　やろうぜ";
+   // ✊は絵文字なので、ブラウザ版やスマホでも出るように、文字ではなく絵（手のマーク）で置く
+   logo.text = "なあ、これ　やろうぜ";
+   var fist = Box(logo.transform, "Fist", NaakoreArt.Yellow, new Vector2(39, -2), new Vector2(68, 68), 16);
+   Img(fist.transform, "Hands", NaakoreArt.Hands(), NaakoreArt.Navy, new Vector2(0, 1), new Vector2(58, 58));
    var lsh = logo.gameObject.AddComponent<Shadow>(); lsh.effectColor = new Color(0, .05f, .2f, .5f); lsh.effectDistance = new Vector2(0, -6);
    StartCoroutine(Pop(logo.rectTransform, .2f));
    var sub = Label(_title, "バリア・溜める・攻撃を同時に出す、2人の読み合いカードゲーム", 22, NaakoreArt.Hex("C8D4F0"), P(720, 420), new Vector2(900, 36));

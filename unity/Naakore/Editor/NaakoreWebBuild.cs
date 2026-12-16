@@ -32,6 +32,8 @@ namespace RCJ.Games.Naakore.EditorTools
    PlayerSettings.WebGL.decompressionFallback = true;
    PlayerSettings.WebGL.dataCaching = true;
    PlayerSettings.runInBackground = false;
+   // コードの中だけで使う部品（当たり判定など）が削られないように
+   PlayerSettings.stripEngineCode = false;
 
    var opt = new BuildPlayerOptions
    {

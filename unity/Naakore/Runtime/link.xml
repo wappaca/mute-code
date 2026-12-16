@@ -1,0 +1,6 @@
+<!-- ブラウザ版（WebGL）で、コードから作る物理（当たり判定）や UI が削られないようにする -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+  <assembly fullname="UnityEngine.UI" preserve="all"/>
+  <assembly fullname="UnityEngine.AudioModule" preserve="all"/>
+</linker>
