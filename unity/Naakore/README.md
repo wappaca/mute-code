@@ -1,0 +1,68 @@
+# なあ、これ✊やろうぜ（Unity版・CPU戦）
+
+Web版（`naakore/index.html`）と同じルールとCPUを、Unity用に移植したものです。
+このフォルダをUnityプロジェクトにコピーすれば動きます。プレハブ・シーン・画像・音声ファイルは使っていません。カードの絵も音も、すべてコードで作っています。
+
+> ⚠ このコードは、Unityがない環境で書いたため、まだ一度もUnityでコンパイル・実行していません。
+> 最初に開いたときにエラーが出たら、下の「Claudeに頼む文」と一緒にエラー文を貼ってください。
+
+## 入っているもの
+
+```
+Naakore/
+  Rules/    … ルールとCPU（Unityに依存しない純粋なC#。asmdef: RCJ.Naakore.Rules）
+    NaakoreCards.cs   カード13種・山札30枚の内訳・カードの絵（図形データ）
+    NaakoreMatch.cs   1試合の進行（出せるかの判定・オープンの処理・入替・補充・勝敗）
+    NaakoreCpu.cs     CPU（弱い／普通／強い／最強／超最強）
+  Runtime/  … 画面（uGUI をコードで組み立てる。asmdef: RCJ.Naakore）
+    NaakoreTable.cs    画面全部（タイトル・対戦・カットイン・入替・結果）
+    NaakoreArt.cs      カードのマーク・角丸・ハートをコードで描く
+    NaakoreSfx.cs      効果音とBGMをコードで合成する
+    NaakoreLauncher.cs 起動用の入口  NaakoreLauncher.Open(onExit)
+    NaakoreBoot.cs     空のシーンに置くだけで遊べる確認用コンポーネント
+```
+
+## 入れ方
+
+1. このフォルダ `Naakore` を、プロジェクトの `Assets/RCJ/Games/Naakore/` などにまるごとコピーする。
+2. 確認：新しい空のシーンを作り、空のGameObjectに `NaakoreBoot` を付けて再生する。タイトルが出ればOK。
+3. ゲームのメニューから開くときは、次のように呼ぶ：
+
+```csharp
+using RCJ.Games.Naakore;
+
+// 例：メニューのボタンから
+NaakoreLauncher.Open(onExit: () => { /* メニューに戻す処理 */ });
+```
+
+- `onExit` を渡すと、タイトル画面に「もどる」ボタンが出ます。押すとゲームの画面を消してから `onExit` が呼ばれます。
+- 呼ぶ側のコードが自分の asmdef の中にある場合は、その asmdef の References に `RCJ.Naakore` を足してください（Assembly-CSharp からはそのまま呼べます）。
+
+## メモ
+
+- 画面は 1440×810 を基準に、どの画面サイズでも全体が入るように拡大縮小します（Screen Space Overlay、sortingOrder 500）。
+- EventSystem がシーンになければ自動で作ります。新しい Input System が入っていれば `InputSystemUIInputModule` を使い、なければ従来の入力を使います。
+- 日本語フォントは Windows の「Yu Gothic UI／メイリオ」などを自動で探します。TextMeshPro ではなく従来の `UnityEngine.UI.Text` です。
+  プロジェクトの日本語フォントを使いたいときは `NaakoreLauncher.Open(onExit, font: 好きなFont)` で渡せます。
+- `Time.timeScale` が0でも動くように、時間は unscaled で数えています。
+- 超最強CPU（相手の手札と山札の順番を見て2ラウンド先まで読む）は、画面のレベル選択には出していません。コードからは `CpuLevel.Omni` で使えます。
+- オンライン対戦はまだです（CPU戦のみ）。
+
+## Claudeに頼む文（MCP for Unity を使っているとき）
+
+プロジェクトを開いたPCのClaudeに、下の文をそのまま貼ってください。
+
+```
+Assets の中に「なあ、これ✊やろうぜ」というカードゲームのフォルダ（Naakore）を入れました。
+namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール）と RCJ.Naakore（画面）です。
+次のことをやってください。
+
+1. まずコンソールのコンパイルエラーをすべて直してください。
+   このコードはUnityで一度もコンパイルされていません。ルール（Rules フォルダ）の動きは変えず、エラーだけ直してください。
+2. HOO HOO のゲーム一覧（GameCatalog / IGameInfo。MuteGameInfo や BananaGameInfo と同じ形）に
+   「なあ、これ✊やろうぜ」を追加してください。
+   選ばれたときは NaakoreLauncher.Open(onExit) を呼び、onExit でもとのメニュー（ロビー）に戻るようにしてください。
+   まずはCPU戦だけでいいです（ルーム・オンライン対戦にはまだつながなくていい）。
+3. 空のシーンに NaakoreBoot を置いて再生し、タイトル → CPU「普通」で1試合 → 結果 → タイトルへ戻る、まで動くか確認してください。
+   日本語が豆腐（□）になったら、プロジェクトにある日本語フォントを NaakoreLauncher.Open の font に渡してください。
+```
