@@ -20,7 +20,7 @@ button{font:inherit;color:inherit}
 @media (max-aspect-ratio:1/1){#app{grid-template-columns:none;grid-template-rows:52% 48%}}
 #stage{position:relative;overflow:hidden;background:#000}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#noise{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;opacity:.13;mix-blend-mode:screen;z-index:3}
+#noise{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;opacity:.08;mix-blend-mode:screen;z-index:3}
 #scan{position:absolute;inset:0;pointer-events:none;z-index:4;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 120px 40px rgba(0,0,0,.85)}
 #tear{position:absolute;left:0;right:0;height:14px;top:40%;z-index:5;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),rgba(111,224,255,.12),transparent);opacity:0;mix-blend-mode:screen}
 #stage.glitch #c{animation:gl .5s steps(2) 1}
@@ -267,7 +267,7 @@ function init3D() {
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#060503'); scene.fog = new THREE.Fog('#060503', 9, 20);
   const camera = new THREE.PerspectiveCamera(42, 1, .1, 60);
-  scene.add(new THREE.AmbientLight('#fff2c0', .35));
+  scene.add(new THREE.AmbientLight('#fff2c0', .6));
   const lamps = [];
   [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2], [0, 0]].forEach(([x, z], k) => {
     const L = new THREE.PointLight('#fff4c8', k === 4 ? .9 : .7, 9, 1.6); L.position.set(x, 3.2, z); scene.add(L);
@@ -318,8 +318,8 @@ function build3D() {
     if (!t.revealed) {
       const back = new THREE.MeshStandardMaterial({ map: three.backTex, roughness: .7 });
       const face = new THREE.MeshStandardMaterial({ map: cardFaceTex(t.content), roughness: .7 });
-      const card = new THREE.Mesh(new THREE.BoxGeometry(.46, .018, .64), [side, side, back, face, side, side]);
-      card.position.copy(pos3(t.i)); card.position.y = .055; card.position.x += .14; card.position.z += .08; card.rotation.y = (Math.random() - .5) * .12;
+      const card = new THREE.Mesh(new THREE.BoxGeometry(.3, .018, .42), [side, side, back, face, side, side]);
+      card.position.copy(pos3(t.i)); card.position.y = .055; card.position.x += .27; card.position.z += .22; card.rotation.y = (Math.random() - .5) * .12;
       card.castShadow = true; card.userData.i = t.i; scene.add(card); three.cards[t.i] = card;
     }
   }
@@ -336,7 +336,11 @@ function pawnSpot(p) {
   const v = pos3(p.pos), off = [[-.28, -.28], [-.28, .2], [-.05, -.32], [-.05, .3]][p.id];
   return new THREE.Vector3(v.x + off[0], .04, v.z + off[1]);
 }
-function anim(dur, fn, done) { three.anims.push({ t0: performance.now(), dur, fn, done }); }
+function anim(dur, fn, done) {
+  const a = { t0: performance.now(), dur, fn, done, fin: false }; three.anims.push(a);
+  // 画面が裏に回って描画が止まっても、進行は止めない
+  setTimeout(() => { if (a.fin) return; a.fin = true; fn(1); done && done(); three.anims = three.anims.filter(x => x !== a); }, dur + 150);
+}
 function tweenPawn(p) {
   const m = three.pawns[p.id], a = m.position.clone(), b = pawnSpot(p);
   if (a.distanceTo(b) < .01) return;
@@ -379,7 +383,7 @@ function highlight(list, color) {
 function loop(now) {
   requestAnimationFrame(loop);
   if (!three) return;
-  three.anims = three.anims.filter(a => { const k = Math.min(1, (now - a.t0) / a.dur); a.fn(k < 1 ? .5 - Math.cos(k * Math.PI) / 2 : 1); if (k >= 1) { a.done && a.done(); return false; } return true; });
+  three.anims = three.anims.filter(a => { if (a.fin) return false; const k = Math.min(1, (now - a.t0) / a.dur); a.fn(k < 1 ? .5 - Math.cos(k * Math.PI) / 2 : 1); if (k >= 1) { a.fin = true; a.done && a.done(); return false; } return true; });
   // 蛍光灯のちらつき
   three.lamps.forEach((l, k) => { const f = Math.random() < .015 ? .2 : 1; l.L.intensity = l.base * f * (0.96 + Math.sin(now / 37 + k) * .04); l.tube.material.color.setScalar(f < 1 ? .3 : 1); });
   three.hi.forEach(h => { if (h.userData.on) h.material.opacity = .18 + Math.sin(now / 220) * .1; });
