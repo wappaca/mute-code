@@ -193,7 +193,7 @@ function sfx(kind) {
 }
 
 // ---------------- テクスチャ ----------------
-function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 function drawIcon(ctx, key, x, y, s, color, fill) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s / 48, s / 48);
   ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
