@@ -37,6 +37,6 @@ for (const n of [3, 4]) {
   console.log('  ' + BR.RECIPES.map(x => `${x.id}:${pct(r.byRecipe[x.id] || 0, r.dealt[x.id] || 1)}`).join('  '));
   console.log('手番順の勝ち数:', r.seatWins.slice(0, n).join(' / '));
   const G = r.games;
-  console.log(`1ゲームあたり: 交換の申し込み ${(r.stats.trades / G).toFixed(1)} 回（成立 ${(r.stats.tradesOk / G).toFixed(1)}）、嘘 ${(r.stats.lies / G).toFixed(1)}、封鎖 ${(r.stats.blocks / G).toFixed(1)}、封鎖で脱出を止めた ${(r.stats.blockedEscapes / G).toFixed(2)}、怪異で追い返し ${(r.stats.bounces / G).toFixed(1)}、怪異討伐 ${(r.stats.kills / G).toFixed(1)}、捨て札 ${(r.stats.discards / G).toFixed(1)}`);
+  console.log(`1ゲームあたり: 交換の申し込み ${(r.stats.trades / G).toFixed(1)} 回（成立 ${(r.stats.tradesOk / G).toFixed(1)}）、嘘 ${(r.stats.lies / G).toFixed(1)}、封鎖 ${(r.stats.blocks / G).toFixed(1)}、封鎖で脱出を止めた ${(r.stats.blockedEscapes / G).toFixed(2)}、怪異で追い返し ${(r.stats.bounces / G).toFixed(1)}、怪異に捕まった ${((r.stats.caught||0) / G).toFixed(1)}、怪異討伐 ${(r.stats.kills / G).toFixed(1)}、捨て札 ${(r.stats.discards / G).toFixed(1)}`);
   console.log(`終了時に残っている怪異: 平均 ${(r.monstersStuck / G).toFixed(1)} 体`);
 }

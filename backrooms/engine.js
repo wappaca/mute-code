@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  const N = 7, CENTER = 24, HAND_MAX = 4, MAX_ROUNDS = 80;
+  const N = 7, CENTER = 24, HAND_MAX = 4, MAX_ROUNDS = 80, ACTIONS = 2;
 
   const AREAS = [
     { id: 'yellow', ja: '黄色い部屋', en: 'YELLOW ROOMS', img: 'img/yellow.jpg' },
@@ -31,11 +31,11 @@
 
   // 15通りの脱出手順（ルールブックに全部公開）
   const RECIPES = [
-    { id: 1, m: 'item', items: { AW: 2, VHS: 1 }, exit: 'yellow-A' },
+    { id: 1, m: 'item', items: { AW: 1, VHS: 1, EXS: 1 }, exit: 'yellow-A' },
     { id: 2, m: 'item', items: { EXS: 1, LN: 1, AW: 1 }, exit: 'pool-C' },
-    { id: 3, m: 'item', items: { VHS: 2, LN: 1 }, exit: 'pipes-E' },
-    { id: 4, m: 'item', items: { EXS: 2, VHS: 1 }, exit: 'office-B' },
-    { id: 5, m: 'item', items: { LN: 2, EXS: 1 }, exit: 'parking-D' },
+    { id: 3, m: 'item', items: { VHS: 1, LN: 1, AW: 1 }, exit: 'pipes-E' },
+    { id: 4, m: 'item', items: { EXS: 1, VHS: 1, LN: 1 }, exit: 'office-B' },
+    { id: 5, m: 'item', items: { LN: 1, EXS: 1, VHS: 1 }, exit: 'parking-D' },
     { id: 6, m: 'kill', kills: { PM: 1 }, items: { AW: 1, VHS: 1 }, exit: 'pipes-A' },
     { id: 7, m: 'kill', kills: { HW: 1 }, items: { EXS: 1 }, exit: 'yellow-D' },
     { id: 8, m: 'kill', kills: { PM: 1 }, items: { LN: 1 }, exit: 'office-E' },
@@ -99,7 +99,7 @@
       players.push({
         id: p, name: names[p] || ('CPU ' + p), human: !!(opts.human && opts.human.includes(p)),
         pos: CENTER, hand: [], recipe: recipeOrder[p], block: true, escaped: false,
-        mem: { suspicion: {}, lastDist: {} }
+        mem: { suspicion: {}, lastDist: {} }, known: {}
       });
     }
     const g = {
@@ -154,8 +154,6 @@
       const w = weaponFor(t.monster);
       if (!p.hand.includes(w)) throw new Error('weapon needed');
       kill(g, p, t, ev);
-      p.pos = i;
-      return ev;
     }
     p.pos = i;
     if (!t.revealed) {
@@ -226,11 +224,54 @@
     log(g, `${p.name} が脱出した！（手順${p.recipe.id}）`, 'win');
     return true;
   }
+  // となりの裏向きのマスをこっそり見る（自分だけが中身を知る）
+  function canPeek(g, p, i) { return !g.tiles[i].revealed && !p.known[i] && neighbors(p.pos).includes(i); }
+  function peek(g, p, i) {
+    if (!canPeek(g, p, i)) return null;
+    p.known[i] = true;
+    log(g, `${p.name} はとなりのマスをのぞき見した`, 'peek');
+    return { tile: g.tiles[i], content: g.tiles[i].content };
+  }
+  // ラウンドの終わり：怪異が一番近い人へ1マス寄ってくる
+  function monsterPhase(g) {
+    const out = [];
+    const mons = g.tiles.filter(t => t.monster).map(t => t.i);
+    for (const from of mons) {
+      const m = g.tiles[from].monster;
+      if (!m) continue;
+      const alive = g.players.filter(p => !p.escaped);
+      if (!alive.length) break;
+      let target = null, bd = Infinity;
+      for (const p of alive) { const d = manhattan(from, p.pos); if (d < bd || (d === bd && g.R() < .5)) { bd = d; target = p; } }
+      if (bd === 0) continue;
+      const opts = neighbors(from).filter(i => !g.tiles[i].monster && manhattan(i, target.pos) < bd);
+      if (!opts.length) continue;
+      const to = opts[Math.floor(g.R() * opts.length)];
+      g.tiles[from].monster = null; g.tiles[to].monster = m;
+      const ev = { m, from, to, caught: [] };
+      const here = g.players.filter(p => !p.escaped && p.pos === to);
+      const hunter = here.find(p => p.hand.includes(weaponFor(m)));
+      if (hunter) {
+        const e2 = { events: [] }; kill(g, hunter, g.tiles[to], e2);
+        ev.killedBy = hunter.id;
+      } else if (here.length) {
+        for (const p of here) {
+          let dropped = null;
+          p.pos = CENTER; g.stats.caught = (g.stats.caught || 0) + 1;
+          ev.caught.push({ pid: p.id, dropped });
+          log(g, `${MONSTERS[m].en} に捕まった ${p.name} はスタートへ飛ばされた${dropped ? `（${ITEMS[dropped].en} を落とした）` : ''}`, 'monster');
+        }
+      }
+      out.push(ev);
+    }
+    return out;
+  }
   function endTurn(g) {
     if (g.over) return;
     g.turnsTaken++;
     g.turn = (g.turn + 1) % g.players.length;
-    if (g.turnsTaken % g.players.length === 0) g.round++;
+    g.monsterEvents = [];
+    if (g.turnsTaken % g.players.length === 0) { g.round++; g.monsterEvents = monsterPhase(g); }
     if (g.round > MAX_ROUNDS) { g.over = true; g.winner = -1; log(g, '誰も出られなかった…', 'win'); }
   }
 
@@ -244,9 +285,8 @@
       for (const v of neighbors(u)) {
         if (dist[v] !== Infinity) continue;
         const t = g.tiles[v];
-        if (t.monster && !(opts.target === v && p.hand.includes(weaponFor(t.monster)))) {
-          if (!p.hand.includes(weaponFor(t.monster))) continue;
-        }
+        if (t.monster && !p.hand.includes(weaponFor(t.monster))) continue;
+        if (!t.revealed && p.known[v] && t.content.type === 'monster' && !p.hand.includes(weaponFor(t.content.m))) continue;
         dist[v] = dist[u] + 1; prev[v] = u; q.push(v);
       }
     }
@@ -382,43 +422,51 @@
     }
     return cpuTurnRest(g, p, res);
   }
-  function cpuTurnRest(g, p, res) {
-    res = res || { moves: [] };
-    // 2) 封鎖
-    res.block = cpuMaybeBlock(g, p);
-    // 3) その場で脱出できるなら出る
-    if (tryEscape(g, p)) { res.escaped = true; return res; }
-    // 4) 移動
+  function cpuPlan(g, p) {
     const miss = missing(g, p);
     let goals = [];
     const exits = exitTiles(g, p.recipe.exit).filter(e => !isBlocked(g, e));
-    if (miss.total === 0) goals = exits.length ? exits : g.tiles.filter(t => !t.revealed).map(t => t.i);
+    const unrev = g.tiles.filter(t => !t.revealed && !(p.known[t.i] && t.content.type !== 'item')).map(t => t.i);
+    if (miss.total === 0) goals = exits.length ? exits : unrev;
     else {
-      // 倒しに行ける怪異
       for (const k in miss.kills) if (p.hand.includes(MONSTERS[k].weapon)) g.tiles.forEach(t => { if (t.monster === k) goals.push(t.i); });
+      // のぞき見で欲しいアイテムがあるとわかっているマス
+      g.tiles.forEach(t => { if (!t.revealed && p.known[t.i] && t.content.type === 'item' && (miss.items[t.content.item] || (ITEMS[t.content.item].kills && miss.kills[ITEMS[t.content.item].kills]))) goals.push(t.i); });
       if (!goals.length) {
         const areaNeed = Object.keys(miss.area);
-        const unrevealed = g.tiles.filter(t => !t.revealed);
-        let pool = areaNeed.length ? unrevealed.filter(t => areaNeed.includes(t.area)) : [];
-        if (!pool.length) pool = unrevealed;
-        goals = pool.map(t => t.i);
-        // 出口に近い未探索マスを少し優先
+        let pool = areaNeed.length ? unrev.filter(i => areaNeed.includes(g.tiles[i].area)) : [];
+        if (!pool.length) pool = unrev;
+        goals = pool;
         if (exits.length && goals.length > 1) {
           const { dist } = bfs(g, p, p.pos);
-          goals.sort((a, b) => (dist[a] + 0.3 * Math.min(...exits.map(e => manhattan(a, e)))) - (dist[b] + 0.3 * Math.min(...exits.map(e => manhattan(b, e)))));
-          goals = goals.slice(0, 1);
+          const sc = i => dist[i] + 0.3 * Math.min(...exits.map(e => manhattan(i, e)));
+          goals = [goals.reduce((a, b) => sc(a) <= sc(b) ? a : b)];
         }
       }
       if (!goals.length) goals = exits;
     }
-    const st = stepToward(g, p, goals);
-    if (st.step !== null) {
+    return stepToward(g, p, goals);
+  }
+  function cpuTurnRest(g, p, res) {
+    res = res || { moves: [] };
+    // 2) 封鎖
+    res.block = cpuMaybeBlock(g, p);
+    if (tryEscape(g, p)) { res.escaped = true; return res; }
+    res.actions = [];
+    for (let act = 0; act < ACTIONS && !g.over; act++) {
+      const st = cpuPlan(g, p);
+      if (st.step === null) break;
+      // 何があるかわからないマスに、武器なしで踏み込む前にのぞく
+      const t = g.tiles[st.step];
+      const armed = p.hand.includes('FB') || p.hand.includes('SR');
+      if (!t.revealed && !p.known[st.step] && !armed && act === 0 && g.R() < .7) {
+        peek(g, p, st.step); res.actions.push({ type: 'peek', i: st.step }); continue;
+      }
       const ev = move(g, p, st.step);
-      res.moves.push(ev);
+      res.moves.push(ev); res.actions.push({ type: 'move', ev });
       if (ev.needDiscard) cpuDiscard(g, p);
+      if (tryEscape(g, p)) { res.escaped = true; break; }
     }
-    // 5) 脱出
-    if (tryEscape(g, p)) res.escaped = true;
     rememberDist(g, p);
     return res;
   }
@@ -432,7 +480,7 @@
 
   const API = {
     N, CENTER, HAND_MAX, MAX_ROUNDS, AREAS, AREA, LETTERS, ITEMS, MONSTERS, RECIPES, METHOD_JA,
-    newGame, cur, neighbors, rc, idx, manhattan, legalMoves, canEnter, canBlock, canEscape, missing, areaOpenCount,
+    newGame, cur, neighbors, ACTIONS, canPeek, peek, monsterPhase, rc, idx, manhattan, legalMoves, canEnter, canBlock, canEscape, missing, areaOpenCount,
     exitTiles, isBlocked, move, discard, placeBlock, doTrade, tryEscape, endTurn, log,
     cpuTurn, cpuTurnRest, cpuAnswer, cpuDiscard, cpuMaybeBlock, cardValue, requestLog, simulate, count
   };

@@ -120,7 +120,8 @@ table.rb td.ex{font-family:"VT323",monospace;font-size:18px;white-space:nowrap;c
       <div id="acts">
         <button class="btn" id="bTrade">交換を頼む</button>
         <button class="btn" id="bBlock">封鎖カードを置く</button>
-        <button class="btn" id="bStay">ここにとどまる</button>
+        <button class="btn" id="bPeek">のぞき見（1アクション）</button>
+        <button class="btn" id="bStay">ターンを終える</button>
         <button class="btn" id="bRules">ルールブック</button>
       </div>
     </div>
@@ -139,7 +140,7 @@ table.rb td.ex{font-family:"VT323",monospace;font-size:18px;white-space:nowrap;c
       <div class="seg" id="nSeg"><button data-n="3">3人</button><button data-n="4" class="on">4人</button></div>
     </div>
     <div class="row" style="justify-content:center"><button class="btn pri" id="bStart" style="min-width:220px;font-size:18px">テープを再生する</button></div>
-    <p style="font-size:13px;color:var(--sub)">あなた＋CPU。マスは裏向き。1ターンに「交換を頼む」「封鎖」を好きに使ってから、となりのマスへ1マス進んで表にする。</p>
+    <p style="font-size:13px;color:var(--sub)">あなた＋CPU。マスは裏向き。1ターンに2アクション（進む・のぞき見）。怪異はラウンドごとに近づいてくる。</p>
   </div>
 </div>
 
@@ -329,7 +330,9 @@ function placeCamera() {
 function build3D() {
   const { scene } = three;
   [...three.tiles, ...three.pops, ...three.pawns, ...three.hi, ...Object.values(three.monsters), ...Object.values(three.blocks)].forEach(m => m && scene.remove(m));
-  Object.assign(three, { tiles: [], pops: [], monsters: {}, blocks: {}, pawns: [], hi: [], anims: [] });
+  Object.values(three.peekMarks || {}).forEach(m => scene.remove(m));
+  Object.values(three.monsters || {}).forEach(m => m.userData.glow && scene.remove(m.userData.glow));
+  Object.assign(three, { tiles: [], pops: [], monsters: {}, blocks: {}, pawns: [], hi: [], anims: [], peekMarks: {} });
   const side = new THREE.MeshStandardMaterial({ color: '#2a2412', roughness: .8 });
   const hiGeo = new THREE.PlaneGeometry(S * .98, S * .98);
   for (const t of g.tiles) {
@@ -350,8 +353,8 @@ function build3D() {
     grp.position.copy(pawnSpot(p)); scene.add(grp); three.pawns[p.id] = grp;
   });
 }
-function pawnSpot(p) {
-  const v = pos3(p.pos), off = [[-.28, -.28], [-.28, .2], [-.05, -.32], [-.05, .3]][p.id];
+function pawnSpot(p, at) {
+  const v = pos3(at === undefined ? p.pos : at), off = [[-.28, -.28], [-.28, .2], [-.05, -.32], [-.05, .3]][p.id];
   return new THREE.Vector3(v.x + off[0], .04, v.z + off[1]);
 }
 function anim(dur, fn, done) {
@@ -359,8 +362,8 @@ function anim(dur, fn, done) {
   // 画面が裏に回って描画が止まっても、進行は止めない
   setTimeout(() => { if (a.fin) return; a.fin = true; fn(1); done && done(); three.anims = three.anims.filter(x => x !== a); }, dur + 150);
 }
-function tweenPawn(p) {
-  const m = three.pawns[p.id], a = m.position.clone(), b = pawnSpot(p);
+function tweenPawn(p, at) {
+  const m = three.pawns[p.id], a = m.position.clone(), b = pawnSpot(p, at);
   if (a.distanceTo(b) < .01) return;
   anim(420, k => { m.position.lerpVectors(a, b, k); m.position.y = .04 + Math.sin(k * Math.PI) * .35; });
 }
@@ -368,6 +371,7 @@ function flipTile(i, content, then) {
   const m = three.tiles[i];
   if (!m.userData.down) { then && then(); return; }
   m.userData.down = false; sfx('flip');
+  if (three.peekMarks && three.peekMarks[i]) { three.scene.remove(three.peekMarks[i]); delete three.peekMarks[i]; }
   anim(260, k => { m.rotation.x = k * Math.PI / 2; m.position.y = Math.sin(k * Math.PI / 2) * .45; }, () => {
     m.material[2] = m.userData.art;
     anim(300, k => { m.rotation.x = -Math.PI / 2 * (1 - k); m.position.y = .45 * (1 - k); }, () => {
@@ -513,7 +517,9 @@ function renderUI() {
   $('#bBlock').disabled = !mine || !me.block; $('#bBlock').classList.toggle('on', ui.blockMode);
   $('#bBlock').textContent = ui.blockMode ? '封鎖をやめる' : (me.block ? '封鎖カードを置く' : '封鎖カード使用済み');
   $('#bStay').disabled = !mine;
-  $('#bStay').textContent = mine && BR.canEscape(g, me) ? 'ここから脱出する' : 'ここにとどまる';
+  $('#bStay').textContent = mine && BR.canEscape(g, me) ? 'ここから脱出する' : 'ターンを終える';
+  $('#bPeek').disabled = !mine || !BR.neighbors(me.pos).some(i => BR.canPeek(g, me, i));
+  $('#bPeek').classList.toggle('on', !!ui.peekMode);
   $('#bStay').classList.toggle('pri', mine && BR.canEscape(g, me));
 }
 function todo(text, mine) { const t = $('#todo'); t.textContent = text; t.classList.toggle('wait', !mine); }
@@ -521,7 +527,16 @@ function todo(text, mine) { const t = $('#todo'); t.textContent = text; t.classL
 // マスの説明（タップ・マウスを乗せたとき）
 function tileInfo(i) {
   const t = g.tiles[i], me = g.players[0], here = g.players.filter(p => p.pos === i).map(p => p.name);
-  if (!t.revealed) return `<div class="tt"><b>?</b><span>裏向きのマス</span></div><div>まだ何のエリアか、何があるかわからない。入ると表になる。</div>${here.length ? `<div>ここにいる：${here.join('・')}</div>` : ''}`;
+  if (!t.revealed) {
+    let body;
+    if (me.known[i]) {
+      const c = t.content;
+      const what = c.type === 'item' ? `${BR.ITEMS[c.item].en}（${BR.ITEMS[c.item].kana}）` : c.type === 'monster' ? `<span class="mo">怪異 ${BR.MONSTERS[c.m].en}（${BR.MONSTERS[c.m].kana}）</span>` : '何もない';
+      body = `<div class="tt"><b>${t.letter}</b><span>${BR.AREA[t.area].ja}</span><small style="color:var(--cyan)">のぞき見ずみ</small></div><div>中身：${what}</div><div style="color:var(--sub);font-size:13px">ほかの人にはまだ裏向き。知っているのはあなただけ。</div>${t.loc === me.recipe.exit ? '<div class="me">★ あなたの出口</div>' : ''}`;
+    } else body = `<div class="tt"><b>?</b><span>裏向きのマス</span></div><div>まだ何のエリアか、何があるかわからない。入ると表になる。</div>`;
+    if (t.monster) { const M = BR.MONSTERS[t.monster], W = BR.ITEMS[M.weapon]; body += `<div class="mo">怪異：${M.en}（${M.kana}）がうろついている</div><div>倒すには <b>${W.en}（${W.kana}）</b>。倒すまで通れない。</div>`; }
+    return body + (here.length ? `<div>ここにいる：${here.join('・')}</div>` : '');
+  }
   const c = t.content, lines = [];
   if (t.monster) {
     const M = BR.MONSTERS[t.monster], W = BR.ITEMS[M.weapon];
@@ -561,17 +576,22 @@ function nextTurn() {
   const p = BR.cur(g); ui.busy = false;
   renderUI();
   if (p.human) {
-    ui.traded = false; ui.blockMode = false;
-    banner('YOUR TURN', `ラウンド ${g.round}`, 1000);
-    todo('となりのマス（光っているマス）をクリックして1マス進む。先に交換や封鎖をしてもいい', true);
-    highlight(BR.legalMoves(g, p));
-    renderUI();
+    ui.traded = false; ui.blockMode = false; ui.peekMode = false; ui.actions = BR.ACTIONS;
+    banner('YOUR TURN', `ラウンド ${g.round}・2アクション`, 1000);
+    humanPrompt();
   } else {
     highlight([]);
     todo(`${p.name} の番…`, false);
     ui.busy = true; renderUI();
     setTimeout(() => cpuPlay(p), 650);
   }
+}
+function humanPrompt() {
+  const me = g.players[0];
+  ui.busy = false; ui.peekMode = false; ui.blockMode = false;
+  todo(`あと${ui.actions}アクション：光っているマスへ1マス進む／「のぞき見」でとなりの裏向きマスをこっそり見る。交換・封鎖はアクションに数えない`, true);
+  highlight(BR.legalMoves(g, me));
+  renderUI();
 }
 function cpuPlay(p) {
   const res = BR.cpuTurn(g, p, { askHuman: (from, to, off) => { incomingTrade(from, off); return 'pending'; } });
@@ -583,33 +603,69 @@ function playResult(p, res) {
   let delay = 0;
   if (res.trade) { banner('TRADE', res.trade.ok ? `${p.name} と ${g.players[res.trade.to].name} が交換した` : `${g.players[res.trade.to].name} は交換を断った`, 1100); delay += 900; }
   if (res.block) { const i = g.blockByPlayer[p.id]; setTimeout(() => { addBlock(i); banner('BLOCKED', `${p.name} が ${locName(g.tiles[i].loc)} を封鎖した`, 1400); }, delay); delay += 1300; }
-  setTimeout(() => {
-    animateMoves(p, res.moves, () => {
-      renderUI();
-      if (res.escaped) return endGame();
-      BR.endTurn(g); setTimeout(nextTurn, 350);
-    });
-  }, delay);
-}
-function animateMoves(p, moves, done) {
-  if (!moves || !moves.length) return done();
-  const ev = moves[0];
-  // 一度先のマスまで動いて、追い返されたら戻る
+  // 実際の行動を順番に見せる。駒は最後の位置から逆算せず、各行動の結果で動かす
+  const acts = (res.actions || []).slice();
   const finalPos = p.pos;
-  p.pos = ev.to; tweenPawn(p); sfx('step');
+  if (acts.length) { const first = acts.find(a => a.type === 'move'); if (first) p.pos = first.ev.from; }
+  const step = () => {
+    if (!acts.length) { p.pos = finalPos; renderUI(); if (res.escaped) return endGame(); return endTurnFlow(); }
+    const a = acts.shift();
+    if (a.type === 'peek') { peekFlash(a.i); banner('PEEK', `${p.name} がとなりのマスをのぞき見した`, 900); return setTimeout(step, 900); }
+    animateMove(p, a.ev, step);
+  };
+  setTimeout(step, delay);
+}
+// ターンを終えて、ラウンドの終わりなら怪異を動かす
+function endTurnFlow() {
+  BR.endTurn(g);
+  const evs = g.monsterEvents || [];
+  if (!evs.length || g.over) return setTimeout(nextTurn, 350);
+  banner('SOMETHING MOVES', '怪異がいちばん近い人へ1マス近づいた', 1300);
+  let k = 0;
+  const one = () => {
+    if (k >= evs.length) { renderUI(); return setTimeout(nextTurn, 500); }
+    const e = evs[k++];
+    const sp = three.monsters[e.from];
+    if (sp) {
+      delete three.monsters[e.from]; three.monsters[e.to] = sp; sp.userData.i = e.to;
+      const a = sp.position.clone(), v = pos3(e.to), b = new THREE.Vector3(v.x + .1, .45, v.z);
+      anim(600, t => { sp.position.lerpVectors(a, b, t); sp.userData.glow.position.set(sp.position.x, .5, sp.position.z); });
+    }
+    sfx('step');
+    setTimeout(() => {
+      if (e.killedBy !== undefined) { killMonster(e.to); sfx('kill'); banner('CLEAR', `${g.players[e.killedBy].name} が近づいてきた ${BR.MONSTERS[e.m].en} を倒した`, 1500); return setTimeout(one, 1100); }
+      if (e.caught.length) {
+        sfx('monster'); glitch();
+        banner('NOCLIP', `${e.caught.map(c => g.players[c.pid].name).join('・')} が ${BR.MONSTERS[e.m].en} に捕まって、スタートへ飛ばされた`, 1800);
+        e.caught.forEach(c => tweenPawn(g.players[c.pid]));
+        return setTimeout(one, 1500);
+      }
+      setTimeout(one, 200);
+    }, 650);
+  };
+  setTimeout(one, 900);
+}
+function peekFlash(i) {
+  const h = three.hi[i]; h.material.color.set('#6fe0ff'); h.userData.on = true;
+  setTimeout(() => { h.userData.on = false; h.material.opacity = 0; }, 900);
+}
+// 1回の移動を見せる（踏み込んで、追い返されたら戻る）
+function animateMove(p, ev, done) {
+  tweenPawn(p, ev.to); sfx('step');
+  const evs = ev.events, bounced = evs.some(e => e.type === 'bounce');
+  const after = () => { p.pos = bounced ? ev.from : ev.to; tweenPawn(p); renderUI(); setTimeout(done, 450); };
   setTimeout(() => {
-    const evs = ev.events;
-    const after = () => { p.pos = finalPos; tweenPawn(p); renderUI(); setTimeout(done, 450); };
-    if (evs.some(e => e.type === 'kill') && !three.tiles[ev.to].userData.down && three.monsters[ev.to]) { killMonster(ev.to); sfx('kill'); banner('CLEAR', g.log.filter(l => l.kind === 'kill').slice(-1)[0].text, 1400); return setTimeout(after, 900); }
-    if (!three.tiles[ev.to].userData.down) return after();
+    const killed = evs.find(e => e.type === 'kill');
+    if (killed && three.monsters[ev.to] && !evs.some(e => e.type === 'monster')) { killMonster(ev.to); sfx('kill'); banner('CLEAR', g.log.filter(l => l.kind === 'kill').slice(-1)[0].text, 1400); }
+    if (!three.tiles[ev.to].userData.down) return setTimeout(after, killed ? 900 : 0);
     flipTile(ev.to, g.tiles[ev.to].content, () => {
-      const e = evs[0];
+      const e = evs.find(x => x.type !== 'kill') || evs[0];
       if (e.type === 'item') { sfx('item'); banner(BR.ITEMS[e.item].en.toUpperCase(), `${p.name} が ${BR.ITEMS[e.item].kana} を見つけた`, 1300); }
       if (e.type === 'none') { sfx('none'); }
       if (e.type === 'monster') {
         sfx('monster'); glitch(); spawnMonster(ev.to, e.m);
         banner(BR.MONSTERS[e.m].en.toUpperCase(), `${BR.MONSTERS[e.m].kana} が現れた`, 1600);
-        if (evs.some(x => x.type === 'kill')) setTimeout(() => { killMonster(ev.to); sfx('kill'); }, 1100);
+        if (evs.filter(x => x.type === 'kill').length) setTimeout(() => { killMonster(ev.to); sfx('kill'); }, 1100);
         return setTimeout(after, 1500);
       }
       setTimeout(after, 500);
@@ -620,16 +676,21 @@ function animateMoves(p, moves, done) {
 // 人間の操作
 function onTile(i) {
   if (!g) return;
-  if (g.over || ui.busy || g.turn !== 0 || (!ui.blockMode && !BR.legalMoves(g, g.players[0]).includes(i))) {
-    if (!(g.turn === 0 && !ui.busy && !g.over && BR.neighbors(g.players[0].pos).includes(i) && g.tiles[i].monster)) return showTip(i, true);
-  }
   const me = g.players[0];
+  const myTurn = g.turn === 0 && !ui.busy && !g.over;
+  if (!myTurn) return showTip(i, true);
   if (ui.blockMode) {
     if (!BR.canBlock(g, me, i)) { banner('×', g.tiles[i].revealed ? 'その出口は、もう片方が封鎖されている' : '裏向きのマスには置けない', 1200); return; }
-    confirmBox(`${locName(g.tiles[i].loc)} を封鎖する？`, '封鎖カードは1枚だけ。同じ出口の2マスのうち片方にしか置けない。', '封鎖する', () => {
-      BR.placeBlock(g, me, i); addBlock(i); ui.blockMode = false; highlight(BR.legalMoves(g, me)); renderUI();
+    confirmBox(`${locName(g.tiles[i].loc)} を封鎖する？`, '封鎖カードは1枚だけ。同じ出口の2マスのうち片方にしか置けない。アクションは使わない。', '封鎖する', () => {
+      BR.placeBlock(g, me, i); addBlock(i); humanPrompt();
     });
     return;
+  }
+  if (ui.peekMode) {
+    if (!BR.canPeek(g, me, i)) { banner('×', 'のぞけるのは、となりの裏向きのマスだけ', 1200); return; }
+    BR.peek(g, me, i); markPeek(i); sfx('flip'); ui.actions--;
+    showTip(i, true);
+    return afterHumanAction();
   }
   if (!BR.legalMoves(g, me).includes(i)) {
     showTip(i, true);
@@ -637,25 +698,41 @@ function onTile(i) {
     return;
   }
   ui.busy = true; highlight([]); renderUI();
+  const from = me.pos;
   const ev = BR.move(g, me, i);
-  animateMoves(me, [ev], () => {
-    if (ev.needDiscard) return discardBox(() => finishHuman());
-    finishHuman();
+  me.pos = from;
+  ui.actions--;
+  animateMove(me, ev, () => {
+    if (ev.needDiscard) return discardBox(() => afterHumanAction());
+    afterHumanAction();
   });
 }
-function finishHuman() {
+function afterHumanAction() {
   const me = g.players[0];
   renderUI();
   if (BR.tryEscape(g, me)) return endGame();
-  BR.endTurn(g); setTimeout(nextTurn, 300);
+  if (ui.actions > 0) return humanPrompt();
+  ui.busy = true; highlight([]); endTurnFlow();
 }
-$('#bStay').onclick = () => { if (g.turn !== 0 || ui.busy) return; ui.busy = true; highlight([]); finishHuman(); };
+function markPeek(i) {
+  three.peekMarks = three.peekMarks || {};
+  const v = pos3(i), ring = new THREE.Mesh(new THREE.RingGeometry(.12, .17, 24), new THREE.MeshBasicMaterial({ color: '#6fe0ff', transparent: true, opacity: .9, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(v.x + .33, .047, v.z - .33);
+  three.scene.add(ring); three.peekMarks[i] = ring;
+}
+$('#bStay').onclick = () => { if (g.turn !== 0 || ui.busy) return; ui.busy = true; highlight([]); renderUI(); if (BR.tryEscape(g, g.players[0])) return endGame(); endTurnFlow(); };
+$('#bPeek').onclick = () => {
+  if (g.turn !== 0 || ui.busy) return;
+  const me = g.players[0];
+  ui.peekMode = !ui.peekMode; ui.blockMode = false;
+  if (ui.peekMode) { highlight(BR.neighbors(me.pos).filter(i => BR.canPeek(g, me, i)), '#6fe0ff'); todo('のぞきたい、となりの裏向きマスをクリック（中身はあなただけが見られる・1アクション）', true); renderUI(); }
+  else humanPrompt();
+};
 $('#bBlock').onclick = () => {
   const me = g.players[0]; if (!me.block) return;
-  ui.blockMode = !ui.blockMode;
-  if (ui.blockMode) { highlight(g.tiles.filter(t => BR.canBlock(g, me, t.i)).map(t => t.i), '#ff4b52'); todo('封鎖したい出口のマスをクリック（表になったマスだけ・同じ出口の片方だけ）', true); }
-  else { highlight(BR.legalMoves(g, me)); todo('となりのマス（光っているマス）をクリックして1マス進む', true); }
-  renderUI();
+  ui.blockMode = !ui.blockMode; ui.peekMode = false;
+  if (ui.blockMode) { highlight(g.tiles.filter(t => BR.canBlock(g, me, t.i)).map(t => t.i), '#ff4b52'); todo('封鎖したい出口のマスをクリック（表になったマスだけ・同じ出口の片方だけ）', true); renderUI(); }
+  else humanPrompt();
 };
 $('#bRules').onclick = rulebook;
 $('#bSound').onclick = () => sndToggle();
@@ -681,7 +758,7 @@ function discardBox(done) {
 function rulebook() {
   const me = g ? g.players[0] : null;
   openModal(`<h2>RULEBOOK</h2>
-  <p style="font-size:14px">・1ターンに、交換を頼む（1回）と封鎖（ゲーム中1回）を好きに使ってから、上下左右のとなりへ1マス進む（とどまってもいい）。<br>・マスは全部裏向きで始まる（スタートの真ん中だけ表）。裏のマスに入ると表にして、エリアの絵・A〜Eの文字と、そのマスの中身（アイテム・何もない・怪異）がわかる。出口の場所も、表になるまでわからない。<br>・アイテムは手札へ（4枚まで）。何もないならそのまま。<br>・怪異が出たら、倒す武器を持っていれば倒して進む。なければ元のマスへ逃げ戻る。怪異はそのマスに残り、倒すまで通れない。<br>・交換：差し出すカードを「見せる」か「伏せる」か選ぶ。伏せるときは何のカードだと言うか選べる（嘘もアリ）。相手も同じように答え、両方が同意したら交換。<br>・封鎖：表になった出口のマスに置くと、そこからは脱出できない。同じ出口の2マスのうち片方にしか置けない。<br>・手順の条件をそろえて自分の出口のマスに立つと脱出。最初に出た人の勝ち。怪異の討伐とマスのめくりは、誰がやっても数に入る。</p>
+  <p style="font-size:14px">・1ターンに2アクション。1アクションで「上下左右のとなりへ1マス進む」か「となりの裏向きマスをのぞき見する（中身は自分だけが見る）」。交換を頼む（1ターン1回）と封鎖（ゲーム中1回）はアクションに数えない。<br>・ラウンドの終わりに、怪異はいちばん近い人へ1マス近づく。捕まった人は、その怪異を倒す武器を持っていれば倒せる。なければスタート（真ん中）へ飛ばされる。<br>・マスは全部裏向きで始まる（スタートの真ん中だけ表）。裏のマスに入ると表にして、エリアの絵・A〜Eの文字と、そのマスの中身（アイテム・何もない・怪異）がわかる。出口の場所も、表になるまでわからない。<br>・アイテムは手札へ（4枚まで）。何もないならそのまま。<br>・怪異が出たら、倒す武器を持っていれば倒して進む。なければ元のマスへ逃げ戻る。怪異はそのマスに残り、倒すまで通れない。<br>・交換：差し出すカードを「見せる」か「伏せる」か選ぶ。伏せるときは何のカードだと言うか選べる（嘘もアリ）。相手も同じように答え、両方が同意したら交換。<br>・封鎖：表になった出口のマスに置くと、そこからは脱出できない。同じ出口の2マスのうち片方にしか置けない。<br>・手順の条件をそろえて自分の出口のマスに立つと脱出。最初に出た人の勝ち。怪異の討伐とマスのめくりは、誰がやっても数に入る。</p>
   <table class="rb"><tr><th>#</th><th>方法</th><th>必要なもの</th><th>出口</th></tr>
   ${BR.RECIPES.map(r => `<tr class="${me && me.recipe.id === r.id ? 'me' : ''}"><td>${r.id}</td><td>${BR.METHOD_JA[r.m]}</td><td>${recipeNeeds(r).join('＋')}</td><td class="ex">${locName(r.exit)}</td></tr>`).join('')}
   </table><div class="row"><button class="btn pri" id="mOk">閉じる</button></div>`);
