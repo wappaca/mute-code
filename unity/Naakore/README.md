@@ -3,8 +3,8 @@
 Web版（`naakore/index.html`）と同じルールとCPUを、Unity用に移植したものです。
 このフォルダをUnityプロジェクトにコピーすれば動きます。プレハブ・シーン・画像・音声ファイルは使っていません。カードの絵も音も、すべてコードで作っています。
 
-> ⚠ このコードは、Unityがない環境で書いたため、まだ一度もUnityでコンパイル・実行していません。
-> 最初に開いたときにエラーが出たら、下の「Claudeに頼む文」と一緒にエラー文を貼ってください。
+> Unity 6.7 LTS（6000.7.0f1）で、エラー0でコンパイルし、タイトル → CPU戦の画面まで動くことを確認済みです。
+> 必要なパッケージは **uGUI（com.unity.ugui）** だけです。入っていないと `Image` や `Text` が見つからないエラーになるので、Package Manager で「Unity UI」を入れてください。
 
 ## 入っているもの
 
@@ -58,7 +58,7 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 次のことをやってください。
 
 1. まずコンソールのコンパイルエラーをすべて直してください。
-   このコードはUnityで一度もコンパイルされていません。ルール（Rules フォルダ）の動きは変えず、エラーだけ直してください。
+   ルール（Rules フォルダ）の動きは変えず、エラーだけ直してください。uGUI（com.unity.ugui）が必要です。
 2. HOO HOO のゲーム一覧（GameCatalog / IGameInfo。MuteGameInfo や BananaGameInfo と同じ形）に
    「なあ、これ✊やろうぜ」を追加してください。
    選ばれたときは NaakoreLauncher.Open(onExit) を呼び、onExit でもとのメニュー（ロビー）に戻るようにしてください。
