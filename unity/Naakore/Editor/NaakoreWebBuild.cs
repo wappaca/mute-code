@@ -40,7 +40,7 @@ namespace RCJ.Games.Naakore.EditorTools
     scenes = new[] { ScenePath },
     locationPathName = outDir,
     target = BuildTarget.WebGL,
-    options = BuildOptions.None,
+    options = BuildOptions.CleanBuildCache,
    };
    var rep = BuildPipeline.BuildPlayer(opt);
    if (rep.summary.result == BuildResult.Succeeded) return "";

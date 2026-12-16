@@ -28,9 +28,9 @@
 <script>
  var buildUrl = "Build";
  var config = {
-  dataUrl: buildUrl + "/NaakoreWeb.data.unityweb",
-  frameworkUrl: buildUrl + "/NaakoreWeb.framework.js.unityweb",
-  codeUrl: buildUrl + "/NaakoreWeb.wasm.unityweb",
+  dataUrl: buildUrl + "/NaakoreWeb2.data.unityweb",
+  frameworkUrl: buildUrl + "/NaakoreWeb2.framework.js.unityweb",
+  codeUrl: buildUrl + "/NaakoreWeb2.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "Right Click Jumpers",
   productName: "なあ、これ✊やろうぜ",
@@ -40,7 +40,7 @@
  var canvas = document.getElementById("unity-canvas");
  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
  var s = document.createElement("script");
- s.src = buildUrl + "/NaakoreWeb.loader.js";
+ s.src = buildUrl + "/NaakoreWeb2.loader.js";
  s.onload = function(){
   createUnityInstance(canvas, config, function(p){
    document.getElementById("fill").style.width = (p * 100) + "%";
