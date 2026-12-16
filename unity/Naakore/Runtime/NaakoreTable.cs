@@ -921,7 +921,7 @@ namespace RCJ.Games.Naakore
     for (int s = 0; s < 2; s++)
      if (_slot[s, 1] != null && !(revo && R.Plays[s].Special == "revo")) _slot[s, 1].SetDim(.85f);
 
-   ShowBig(R.Big, R.Damage[0] + R.Damage[1] > 0 ? NaakoreArt.Yellow : NaakoreArt.Cream);
+   ShowBig(BigText(R), R.Damage[0] + R.Damage[1] > 0 ? NaakoreArt.Yellow : NaakoreArt.Cream);
    yield return new WaitForSecondsRealtime(.35f);
 
    // 出来事を1つずつ
@@ -1000,7 +1000,9 @@ namespace RCJ.Games.Naakore
     if (d != c && Mathf.Abs(p.y - y) > .001f && !_tweens.ContainsKey(d.transform)) d.transform.localPosition = new Vector3(p.x, y, p.z);
    }
    float top = .02f + (_discard.Count - 1) * (NaakoreCard3D.T + .008f);
-   MoveTo(c, DiscardPos + new Vector3(UnityEngine.Random.Range(-.07f, .07f), top, UnityEngine.Random.Range(-.05f, .05f)), Up(0, UnityEngine.Random.Range(-12f, 12f)), .45f, .7f, delay);
+   // 捨て札は裏向きで、ぴったりまっすぐ積む
+   c.SetSpecialBack(c.Id != null && !NaakoreCards.All[c.Id].IsBasic);
+   MoveTo(c, DiscardPos + new Vector3(0, top, 0), Down(), .45f, .7f, delay);
   }
 
   void FlipUp(NaakoreCard3D c)
@@ -1151,6 +1153,19 @@ namespace RCJ.Games.Naakore
   }
 
   // ---------- 大きい文字 ----------
+  /// <summary>ダメージがなかったラウンドは、何が起きたかを短く言う</summary>
+  static string BigText(RoundResult R)
+  {
+   if (R.Big != "セーフ") return R.Big;
+   Func<EventKind, bool> has = k => R.Events.Any(x => x.Kind == k);
+   if (has(EventKind.Tie)) return "あいこ！";
+   if (has(EventKind.Block) || has(EventKind.StealBlocked)) return "ガード！";
+   if (has(EventKind.Dodge)) return "かわした！";
+   if (has(EventKind.Heal)) return "回復！";
+   if (has(EventKind.Steal)) return "強奪！";
+   if (has(EventKind.Charge)) return "チャージ！";
+   return "ノーダメージ";
+  }
   void ShowBig(string s, Color c)
   {
    HideBig();
