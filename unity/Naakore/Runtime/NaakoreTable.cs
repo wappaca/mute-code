@@ -668,10 +668,20 @@ namespace RCJ.Games.Naakore
   }
 
   // ================= HUD =================
+  // 前のラウンドまでに、お互い何を出したかの記録（新しい順）
+  readonly List<string> _log = new List<string>();
+  Text _logText;
+
   void BuildHud()
   {
    _hud = MakeScreen("Hud");
    for (int s = 0; s < 2; s++) BuildPanel(s, s == Me ? P(190, 470) : P(190, 100));
+   _log.Clear();
+   var lg = Box(_hud, "Log", new Color(.04f, .09f, .22f, .6f), P(190, 285), new Vector2(345, 222), 18).rectTransform;
+   var lh = Label(lg, "これまでの手", 15, NaakoreArt.Yellow, new Vector2(0, 94), new Vector2(320, 24)); lh.font = _fontHeavy;
+   _logText = Label(lg, "", 13, Color.white, new Vector2(0, -14), new Vector2(325, 188), TextAnchor.UpperLeft);
+   _logText.supportRichText = true; _logText.lineSpacing = .98f;
+   RefreshLog();
    _opStatus = Shadowed(Label(_hud, "", 19, Color.white, P(600, 105), new Vector2(360, 30)));
    var band = Box(_hud, "Band", new Color(.04f, .09f, .22f, .7f), P(560, 38), new Vector2(240, 50), 25);
    _round = Label(band.transform, "", 24, Color.white, Vector2.zero, new Vector2(230, 50));
@@ -687,6 +697,31 @@ namespace RCJ.Games.Naakore
    BuildSheet();
    MuteButton(_hud, P(1000, 38));
    Btn(_hud, "やめる", new Color(1, 1, 1, .16f), Color.white, new Color(0, 0, 0, .2f), P(895, 38), new Vector2(96, 44), 17, () => { _sfx.Play("tap"); ShowTitle(); });
+  }
+
+  static string PlayName(Play p)
+  {
+   if (p == null) return "-";
+   string t = NaakoreCards.NameOf(p.Basic);
+   if (!string.IsNullOrEmpty(p.Special)) t += "＋" + NaakoreCards.NameOf(p.Special);
+   return t;
+  }
+
+  void AddLog(int round, RoundResult R)
+  {
+   string big = BigText(R);
+   string line = "<color=#FFC83D><b>R" + round + "</b></color>  <color=#9FB0D6>" + big + "</color>\n"
+    + "  <color=#C9D4EE>" + _m.P[Op].Name + "</color>  " + PlayName(R.Plays[Op]) + "\n"
+    + "  <color=#FFC83D>" + _m.P[Me].Name + "</color>  " + PlayName(R.Plays[Me]);
+   _log.Insert(0, line);
+   while (_log.Count > 3) _log.RemoveAt(_log.Count - 1);
+   RefreshLog();
+  }
+
+  void RefreshLog()
+  {
+   if (_logText == null) return;
+   _logText.text = _log.Count == 0 ? "<color=#9FB0D6>まだありません</color>" : string.Join("\n", _log.ToArray());
   }
 
   void BuildPanel(int s, Vector2 pos)
@@ -880,6 +915,7 @@ namespace RCJ.Games.Naakore
    yield return new WaitForSecondsRealtime(.6f);
    var before = new[] { _m.P[Me].Charge, _m.P[Op].Charge };
    int opSpIdx = _m.P[Op].Pick.SpecialIndex;
+   int roundNo = _m.Round;
    var R = _m.Resolve(); _R = R; _fxDone[0] = _fxDone[1] = false;
    _todo.text = ""; _opStatus.text = ""; _desc.text = ""; _timerFill.fillAmount = 0;
    CamClose();
@@ -944,6 +980,7 @@ namespace RCJ.Games.Naakore
    }
    for (int s = 0; s < 2; s++) { SetChips(s, true, _m.P[s].Life, true); SetChips(s, false, _m.P[s].Charge, true); }
    if (bigFx) { ShowBig(BigText(R), R.Damage[0] + R.Damage[1] > 0 ? NaakoreArt.Yellow : NaakoreArt.Cream); yield return new WaitForSecondsRealtime(.5f); }
+   AddLog(roundNo, R);
 
    // 結果の文
    _layer = MakeScreen("Lines");
