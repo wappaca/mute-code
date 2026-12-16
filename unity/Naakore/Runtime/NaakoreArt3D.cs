@@ -244,6 +244,65 @@ namespace RCJ.Games.Naakore
    var tex = Make("table", n, n, px); return tex;
   }
 
+  /// <summary>衝撃波の輪</summary>
+  public static Texture2D Ring()
+  {
+   Texture2D t;
+   if (Tex.TryGetValue("ring", out t) && t != null) return t;
+   int n = 256; var px = new Color32[n * n];
+   for (int y = 0; y < n; y++)
+    for (int x = 0; x < n; x++)
+    {
+     float r = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
+     float a = Mathf.Exp(-Mathf.Pow((r - .82f) / .07f, 2)) + Mathf.Exp(-Mathf.Pow((r - .82f) / .2f, 2)) * .35f;
+     if (r > 1) a = 0;
+     px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(a));
+    }
+   return Make("ring", n, n, px);
+  }
+
+  /// <summary>ビーム（横に長い光。真ん中が白く、ふちはやわらかい）</summary>
+  public static Texture2D Beam()
+  {
+   Texture2D t;
+   if (Tex.TryGetValue("beam", out t) && t != null) return t;
+   int w = 64, h = 64; var px = new Color32[w * h];
+   for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++)
+    {
+     float v = Mathf.Abs((y + .5f) / h * 2 - 1), u = (x + .5f) / w;
+     float a = Mathf.Exp(-v * v * 14) + Mathf.Exp(-v * v * 2.5f) * .45f;
+     a *= Mathf.SmoothStep(0, .12f, u) * Mathf.SmoothStep(0, .12f, 1 - u);
+     float core = Mathf.Exp(-v * v * 60);
+     px[y * w + x] = new Color(1, 1, 1 - core * 0, Mathf.Clamp01(a));
+    }
+   return Make("beam", w, h, px);
+  }
+
+  /// <summary>集中線（画面の真ん中に向かう線。真ん中は透明）</summary>
+  public static Texture2D SpeedLines()
+  {
+   Texture2D t;
+   if (Tex.TryGetValue("speed", out t) && t != null) return t;
+   int n = 512; var px = new Color32[n * n];
+   // 角度ごとの明るさを先に作っておく（速い）
+   const int bins = 4096; var prof = new float[bins]; var rnd = new System.Random(3);
+   for (int i = 0; i < 170; i++)
+   {
+    float c = (float)rnd.NextDouble() * bins, w = 4 + (float)rnd.NextDouble() * 14;
+    for (int k = -(int)w; k <= (int)w; k++) { int j = ((int)c + k + bins) % bins; prof[j] = Mathf.Max(prof[j], 1 - Mathf.Abs(k) / w); }
+   }
+   for (int y = 0; y < n; y++)
+    for (int x = 0; x < n; x++)
+    {
+     float dx = (x + .5f) / n * 2 - 1, dy = (y + .5f) / n * 2 - 1, r = Mathf.Sqrt(dx * dx + dy * dy);
+     int j = (int)((Mathf.Atan2(dy, dx) / (Mathf.PI * 2) + .5f) * bins) % bins;
+     float a = prof[j] * Mathf.SmoothStep(.35f, .9f, r);
+     px[y * n + x] = new Color(1, 1, 1, a);
+    }
+   return Make("speed", n, n, px, false);
+  }
+
   /// <summary>カードの形の光る縁（選んだときの光）</summary>
   public static Texture2D Glow()
   {

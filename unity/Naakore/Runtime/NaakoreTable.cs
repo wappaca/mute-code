@@ -22,6 +22,8 @@ namespace RCJ.Games.Naakore
   public const float RoundSeconds = 30f;
   /// <summary>動作確認用：自分の手もCPU（普通）が自動で出す</summary>
   public static bool AutoPlay;
+  /// <summary>動作確認用：毎ラウンド自分に貫通・増幅・革命を順に持たせる</summary>
+  public static bool DebugFx;
 
   const float W = 1440, H = 810;
   const int Me = 0, Op = 1;
@@ -241,11 +243,14 @@ namespace RCJ.Games.Naakore
    var sway = new Vector3(Mathf.Sin(Time.unscaledTime * .4f) * .08f, Mathf.Sin(Time.unscaledTime * .33f) * .05f, 0);
    _cam.transform.localPosition = _camPos + jitter + sway;
    _cam.transform.LookAt(_world.TransformPoint(_camLook + jitter * .3f));
+   _roll = Mathf.Lerp(_roll, 0, 1 - Mathf.Exp(-4 * dt));
+   if (Mathf.Abs(_roll) > .01f) _cam.transform.Rotate(0, 0, _roll, Space.Self);
   }
 
   void CamGame() { _orbit = -1; _camSpeed = 2.5f; _camPosTo = CamGamePos; _camLookTo = CamGameLook; }
   void CamClose() { _camSpeed = 3.2f; _camPosTo = new Vector3(0, 9.2f, -5.4f); _camLookTo = new Vector3(0, 0, -.25f); }
   void Shake(float a) { _shake = Mathf.Max(_shake, a); }
+  float _roll;
 
   // ---------- 動き ----------
   void MoveTo(Component c, Vector3 pos, Quaternion rot, float dur, float arc = 0, float delay = 0, float scale = 1)
@@ -296,7 +301,6 @@ namespace RCJ.Games.Naakore
    num.text = n + "<size=14><color=#9FB0D6>/3</color></size>";
    if (anim && n != old)
    {
-    if (!life && n > old) _sfx.Play("chip", .7f, 1 + n * .06f);
     if (life && n < old) StartCoroutine(ShakeUi(_panel[seat]));
    }
   }
@@ -728,6 +732,12 @@ namespace RCJ.Games.Naakore
   void NextRound()
   {
    _m.StartRound();
+   if (DebugFx && _m.P[Me].Hand.Count > 0)
+   {
+    var me = _m.P[Me]; me.Charge = 3; SetChips(Me, false, 3, false);
+    me.Hand[0] = new[] { "pierce", "amp", "revo" }[_m.Round % 3];
+    if (_hand.Count > 0) _hand[0].SetFace(me.Hand[0]);
+   }
    _phase = Phase.Choose;
    _selBasic = null; _selSp = -1;
    _timeLeft = RoundSeconds; _lastTick = -1;
@@ -749,7 +759,9 @@ namespace RCJ.Games.Naakore
     if (AutoPlay && _timeLeft < RoundSeconds - 4f)
     {
      var pk = NaakoreCpu.Choose(_m, Me, CpuLevel.Normal);
-     _selBasic = pk.Basic; _selSp = pk.SpecialIndex; Decide(); return;
+     _selBasic = pk.Basic; _selSp = pk.SpecialIndex;
+     if (DebugFx) { _selBasic = "attack"; _selSp = 0; }
+     Decide(); return;
     }
     _timeLeft -= Time.unscaledDeltaTime;
     int sec = Mathf.CeilToInt(Mathf.Max(0, _timeLeft));
@@ -868,7 +880,7 @@ namespace RCJ.Games.Naakore
    yield return new WaitForSecondsRealtime(.6f);
    var before = new[] { _m.P[Me].Charge, _m.P[Op].Charge };
    int opSpIdx = _m.P[Op].Pick.SpecialIndex;
-   var R = _m.Resolve();
+   var R = _m.Resolve(); _R = R; _fxDone[0] = _fxDone[1] = false;
    _todo.text = ""; _opStatus.text = ""; _desc.text = ""; _timerFill.fillAmount = 0;
    CamClose();
    _sfx.Play("big", .55f);
@@ -894,7 +906,6 @@ namespace RCJ.Games.Naakore
     var b = R.Plays[s].Basic;
     if (b == "barrier") _sfx.Play("barrier_up", .7f, s == Op ? 1.06f : 1);
     else if (b == "attack") _sfx.Play("attack_swing", .75f, s == Op ? .94f : 1);
-    else _sfx.Play("charge", .35f, 1.2f);
     yield return new WaitForSecondsRealtime(.12f);
    }
    yield return new WaitForSecondsRealtime(.1f);
@@ -906,14 +917,7 @@ namespace RCJ.Games.Naakore
     for (int s = 0; s < 2; s++) if (_slot[s, 1] != null) FlipUp(_slot[s, 1]);
     _sfx.Play("flip", 1, 1.08f);
     yield return new WaitForSecondsRealtime(.3f);
-    // 特殊カードごとの音
-    for (int s = 0; s < 2; s++)
-    {
-     var sp = R.Plays[s].Special; string snd = null;
-     if (sp == "pierce") snd = "pierce"; else if (sp == "amp") snd = "amp"; else if (sp == "store") snd = "store";
-     else if (sp == "swap") snd = "shuffle"; else if (sp == "dodge") snd = "dodge"; else if (sp == "reflect") snd = "barrier_up";
-     if (snd != null) { _sfx.Play(snd, .8f); yield return new WaitForSecondsRealtime(.2f); }
-    }
+    // 効果の音は、あとの出来事のところで1回だけ鳴らす（ここでは鳴らさない）
     yield return new WaitForSecondsRealtime(.25f);
    }
    bool revo = R.Events.Any(x => x.Kind == EventKind.Revo);
@@ -921,8 +925,15 @@ namespace RCJ.Games.Naakore
     for (int s = 0; s < 2; s++)
      if (_slot[s, 1] != null && !(revo && R.Plays[s].Special == "revo")) _slot[s, 1].SetDim(.85f);
 
-   ShowBig(BigText(R), R.Damage[0] + R.Damage[1] > 0 ? NaakoreArt.Yellow : NaakoreArt.Cream);
-   yield return new WaitForSecondsRealtime(.35f);
+   // 派手な演出（貫通・増幅・革命）があるときは、大きい文字は演出のあとに出す（重ならないように）
+   bool bigFx = revo;
+   for (int s = 0; s < 2; s++)
+    if (R.Plays[s].Basic == "attack" && (Uses(s, "pierce") || Uses(s, "amp"))) bigFx = true;
+   if (!bigFx)
+   {
+    ShowBig(BigText(R), R.Damage[0] + R.Damage[1] > 0 ? NaakoreArt.Yellow : NaakoreArt.Cream);
+    yield return new WaitForSecondsRealtime(.35f);
+   }
 
    // 出来事を1つずつ
    var life = new[] { R.LifeBefore[0], R.LifeBefore[1] };
@@ -932,6 +943,7 @@ namespace RCJ.Games.Naakore
     yield return new WaitForSecondsRealtime(.38f);
    }
    for (int s = 0; s < 2; s++) { SetChips(s, true, _m.P[s].Life, true); SetChips(s, false, _m.P[s].Charge, true); }
+   if (bigFx) { ShowBig(BigText(R), R.Damage[0] + R.Damage[1] > 0 ? NaakoreArt.Yellow : NaakoreArt.Cream); yield return new WaitForSecondsRealtime(.5f); }
 
    // 結果の文
    _layer = MakeScreen("Lines");
@@ -1028,13 +1040,32 @@ namespace RCJ.Games.Naakore
    t.localPosition = p0; t.localRotation = r1;
   }
 
+  RoundResult _R;
+  readonly bool[] _fxDone = new bool[2];
+
+  /// <summary>この席が、このラウンドでその特殊カードを実際に使ったか（無効・強奪も考える）</summary>
+  bool Uses(int seat, string sp)
+  {
+   var R = _R; if (R == null || R.Nullified || R.Events.Any(x => x.Kind == EventKind.Revo)) return false;
+   bool stolenFromMe = R.Events.Any(x => x.Kind == EventKind.Steal && x.D == seat);
+   if (R.Plays[seat].Special == sp && !stolenFromMe) return true;
+   return R.Events.Any(x => x.Kind == EventKind.Steal && x.A == seat && x.Card == sp && !x.Lost);
+  }
+
   IEnumerator PlayEvent(RoundEvent e, int[] life)
   {
+   // 貫通・増幅は、結果の前に必殺技の演出
+   bool attackEvent = e.Kind == EventKind.Hit || e.Kind == EventKind.Block || e.Kind == EventKind.Dodge || e.Kind == EventKind.Reflect;
+   bool fx = false;
+   if (attackEvent && e.A >= 0 && !_fxDone[e.A])
+   {
+    if (Uses(e.A, "pierce")) { _fxDone[e.A] = fx = true; yield return PierceFx(e.A, e.D, e.Kind == EventKind.Hit); }
+    else if (Uses(e.A, "amp")) { _fxDone[e.A] = fx = true; yield return AmpFx(e.A, e.D, e.Kind == EventKind.Hit); }
+   }
    switch (e.Kind)
    {
     case EventKind.Revo:
-     _sfx.Play("revo"); Shake(1.3f); Flash(NaakoreArt.Red, .55f);
-     Burst(SlotPos(e.A, 1), NaakoreArt.Red, 60, 6, .5f, 1.1f, .4f);
+     yield return RevoFx(e.A, e.D);
      life[e.D] = Mathf.Max(0, life[e.D] - e.N); SetChips(e.D, true, life[e.D], true);
      break;
     case EventKind.Null:
@@ -1055,21 +1086,20 @@ namespace RCJ.Games.Naakore
      break;
     case EventKind.Hit:
      {
-      if (e.Pierce) _sfx.Play("pierce", .9f);
-      if (e.Over || e.N >= 2) _sfx.Play("amp", .8f);
-      _sfx.Play("hit", 1, e.N >= 2 ? .85f : 1); Shake(e.N >= 2 ? 1f : .7f); Flash(NaakoreArt.Red, .28f);
+      // 必殺技の演出をしたあとは、音と突っ込む動きを重ねない
+      if (!fx) { _sfx.Play("hit", 1, e.N >= 2 ? .85f : 1); Shake(e.N >= 2 ? 1f : .7f); Flash(NaakoreArt.Red, .28f); }
       var atk = _slot[e.A, 0];
-      if (atk != null) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
+      if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .45f, .15f), 40 + e.N * 20, 5.5f, .35f, .7f, .8f);
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .9f, .5f), 20, 3, .55f, .35f);
       life[e.D] = Mathf.Max(0, life[e.D] - e.N); SetChips(e.D, true, life[e.D], true);
-      if (_slot[e.D, 0] != null) StartCoroutine(Wiggle(_slot[e.D, 0].transform));
+      if (_slot[e.D, 0] != null && !fx) StartCoroutine(Wiggle(_slot[e.D, 0].transform));
       break;
      }
     case EventKind.Block:
      {
-      _sfx.Play("block"); Shake(.35f);
-      var atk = _slot[e.A, 0]; if (atk != null) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
+      if (!fx) _sfx.Play("block"); Shake(.35f);
+      var atk = _slot[e.A, 0]; if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
       yield return new WaitForSecondsRealtime(.12f);
       Burst(SlotPos(e.D, 0) + Vector3.up * .15f, new Color(.4f, .75f, 1f), 46, 4, .32f, .6f, 0, true);
       break;
@@ -1079,7 +1109,7 @@ namespace RCJ.Games.Naakore
       _sfx.Play("dodge");
       var d = _slot[e.D, 0];
       if (d != null) StartCoroutine(DodgeCo(d.transform));
-      var atk = _slot[e.A, 0]; if (atk != null) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
+      var atk = _slot[e.A, 0]; if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
       break;
      }
     case EventKind.Reflect:
@@ -1109,6 +1139,246 @@ namespace RCJ.Games.Naakore
      life[e.P] = Mathf.Min(3, life[e.P] + 1); SetChips(e.P, true, life[e.P], true);
      break;
    }
+  }
+
+  // ================= 必殺技の演出（貫通・増幅・革命） =================
+  /// <summary>画面いっぱいのカットイン：集中線＋斜めの帯＋大きい文字</summary>
+  IEnumerator CutIn(string title, string sub, string cardId, Color col, float hold = .75f)
+  {
+   var root = MakeScreen("CutIn");
+   var dim = Img(root, "Dim", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(W * 2, H * 2));
+   var lines = Node("Speed", root, Vector2.zero, new Vector2(W * 1.6f, W * 1.6f)).gameObject.AddComponent<RawImage>();
+   lines.texture = NaakoreArt3D.SpeedLines(); lines.raycastTarget = false; lines.color = new Color(1, 1, 1, 0);
+   var band = Img(root, "Band", null, col, new Vector2(-W * 1.5f, 0), new Vector2(W * 1.8f, 210));
+   band.rectTransform.localRotation = Quaternion.Euler(0, 0, 8);
+   var edge1 = Img(band.transform, "E1", null, Color.white, new Vector2(0, 110), new Vector2(W * 1.8f, 10));
+   var edge2 = Img(band.transform, "E2", null, Color.white, new Vector2(0, -110), new Vector2(W * 1.8f, 10));
+   var dark = Img(band.transform, "Dark", null, new Color(0, 0, 0, .22f), new Vector2(0, -60), new Vector2(W * 1.8f, 90));
+   // カードの絵（大きく）
+   var d = NaakoreCards.All[cardId];
+   var card = Box(root, "Card", NaakoreArt.Bg(d.Color), new Vector2(W, 0), new Vector2(170, 238), 18);
+   var cardOl = card.gameObject.AddComponent<Outline>(); cardOl.effectColor = Color.white; cardOl.effectDistance = new Vector2(6, -6);
+   Img(card.transform, "Icon", NaakoreArt.Icon(cardId), NaakoreArt.Fg(d.Color), new Vector2(0, 14), new Vector2(120, 120));
+   var cn = Label(card.transform, d.Name, 30, NaakoreArt.Fg(d.Color), new Vector2(0, -80), new Vector2(160, 44)); cn.font = _fontHeavy;
+   var t = Label(root, title, 150, Color.white, new Vector2(W, 10), new Vector2(900, 200)); t.font = _fontHeavy;
+   var tol = t.gameObject.AddComponent<Outline>(); tol.effectColor = NaakoreArt.Navy; tol.effectDistance = new Vector2(8, -8);
+   var tsh = t.gameObject.AddComponent<Shadow>(); tsh.effectColor = new Color(0, 0, 0, .5f); tsh.effectDistance = new Vector2(14, -14);
+   var st = Label(root, sub, 30, NaakoreArt.Yellow, new Vector2(W, -112), new Vector2(900, 50)); st.font = _fontHeavy;
+   var sol = st.gameObject.AddComponent<Outline>(); sol.effectColor = NaakoreArt.Navy; sol.effectDistance = new Vector2(3, -3);
+   _sfx.Play("big", .9f); Flash(Color.white, .7f); Shake(.6f);
+   float inT = .22f, total = inT + hold + .25f;
+   for (float e = 0; e < total; e += Time.unscaledDeltaTime)
+   {
+    if (root == null) yield break;
+    float a = e < inT ? e / inT : e > inT + hold ? 1 - (e - inT - hold) / .25f : 1;
+    float k = 1 - Mathf.Pow(1 - Mathf.Clamp01(e / inT), 3);
+    dim.color = new Color(0, 0, 0, .55f * a);
+    lines.color = new Color(1, 1, 1, .55f * a); lines.rectTransform.localRotation = Quaternion.Euler(0, 0, e * 40);
+    lines.rectTransform.localScale = Vector3.one * (1 + Mathf.Sin(e * 30) * .03f);
+    float slide = e > inT + hold ? (e - inT - hold) / .25f : 0;
+    band.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-W * 1.5f, 0, k) + slide * W * 1.5f, 0);
+    card.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(W, -380, k) - slide * W, 8);
+    card.rectTransform.localRotation = Quaternion.Euler(0, 0, 8 + Mathf.Sin(e * 6) * 3);
+    t.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(W, 110, k) + Mathf.Sin(e * 47) * 3 * (1 - slide) - slide * W, 20);
+    t.rectTransform.localScale = Vector3.one * (e < inT ? Mathf.Lerp(1.6f, 1, k) : 1 + Mathf.Sin((e - inT) * 9) * .025f);
+    st.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-W, 110, Mathf.Clamp01((e - .08f) / inT)) + slide * W, -112);
+    yield return null;
+   }
+   if (root != null) Destroy(root.gameObject);
+  }
+
+  /// <summary>テーブルに広がる衝撃波</summary>
+  void Shockwave(Vector3 pos, Color c, float size, float dur)
+  {
+   if (_ringMat == null) _ringMat = NaakoreArt3D.Unlit(Color.white, NaakoreArt3D.Ring());
+   StartCoroutine(ShockCo(pos, c, size, dur));
+  }
+  Material _ringMat, _beamMat;
+
+  IEnumerator ShockCo(Vector3 pos, Color c, float size, float dur)
+  {
+   var q = Prim(PrimitiveType.Quad, "Shock");
+   q.localPosition = pos + Vector3.up * .06f; q.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+   var r = q.GetComponent<MeshRenderer>(); r.sharedMaterial = _ringMat; var mpb = new MaterialPropertyBlock();
+   for (float e = 0; e < dur; e += Time.unscaledDeltaTime)
+   {
+    float u = e / dur, k = 1 - Mathf.Pow(1 - u, 3);
+    q.localScale = Vector3.one * Mathf.Lerp(.3f, size, k);
+    var col = c; col.a = c.a * (1 - u); mpb.SetColor("_Color", col); r.SetPropertyBlock(mpb);
+    yield return null;
+   }
+   Destroy(q.gameObject);
+  }
+
+  /// <summary>ビーム（from から to まで一瞬で伸びて消える）</summary>
+  IEnumerator BeamCo(Vector3 from, Vector3 to, Color c, float width, float dur)
+  {
+   if (_beamMat == null) _beamMat = NaakoreArt3D.Unlit(Color.white, NaakoreArt3D.Beam());
+   var q = Prim(PrimitiveType.Quad, "Beam"); var core = Prim(PrimitiveType.Quad, "BeamCore");
+   var r = q.GetComponent<MeshRenderer>(); var rc = core.GetComponent<MeshRenderer>();
+   r.sharedMaterial = _beamMat; rc.sharedMaterial = _beamMat;
+   var mpb = new MaterialPropertyBlock(); var mpc = new MaterialPropertyBlock();
+   var dir = to - from; float len = dir.magnitude; var flat = new Vector3(dir.x, 0, dir.z).normalized;
+   // 板をテーブルと平行に置き、進む向きに回す
+   var rot = Quaternion.LookRotation(Vector3.down, flat) * Quaternion.Euler(0, 0, 90);
+   q.localRotation = rot; core.localRotation = rot;
+   for (float e = 0; e < dur; e += Time.unscaledDeltaTime)
+   {
+    float u = e / dur, grow = Mathf.Clamp01(u / .18f), fade = 1 - Mathf.Clamp01((u - .45f) / .55f);
+    float l = len * grow;
+    var mid = from + dir.normalized * (l / 2);
+    q.localPosition = mid; core.localPosition = mid + Vector3.up * .01f;
+    float wob = 1 + Mathf.Sin(e * 80) * .15f;
+    q.localScale = new Vector3(l, width * wob * (.6f + .4f * fade), 1); core.localScale = new Vector3(l, width * .35f * fade, 1);
+    var cc = c; cc.a = fade; mpb.SetColor("_Color", cc); r.SetPropertyBlock(mpb);
+    mpc.SetColor("_Color", new Color(1, 1, 1, fade)); rc.SetPropertyBlock(mpc);
+    yield return null;
+   }
+   Destroy(q.gameObject); Destroy(core.gameObject);
+  }
+
+  NaakoreCard3D SlotCard(int seat, int k) { return _slot[seat, k]; }
+
+  /// <summary>貫通：カードが狙いを定めて、光の槍が相手を突き抜ける</summary>
+  IEnumerator PierceFx(int a, int d, bool hit)
+  {
+   var col = NaakoreArt.Hex("FF3B30");
+   yield return CutIn("貫通", "バリアも 反射も 攻撃も つらぬく！", "pierce", col);
+   var atk = SlotCard(a, 0); var sp = SlotCard(a, 1);
+   Vector3 from = SlotPos(a, 0), target = SlotPos(d, 0);
+   Vector3 dir = (target - from); dir.y = 0; dir.Normalize();
+   // ため：カードが浮いて相手の方を向き、光が集まる
+   if (atk != null)
+   {
+    var aim = Quaternion.LookRotation(Vector3.up, dir) * Quaternion.Euler(90, 0, 0);
+    aim = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(70, 0, 0);
+    MoveTo(atk, from + Vector3.up * 1.3f - dir * .6f, aim, .35f, 0, 0, 1.15f);
+   }
+   if (sp != null) MoveTo(sp, SlotPos(a, 1) + Vector3.up * .6f, Up(0, 0), .3f, 0, 0, 1.05f);
+   _sfx.Play("charge", .6f, 1.4f);
+   for (int i = 0; i < 6; i++) { Burst(from + Vector3.up * 1.2f + new Vector3(UnityEngine.Random.Range(-1.5f, 1.5f), 0, UnityEngine.Random.Range(-1f, 1f)), col, 6, .6f, .25f, .3f); yield return new WaitForSecondsRealtime(.06f); }
+   _camPosTo = Vector3.Lerp(_camPosTo, (from + target) / 2 + new Vector3(0, 6.5f, -4.4f), .7f);
+   yield return new WaitForSecondsRealtime(.15f);
+   // 発射
+   _sfx.Play("pierce"); Flash(Color.white, .8f); Shake(1.6f); _roll = a == Me ? -6 : 6;
+   var start = from + Vector3.up * .9f; var end = target + dir * 4.5f + Vector3.up * .3f;
+   if (!hit) end = target + dir * 4.5f + Vector3.Cross(Vector3.up, dir) * 1.2f + Vector3.up * .3f;
+   StartCoroutine(BeamCo(start, end, col, .9f, .7f));
+   if (atk != null) MoveTo(atk, target + dir * .4f + Vector3.up * .5f, Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(80, 0, 0), .12f, 0, 0, 1.15f);
+   for (int i = 0; i < 8; i++) Burst(Vector3.Lerp(start, end, i / 8f), i % 2 == 0 ? col : NaakoreArt.Yellow, 10, 3.5f, .35f, .5f);
+   yield return new WaitForSecondsRealtime(.08f);
+   if (hit)
+   {
+    _sfx.Play("hit", 1, .9f);
+    var def = SlotCard(d, 0);
+    if (def != null) StartCoroutine(Knock(def, dir));
+    Shockwave(target, col, 6f, .6f); Shockwave(target, Color.white, 3.5f, .4f);
+    Burst(target, col, 40, 8, .45f, .8f, .6f); Burst(target, Color.white, 20, 5, .6f, .4f);
+   }
+   yield return new WaitForSecondsRealtime(.55f);
+   if (atk != null) MoveTo(atk, from + Vector3.up * .02f, Up(0, 0), .35f, .6f);
+   if (sp != null) MoveTo(sp, SlotPos(a, 1) + Vector3.up * .02f, Up(0, 0), .3f);
+   _camPosTo = new Vector3(0, 9.2f, -5.4f);
+   yield return new WaitForSecondsRealtime(.25f);
+  }
+
+  /// <summary>増幅：カードが巨大化してエネルギーをため、相手に叩きつける</summary>
+  IEnumerator AmpFx(int a, int d, bool hit)
+  {
+   var col = NaakoreArt.Hex("FF8A1F");
+   yield return CutIn("増幅", "ダメージ ×2！", "amp", col);
+   var atk = SlotCard(a, 0); Vector3 from = SlotPos(a, 0), target = SlotPos(d, 0);
+   _sfx.Play("amp");
+   if (atk != null) MoveTo(atk, from + Vector3.up * 2.2f, Up(-15, 0), .6f, 0, 0, 1.9f);
+   for (int i = 0; i < 10; i++)
+   {
+    var p = from + Vector3.up * 2.2f;
+    Burst(p + new Vector3(Mathf.Cos(i) * 1.8f, -.5f, Mathf.Sin(i) * 1.2f), i % 2 == 0 ? col : NaakoreArt.Yellow, 6, .8f, .35f, .35f);
+    if (i % 3 == 0) Shockwave(from, new Color(col.r, col.g, col.b, .6f), 2.5f + i * .2f, .35f);
+    Shake(.15f + i * .03f);
+    yield return new WaitForSecondsRealtime(.07f);
+   }
+   // 叩きつける
+   if (atk != null) MoveTo(atk, target + Vector3.up * .35f, Up(0, 0), .16f, 0, 0, 1.6f);
+   yield return new WaitForSecondsRealtime(.15f);
+   _sfx.Play(hit ? "hit" : "block", 1, .8f); Flash(hit ? col : new Color(.5f, .8f, 1), .75f); Shake(2f); _roll = UnityEngine.Random.value < .5f ? 7 : -7;
+   var c2 = hit ? col : new Color(.45f, .8f, 1f);
+   Shockwave(target, c2, 8f, .7f); Shockwave(target, Color.white, 4.5f, .45f);
+   StartCoroutine(Later(.12f, () => Shockwave(target, c2, 11f, .8f)));
+   Burst(target, c2, 40, 9, .5f, .9f, .9f); Burst(target, Color.white, 25, 6, .7f, .5f);
+   var def = SlotCard(d, 0); if (def != null) StartCoroutine(Knock(def, (target - from).normalized));
+   yield return new WaitForSecondsRealtime(.5f);
+   if (atk != null) MoveTo(atk, from + Vector3.up * .02f, Up(0, 0), .4f, .9f, 0, 1);
+   yield return new WaitForSecondsRealtime(.3f);
+  }
+
+  /// <summary>革命：画面が真っ赤になり、場のカードが全部はね上がってひっくり返る</summary>
+  IEnumerator RevoFx(int a, int d)
+  {
+   var col = NaakoreArt.Hex("D7262B");
+   yield return CutIn("革命", "すべての効果を ひっくり返す！", "revo", col, .9f);
+   _sfx.Play("revo"); Flash(col, .9f); Shake(2.2f); _roll = 10;
+   var rc = SlotCard(a, 1); Vector3 center = SlotPos(a, 1);
+   if (rc != null) MoveTo(rc, center + Vector3.up * 2.4f, Up(-20, 0), .4f, 0, 0, 1.8f);
+   // 場のカードがはね上がって、くるっと回って落ちる
+   for (int s = 0; s < 2; s++)
+    for (int k = 0; k < 2; k++)
+    {
+     var c = SlotCard(s, k); if (c == null || c == rc) continue;
+     StartCoroutine(SpinJump(c, .1f * (s * 2 + k)));
+    }
+   for (int i = 0; i < 4; i++)
+   {
+    Shockwave(Vector3.zero, i % 2 == 0 ? col : NaakoreArt.Yellow, 7f + i * 3, .8f);
+    Burst(new Vector3(UnityEngine.Random.Range(-2f, 2f), .3f, UnityEngine.Random.Range(-1.5f, 1.5f)), i % 2 == 0 ? col : NaakoreArt.Yellow, 30, 8, .5f, 1f, .8f);
+    Flash(i % 2 == 0 ? Color.white : col, .5f);
+    _roll = i % 2 == 0 ? -8 : 8; Shake(1.2f);
+    yield return new WaitForSecondsRealtime(.16f);
+   }
+   yield return new WaitForSecondsRealtime(.35f);
+   // 相手にとどめの一撃
+   if (rc != null) MoveTo(rc, SlotPos(d, 0) + Vector3.up * .4f, Up(0, 0), .16f, 0, 0, 1.5f);
+   yield return new WaitForSecondsRealtime(.15f);
+   _sfx.Play("hit"); Shake(2f); Flash(col, .7f);
+   Shockwave(SlotPos(d, 0), col, 9f, .7f); Burst(SlotPos(d, 0), col, 40, 9, .5f, .9f, .9f);
+   var def = SlotCard(d, 0); if (def != null) StartCoroutine(Knock(def, (SlotPos(d, 0) - center).normalized));
+   yield return new WaitForSecondsRealtime(.45f);
+   if (rc != null) MoveTo(rc, center + Vector3.up * .02f, Up(0, 0), .4f, .8f, 0, 1);
+   yield return new WaitForSecondsRealtime(.3f);
+  }
+
+  /// <summary>当たったカードが吹っ飛んで、くるっと回って元に戻る</summary>
+  IEnumerator Knock(NaakoreCard3D c, Vector3 dir)
+  {
+   var t = c.transform; Coroutine co; if (_tweens.TryGetValue(t, out co) && co != null) { StopCoroutine(co); _tweens.Remove(t); }
+   Vector3 p0 = t.localPosition; Quaternion r0 = t.localRotation; dir.y = 0;
+   for (float e = 0; e < .55f; e += Time.unscaledDeltaTime)
+   {
+    if (t == null) yield break;
+    float u = e / .55f, k = Mathf.Sin(u * Mathf.PI);
+    t.localPosition = p0 + dir.normalized * k * 1.1f + Vector3.up * k * 1.2f;
+    t.localRotation = r0 * Quaternion.Euler(u * 360 * (dir.z > 0 ? 1 : -1), 0, Mathf.Sin(u * Mathf.PI * 2) * 25);
+    yield return null;
+   }
+   if (t != null) { t.localPosition = p0; t.localRotation = r0; }
+  }
+
+  IEnumerator SpinJump(NaakoreCard3D c, float delay)
+  {
+   yield return new WaitForSecondsRealtime(delay);
+   if (c == null) yield break;
+   var t = c.transform; Coroutine co; if (_tweens.TryGetValue(t, out co) && co != null) { StopCoroutine(co); _tweens.Remove(t); }
+   Vector3 p0 = t.localPosition; Quaternion r0 = t.localRotation;
+   for (float e = 0; e < .8f; e += Time.unscaledDeltaTime)
+   {
+    if (t == null) yield break;
+    float u = e / .8f;
+    t.localPosition = p0 + Vector3.up * Mathf.Sin(u * Mathf.PI) * 2.2f;
+    t.localRotation = r0 * Quaternion.Euler(0, u * 540, u * 360);
+    yield return null;
+   }
+   if (t != null) { t.localPosition = p0; t.localRotation = r0; }
+   if (c != null) c.SetDim(.85f);
   }
 
   IEnumerator Lunge(Transform t, Vector3 target)
