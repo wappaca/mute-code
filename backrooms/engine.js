@@ -127,7 +127,8 @@
     for (const k in r.area) { const m = r.area[k] - areaOpenCount(g, k); if (m > 0) { out.area[k] = m; out.total += m; } }
     return out;
   }
-  function exitTiles(g, loc) { return g.tiles.filter(t => t.loc === loc).map(t => t.i); }
+  // 出口のマス。タイルは裏向きで始まるので、ふつうは表になったものだけ（all=true で全部）
+  function exitTiles(g, loc, all) { return g.tiles.filter(t => t.loc === loc && (all || t.revealed)).map(t => t.i); }
   function isBlocked(g, i) { return g.blocks[g.tiles[i].loc] === i; }
   function canEscape(g, p) {
     if (p.escaped) return false;
@@ -141,7 +142,7 @@
     return true;
   }
   function legalMoves(g, p) { return neighbors(p.pos).filter(i => canEnter(g, p, i)); }
-  function canBlock(g, p, i) { return p.block && !g.over && g.blocks[g.tiles[i].loc] === undefined; }
+  function canBlock(g, p, i) { return p.block && !g.over && g.tiles[i].revealed && g.blocks[g.tiles[i].loc] === undefined; }
 
   // ---------- 行動 ----------
   // 1マス進む。結果を返す（UIの演出用）
@@ -289,9 +290,11 @@
       for (const it of g.discards[opp.id]) if (r.items[it]) s -= 2;
       for (const it of g.publicHand[opp.id]) { const k = ITEMS[it].kills; if (k && r.kills[k]) s += 1; }
       const ex = exitTiles(g, r.exit);
-      const d = Math.min(...ex.map(e => manhattan(opp.pos, e)));
-      const last = (me.mem.lastDist[opp.id] || {})[r.id];
-      if (last !== undefined && d < last) s += 0.5;
+      if (ex.length) {
+        const d = Math.min(...ex.map(e => manhattan(opp.pos, e)));
+        const last = (me.mem.lastDist[opp.id] || {})[r.id];
+        if (last !== undefined && last !== Infinity && d < last) s += 0.5;
+      }
       sc[r.id] = s;
     }
     if (me.recipe) sc[me.recipe.id] -= 1; // 自分と同じ手順の可能性は低め（1枚しかない）
@@ -389,7 +392,7 @@
     const miss = missing(g, p);
     let goals = [];
     const exits = exitTiles(g, p.recipe.exit).filter(e => !isBlocked(g, e));
-    if (miss.total === 0) goals = exits;
+    if (miss.total === 0) goals = exits.length ? exits : g.tiles.filter(t => !t.revealed).map(t => t.i);
     else {
       // 倒しに行ける怪異
       for (const k in miss.kills) if (p.hand.includes(MONSTERS[k].weapon)) g.tiles.forEach(t => { if (t.monster === k) goals.push(t.i); });
