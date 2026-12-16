@@ -68,3 +68,8 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 3. 空のシーンに NaakoreBoot を置いて再生し、タイトル → CPU「普通」で1試合 → 結果 → タイトルへ戻る、まで動くか確認してください。
    日本語が豆腐（□）になったら、プロジェクトにある日本語フォントを NaakoreLauncher.Open の font に渡してください。
 ```
+
+## ブラウザ版（スマホ対応）
+- メニュー「Tools > Naakore > ブラウザ版をビルド」で WebGL 版を作れる（WebGL のモジュールが必要）。
+- 出力フォルダをそのまま GitHub Pages や itch.io（HTML ゲームとして zip でアップロード）に置けば、iPhone・Android のブラウザで遊べる。
+- スマホ向けのページ（画面いっぱい・縦向きなら「横にしてね」・全画面ボタン）は自動で作られる（Assets/WebGLTemplates/Naakore）。

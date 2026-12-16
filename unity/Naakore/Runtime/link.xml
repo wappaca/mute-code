@@ -3,4 +3,6 @@
   <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
   <assembly fullname="UnityEngine.UI" preserve="all"/>
   <assembly fullname="UnityEngine.AudioModule" preserve="all"/>
+  <!-- 新しい Input System のときに、タップ／クリックを受け取る部品（名前で探しているので削られやすい） -->
+  <assembly fullname="Unity.InputSystem" preserve="all"/>
 </linker>
