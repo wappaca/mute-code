@@ -20,9 +20,11 @@ namespace RCJ.Games.Kaburi
   public readonly int[][] Hand;
   public readonly List<SpType>[] Sp;
   /// <summary>場にある特殊カードの枚数（種類ごと）。毎ラウンドの始めに空になる（前のラウンドの効果は残らない）</summary>
-  public readonly int[] Field = new int[6];
+  public readonly int[] Field = new int[KaburiCards.TypeCount];
   /// <summary>これまでに表になった特殊カードの枚数（場とすて札。CPUの読み用）</summary>
-  public readonly int[] SpSeen = new int[6];
+  public readonly int[] SpSeen = new int[KaburiCards.TypeCount];
+  /// <summary>勝者なしで次のラウンドへ持ちこすポット</summary>
+  public int Carry;
   public readonly Pick[] Picks;
   public readonly List<int> Seen = new List<int>();  // これまでに表になった数字
   public readonly List<RoundResult> History = new List<RoundResult>();
@@ -56,7 +58,7 @@ namespace RCJ.Games.Kaburi
   {
    Round++;
    if (Over) return false;
-   Array.Clear(Field, 0, 6);
+   Array.Clear(Field, 0, Field.Length);
    for (int k = 0; k < Players; k++) for (int i = 0; i < 3; i++) Hand[k][i] = Pop(_numDeck);
    NewField = null;
    if (_spDeck.Count > 0) { var t = Pop(_spDeck); Field[(int)t]++; SpSeen[(int)t]++; NewField = t; }
@@ -91,7 +93,8 @@ namespace RCJ.Games.Kaburi
     sp[k] = Sp[k][p.Sp];
    }
    for (int k = 0; k < Players; k++) { Sp[k].RemoveAt(Picks[k].Sp); Field[(int)sp[k]]++; SpSeen[(int)sp[k]]++; }
-   var r = KaburiCalc.Resolve(vals, Field, Round);
+   var r = KaburiCalc.Resolve(vals, Field, Round, Carry);
+   Carry = r.CarryOut;
    r.Sp = sp;
    for (int k = 0; k < Players; k++) { Score[k] += r.Delta[k]; Seen.AddRange(vals[k]); }
    Array.Copy(Score, r.ScoreAfter, Players);

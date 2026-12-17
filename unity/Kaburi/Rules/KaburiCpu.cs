@@ -49,7 +49,7 @@ namespace RCJ.Games.Kaburi
      var f = (int[])f0.Clone();
      if (m.Sp[seat].Count > 0) f[(int)m.Sp[seat][opts[i].Sp]]++;
      vals[seat] = new[] { my[opts[i].A], my[opts[i].B] };
-     var r = KaburiCalc.Resolve(vals, f, m.Round);
+     var r = KaburiCalc.Resolve(vals, f, m.Round, m.Carry);
      // 自分の得点から、ほかの人の得点の平均を引いたもの
      double others = 0; for (int k = 0; k < n; k++) if (k != seat) others += r.Delta[k];
      score[i] += r.Delta[seat] - others / (n - 1);

@@ -190,55 +190,58 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[
 const esc=s=>String(s).replace(/[<>&"']/g,'');
 
 /* ===== ルール ===== */
-const ROUNDS=3, MULT=[1,2,3], SP_HAND=3, PICK_SEC=60, MAXP=4;
-const numCopies=n=>Math.ceil(n*9/6), spCopies=n=>n<=2?3:n===3?4:5;
+const ROUNDS=3, POT=[100,300,1000], SP_HAND=3, PICK_SEC=60, MAXP=4;
+const numCopies=n=>Math.ceil(n*9/6), spCopies=n=>n<=3?3:4;
 const PCOL=['#3D7FD9','#D8679A','#3BA776','#E0912F'];
-// 特殊カード：fx[0]=1枚（ふつう） fx[1]=2枚（逆） fx[2]=3枚以上（2倍）
+// 特殊カード：fx[0]=1枚（ふつう） fx[1]=2枚（逆） fx[2]=3枚以上（強化）
 const SP={
- small:{ic:'🔽',nm:'小さい方が勝ち',fx:['小さい方が勝ち','大きい方が勝ち','小さい方が勝ち＋得点2倍']},
- evenx:{ic:'✖️',nm:'偶数は2倍',fx:['偶数×2','偶数は半分','偶数×4']},
- oddx:{ic:'💥',nm:'奇数は2倍',fx:['奇数×2','奇数−1','奇数×4']},
- diff:{ic:'➖',nm:'大−小',fx:['大きい数−小さい数','大きい数×小さい数','（大−小）×2']},
- cut4:{ic:'🚫',nm:'4以上を除外',fx:['4以上を除外','3以下を除外','4以上を除外＋その数だけほかの人−']},
+ small:{ic:'🔽',nm:'小さい方が勝ち',fx:['小さい方が勝ち','大きい方が勝ち','小さい方が勝ち＋ポット×3']},
+ evenx:{ic:'✖️',nm:'偶数は3倍',fx:['偶数×3','偶数は0','偶数×9']},
+ oddx:{ic:'💥',nm:'奇数は3倍',fx:['奇数×3','奇数は0','奇数×9']},
+ diff:{ic:'🟢',nm:'大×小',fx:['大きい数×小さい数','大きい数−小さい数','大×小×3']},
+ cut4:{ic:'🚫',nm:'4以上を除外',fx:['4以上を除外','3以下を除外','全部除外（0点で負け）']},
+ flip:{ic:'🔃',nm:'数字ひっくり返し',fx:['1↔6・2↔5・3↔4','なし（元にもどる）','ひっくり返して×3']},
 };
 const SPK=Object.keys(SP);
+const LVN=['','逆','強化'];
 const lvOf=c=>c<=0?-1:Math.min(c,3)-1;
+// 場の重なりでポットが何倍になるか（2枚＝×2、3枚以上＝×3、小さい方が勝ちの強化でさらに×3）
+function potMult(F,why){let m=1;SPK.forEach(t=>{const c=F[t]||0;if(c===2){m*=2;why&&why.push(SP[t].nm+' 2枚 ×2')}else if(c>=3){m*=3;why&&why.push(SP[t].nm+` ${c}枚 ×3`)}});
+ if(lvOf(F.small||0)===2){m*=3;why&&why.push('小さい方が勝ち 強化 ×3')}return m}
 
-// そのプレイヤーの点数を計算（vals：かぶりを消したあとに残った数字）
+// そのプレイヤーの勝負の数字を計算（vals：かぶりを消したあとに残った数字）
 function evalHand(vals,F){
- const steps=[];let cards=vals.map(v=>({o:v,v}));let pen=0;
+ const steps=[];let v=vals.slice();
  const L=t=>lvOf(F[t]||0);
  let l=L('cut4');
- if(l>=0&&cards.length){const rm=cards.filter(c=>l===1?c.o<=3:c.o>=4);
-  if(rm.length){cards=cards.filter(c=>!rm.includes(c));steps.push(`🚫${rm.map(c=>c.o).join('・')}除外`);
-   if(l===2){pen=rm.reduce((s,c)=>s+c.o,0);steps.push(`🚫ほか−${pen}`)}}}
- const tf=(key,test,f)=>{const l=L(key);if(l<0)return;const hit=cards.filter(c=>test(c.o));if(!hit.length)return;
-  const before=hit.map(c=>c.v);hit.forEach(c=>c.v=f(l,c.v));if(hit.some((c,i)=>c.v!==before[i]))steps.push(`${SP[key].ic}${before.map((b,i)=>b+'→'+hit[i].v).join(' ')}`)};
- tf('evenx',o=>o%2===0,(l,v)=>l===0?v*2:l===1?Math.floor(v/2):v*4);
- tf('oddx',o=>o%2===1,(l,v)=>l===0?v*2:l===1?Math.max(0,v-1):v*4);
- const vs=cards.map(c=>c.v);let total;
- l=L('diff');
- if(!vs.length){total=0;steps.push('残り0枚')}
- else if(vs.length===1)total=vs[0];
- else if(l<0){total=vs[0]+vs[1];steps.push(`${vs[0]}+${vs[1]}`)}
- else{const mx=Math.max(...vs),mn=Math.min(...vs);total=l===0?mx-mn:l===1?mx*mn:(mx-mn)*2;steps.push(l===1?`✖️${mx}×${mn}`:l===0?`➖${mx}−${mn}`:`➖(${mx}−${mn})×2`)}
- return{total,steps,pen,left:vs};
+ if(l>=0&&v.length){const rm=v.filter(x=>l===2||(l===1?x<=3:x>=4));if(rm.length){rm.forEach(x=>v.splice(v.indexOf(x),1));steps.push(`🚫${rm.join('・')}除外`)}}
+ l=L('flip');
+ if((l===0||l===2)&&v.length){const b=v.slice();v=v.map(x=>(7-x)*(l===2?3:1));steps.push(`🔃${b.map((x,i)=>x+'→'+v[i]).join(' ')}`)}
+ const mul=(lv,even,ic)=>{if(lv<0)return;const parts=[];v=v.map(x=>{if((x%2===0)!==even)return x;const y=lv===0?x*3:lv===1?0:x*9;if(y!==x)parts.push(x+'→'+y);return y});if(parts.length)steps.push(ic+parts.join(' '))};
+ mul(L('evenx'),true,'✖️');mul(L('oddx'),false,'💥');
+ let total;l=L('diff');
+ if(!v.length){total=0;steps.push('残り0枚')}
+ else if(v.length===1)total=v[0];
+ else if(l<0){total=v[0]+v[1];steps.push(`${v[0]}+${v[1]}`)}
+ else{const mx=Math.max(...v),mn=Math.min(...v);total=l===0?mx*mn:l===1?mx-mn:mx*mn*3;steps.push(l===0?`🟢${mx}×${mn}`:l===1?`🟢${mx}−${mn}`:`🟢${mx}×${mn}×3`)}
+ return{total,steps,left:v};
 }
-// 全員の出した数字から勝敗と得点を計算（2〜4人）
-function resolveRound(vals,F,round){
+// 全員の出した数字から勝敗を決め、ポットを渡す（2〜4人）
+function resolveRound(vals,F,round,carry){
  const n=vals.length;
  const common=[];for(let v=1;v<=6;v++)if(vals.filter(x=>x.includes(v)).length>=2)common.push(v);
  const E=vals.map(x=>evalHand(x.filter(v=>!common.includes(v)),F));
- const ls=lvOf(F.small||0),smallWins=ls===0||ls===2,dbl=ls===2?2:1,m=MULT[round-1];
+ const ls=lvOf(F.small||0),smallWins=ls===0||ls===2;
  const t=E.map(e=>e.total);
  const cand=[...Array(n).keys()].filter(k=>t[k]>0);
- let w=-1,zero=false;
- if(cand.length){const best=smallWins?Math.min(...cand.map(k=>t[k])):Math.max(...cand.map(k=>t[k]));const top=cand.filter(k=>t[k]===best);if(top.length===1)w=top[0];zero=cand.length<n&&smallWins}
- const delta=Array(n).fill(0);
- if(w<0)for(let k=0;k<n;k++)delta[k]=t[k]*m;
- else delta[w]=t.reduce((a,b)=>a+b,0)*m*dbl; // 勝った人が全員の点を総取り
- for(let k=0;k<n;k++)if(E[k].pen)for(let j=0;j<n;j++)if(j!==k)delta[j]-=E[k].pen*m;
- return{common,E,w,delta,smallWins,dbl,m,zero};
+ let w=-1,zero=false,top=[];
+ if(cand.length){const best=smallWins?Math.min(...cand.map(k=>t[k])):Math.max(...cand.map(k=>t[k]));top=cand.filter(k=>t[k]===best);if(top.length===1)w=top[0];zero=cand.length<n&&smallWins}
+ const potIn=POT[round-1]+(carry||0),why=[],pm=potMult(F,why),pot=potIn*pm;
+ const delta=Array(n).fill(0);let carryOut=0,split=[];
+ if(w>=0)delta[w]=pot;
+ else if(round>=ROUNDS&&top.length){split=top;top.forEach(k=>delta[k]=Math.floor(pot/top.length))}
+ else if(round<ROUNDS)carryOut=pot;
+ return{common,E,w,delta,smallWins,zero,potIn,pm,pot,why,carryOut,split};
 }
 
 /* ===== ゲーム状態（ホストだけが持つ） ===== */
@@ -247,7 +250,7 @@ function newGame(names,cpu){
  const n=names.length,nc=numCopies(n),sc=spCopies(n);
  const nd=[];for(let v=1;v<=6;v++)for(let i=0;i<nc;i++)nd.push(v);
  const sd=[];SPK.forEach(k=>{for(let i=0;i<sc;i++)sd.push(k)});
- S={n,nc,sc,round:0,score:Array(n).fill(0),names,cpu:cpu.slice(),online:Array(n).fill(true),numDeck:shuffle(nd),spDeck:shuffle(sd),field:{},spSeen:{},
+ S={n,nc,sc,round:0,carry:0,score:Array(n).fill(0),names,cpu:cpu.slice(),online:Array(n).fill(true),numDeck:shuffle(nd),spDeck:shuffle(sd),field:{},spSeen:{},
   hands:[...Array(n)].map(()=>[]),sp:[...Array(n)].map(()=>[]),pub:Array(n).fill(0),picks:Array(n).fill(null),phase:'pick',ready:Array(n).fill(false),seen:[],rev:null,newF:null,deadline:0,hist:[]};
  for(let k=0;k<n;k++)for(let i=0;i<SP_HAND;i++)S.sp[k].push(S.spDeck.pop());
  nextRound();
@@ -275,7 +278,7 @@ function resolve(){
  const vals=[],sps=[];
  for(let k=0;k<S.n;k++){vals.push(S.picks[k].n.map(i=>S.hands[k][i]));sps.push(S.sp[k][S.picks[k].s])}
  for(let k=0;k<S.n;k++){S.sp[k].splice(S.picks[k].s,1);S.field[sps[k]]=(S.field[sps[k]]||0)+1;S.spSeen[sps[k]]=(S.spSeen[sps[k]]||0)+1}
- const r=resolveRound(vals,S.field,S.round);
+ const r=resolveRound(vals,S.field,S.round,S.carry);S.carry=r.carryOut;
  for(let k=0;k<S.n;k++)S.score[k]+=r.delta[k];
  S.rev={vals,sp:sps,field:Object.assign({},S.field),newF:S.newF,r,after:S.score.slice(),round:S.round};
  S.hist.push({h:S.hands.map(h=>h.slice()),pub:S.pub.slice(),pk:S.picks.map(p=>p.n.slice()),r});
@@ -313,7 +316,7 @@ function cpuPick(k){
   for(const op of opts){
    const F=Object.assign({},F0);const ms=S.sp[k][op.s];F[ms]=(F[ms]||0)+1;
    vals[k]=op.n.map(x=>my[x]);
-   const r=resolveRound(vals,F,S.round);
+   const r=resolveRound(vals,F,S.round,S.carry);
    let others=0;for(let j=0;j<n;j++)if(j!==k)others+=r.delta[j];
    op.v+=r.delta[k]-others/(n-1);
   }
@@ -330,10 +333,10 @@ function viewFor(k){
   my:{h:S.hands[k],pub:S.pub[k],sp:S.sp[k].slice(),picked:!!S.picks[k],pick:S.picks[k]},
   ops:order.slice(1).map(i=>({pubV:S.hands[i][S.pub[i]],pub:S.pub[i],spN:S.sp[i].length,picked:!!S.picks[i],online:S.online[i]||S.cpu[i],cpu:S.cpu[i]})),
   field:Object.assign({},S.field),newF:S.newF,ready:order.map(i=>S.ready[i]),
-  left:S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):0,seen:S.seen.slice(),nc:S.nc,host:mode!=='guest'};
+  left:S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):0,seen:S.seen.slice(),nc:S.nc,host:mode!=='guest',potBase:POT[Math.min(S.round,ROUNDS)-1]+S.carry};
  if(S.rev){const R=S.rev,r=R.r;
   v.rev={vals:order.map(i=>R.vals[i]),sp:order.map(i=>R.sp[i]),field:R.field,newF:R.newF,common:r.common,E:order.map(i=>r.E[i]),
-   w:r.w<0?-1:order.indexOf(r.w),delta:order.map(i=>r.delta[i]),smallWins:r.smallWins,dbl:r.dbl,m:r.m,zero:r.zero,after:order.map(i=>R.after[i]),round:R.round}}
+   w:r.w<0?-1:order.indexOf(r.w),delta:order.map(i=>r.delta[i]),smallWins:r.smallWins,zero:r.zero,potIn:r.potIn,pm:r.pm,pot:r.pot,why:r.why,carryOut:r.carryOut,split:r.split.map(i=>order.indexOf(i)),after:order.map(i=>R.after[i]),round:R.round}}
  return v;
 }
 
@@ -438,7 +441,6 @@ function send(m){
 
 /* ===== 画面（1画面のボードゲーム風） ===== */
 let lastV=null,selN=[],selS=-1,selKey='',timerAt=0,timerLeft=0,animKey='';
-const LVN=['','逆','2倍'];
 function nc(v,cls='',extra=''){return `<div class="nc ${v%2?'odd':'even'} ${cls}" data-v="${v}" ${extra}>${v}</div>`}
 function spCard(t,cls='',extra='',inner=''){return `<div class="spc ${cls}" ${extra}><div class="ic">${SP[t].ic}</div>${SP[t].nm}${inner}</div>`}
 function fieldCard(t,c,hl){const l=lvOf(c);return `<div class="fc lv${l} k${Math.min(c,3)} ${hl?'hl':''}"><div class="cnt">${c}</div><div class="ic">${SP[t].ic}</div>${SP[t].fx[l]}</div>`}
@@ -453,7 +455,7 @@ function render(v){
  timerAt=Date.now();timerLeft=v.left;
  const R=v.phase==='reveal'?v.rev:null, over=v.phase==='over', multi=v.n>2;
  $('game').classList.toggle('many',multi);
- $('track').innerHTML=Array.from({length:ROUNDS},(_,i)=>i+1).map(i=>`<div class="rt ${i<v.round||over?'done':i===v.round?'now':''}">${i}<i>×${MULT[i-1]}</i></div>`).join('');
+ $('track').innerHTML=Array.from({length:ROUNDS},(_,i)=>i+1).map(i=>`<div class="rt ${i<v.round||over?'done':i===v.round?'now':''}">${i}<i>${POT[i-1]}</i></div>`).join('');
  const best=Math.max(...v.score),lead=k=>v.score[k]===best&&v.score.filter(x=>x===best).length===1;
  // ほかの人
  const stOf=o=>!o.online?'📡 切断':v.phase==='pick'?(o.picked?'✅ 出した':'🤔 考え中'):'';
@@ -480,7 +482,7 @@ function render(v){
  $('opPlays').innerHTML=ophtml;crossX($('opPlays'));
  // 場（このラウンドだけ）
  const F=R?R.field:v.field;const act=SPK.filter(t=>F[t]);
- $('fieldLbl').textContent=over?'':'このラウンドの場（同じカード 1枚＝効果／2枚＝逆／3枚〜＝2倍）';
+ {const pb=R?R.potIn:v.potBase,pm=potMult(F);$('fieldLbl').innerHTML=over?'':`💰ポット <b style="color:var(--dbl);font-size:15px">${pb*pm}点</b>${pm>1?` <small>(${pb}×${pm})</small>`:''}　<small>同じカード 2枚＝逆・ポット×2／3枚〜＝強化・×3</small>`}
  if(over){
   const order=[...Array(v.n).keys()].sort((a,b)=>v.score[b]-v.score[a]);
   const w=order[0]===0&&lead(0)?'🏆 あなたの勝ち！':lead(order[0])?`😵 ${esc(v.names[order[0]])} の勝ち`:'🤝 引き分け';
@@ -526,9 +528,10 @@ function render(v){
   }
  }else if(R){
   const w=R.w<0?'🤝 勝者なし':R.w===0?'🎉 あなたの勝ち！':`😵 ${esc(v.names[R.w])} の勝ち`;
-  const how=(R.zero?'0点は負け・':'')+(R.smallWins?'小さい方が勝ち':'大きい方が勝ち')+(R.w>=0?'・勝者が全員の点を総取り':'・それぞれ自分の点')+`・得点×${R.m*R.dbl}`;
+  const how=(R.zero?'0点は負け・':'')+(R.smallWins?'小さい方が勝ち':'大きい方が勝ち')+`・ポット${R.potIn}`+(R.pm>1?`×${R.pm}（${R.why.join('、')}）`:'');
   const cm=R.common.length?`かぶった ${R.common.join('・')} は消えた／`:'';
-  $('guide').innerHTML=`${w} ${R.w>=0?`<span style="color:var(--dbl)">+${R.delta[R.w]}点</span>`:''}<small>${cm}${how}</small>`;
+  const extra=R.w>=0?`<span style="color:var(--dbl)">+${R.pot}点</span>`:R.carryOut?`<span style="color:var(--dbl)">ポット${R.pot}点は次へ持ちこし！</span>`:R.split.length?`<span style="color:var(--dbl)">${R.split.length}人で山分け</span>`:'';
+  $('guide').innerHTML=`${w} ${extra}<small>${cm}${how}</small>`;
   const waiting=v.ready[0]&&!v.ready.every(x=>x);
   B.textContent=v.ready[0]?'待っています':(R.round>=ROUNDS?'結果へ':'次へ');B.disabled=v.ready[0];
   B.onclick=()=>{SND.play('tap');send({t:'next'})};
@@ -549,10 +552,10 @@ function ruleHtml(){return `<div class="rule"><h2 style="margin:0 0 4px">あそ�
 <h3>1. 配る</h3>数字カード（1〜6）を3枚ずつ配る。そのうち1枚はほかの人にも見える<b>公開カード</b>。場に特殊カードが1枚めくられ、特殊カードは手札に3枚（毎ラウンド1枚補充・使わなかったカードは持ちこし）。
 <h3>2. 同時に出す</h3>数字を<b>2枚</b>、特殊カードを<b>1枚</b>、伏せて全員同時に出す。
 <h3>3. かぶったら消える</h3>2人以上が出した数字は、その数字が<b>全員の分消える</b>（自分の中で同じ数字を2枚出すのはOK）。
-<h3>4. 特殊カードはそのラウンドだけ</h3>出した特殊カードは場にならび、そのラウンドの数字にかかる（次のラウンドには残らない）。同じカードが場に<br><b>1枚＝そのままの効果／2枚＝逆の効果／3枚以上＝2倍の効果</b>
-<table><tr><th>カード</th><th>1枚</th><th>2枚（逆）</th><th>3枚〜（2倍）</th></tr>${SPK.map(t=>`<tr><td>${SP[t].ic}${SP[t].nm}</td>${SP[t].fx.map(f=>`<td>${f}</td>`).join('')}</tr>`).join('')}</table>
-<h3>5. 計算の順番</h3>かぶりを消す → 除外 → 偶数の倍率 → 奇数の倍率 → 合計（または大−小）→ 勝敗。偶数・奇数はもとのカードの数字で決まる。
-<h3>6. 得点</h3>いちばん強い人が<b>全員の点を総取り</b>。1位が並んだらそれぞれ自分の点。<br>得点の倍率：ラウンド1は×1、2は×2、<b>最終ラウンドは×3</b>。<br><b>0点は負け</b>：0点になった人は勝てない（全員0点なら勝者なし）。</div>
+<h3>4. 特殊カードはそのラウンドだけ</h3>出した特殊カードは場にならび、そのラウンドの数字にかかる（次のラウンドには残らない）。同じカードが場に<br><b>1枚＝そのままの効果／2枚＝逆の効果／3枚以上＝強化</b>
+<table><tr><th>カード</th><th>1枚</th><th>2枚（逆）</th><th>3枚〜（強化）</th></tr>${SPK.map(t=>`<tr><td>${SP[t].ic}${SP[t].nm}</td>${SP[t].fx.map(f=>`<td>${f}</td>`).join('')}</tr>`).join('')}</table>
+<h3>5. 計算の順番</h3>かぶりを消す → 除外 → ひっくり返し → 偶数の倍率 → 奇数の倍率 → 合計（または大×小）→ 勝敗。
+<h3>6. 得点はポット（賞金）</h3>数字は勝ち負けを決めるだけ。勝った人が<b>ポットを丸ごと</b>もらう。ポットはラウンド1が100点、2が300点、<b>最終が1000点</b>。場で同じカードが2枚重なるとポット×2、3枚以上で×3。<br><b>勝者なし</b>（1位が並ぶ・全員0点）ならポットは次のラウンドへ<b>持ちこし</b>（最終ラウンドで1位が並んだら山分け）。<br><b>0点は負け</b>：0点になった人は勝てない。</div>
 <button style="width:100%" onclick="$('ov').classList.add('hidden')">とじる</button>`}
 $('bRule').onclick=$('ruleBtn').onclick=()=>overlay(ruleHtml());
 

@@ -9,7 +9,7 @@ namespace RCJ.Games.Kaburi
  {
   public static readonly Color Navy = Hex("23305E"), Yellow = Hex("F5A623"), Red = Hex("E0412F"), Blue = Hex("2B6CD4"),
    Green = Hex("1F9A5A"), Cream = Hex("F6F1E6"), Plane = Hex("657087"), PlaneEdge = Hex("556077"), Dark = Hex("1B223F"),
-   YellowShadow = Hex("B9781A"), Me = Hex("3D7FD9"), Op = Hex("D8679A"), Gold = Hex("E8B530");
+   YellowShadow = Hex("B9781A"), Purple = Hex("7E5BC6"), Me = Hex("3D7FD9"), Op = Hex("D8679A"), Gold = Hex("E8B530");
 
   public static Color Hex(string h) { Color c; ColorUtility.TryParseHtmlString("#" + h, out c); return c; }
 
@@ -26,6 +26,7 @@ namespace RCJ.Games.Kaburi
     case SpType.EvenX: return Blue;
     case SpType.OddX: return Red;
     case SpType.Diff: return Green;
+    case SpType.Flip: return Purple;
     default: return Yellow;
    }
   }
@@ -60,8 +61,10 @@ namespace RCJ.Games.Kaburi
      return Shapes("sp_evenx", new[] { Rect(20, 4, 8, 40, 4, 45), Rect(20, 4, 8, 40, 4, -45) }, 192);
     case SpType.OddX: // ×（赤いカード）
      return Shapes("sp_oddx", new[] { Rect(20, 4, 8, 40, 4, 45), Rect(20, 4, 8, 40, 4, -45) }, 192);
-    case SpType.Diff: // 大きい棒から小さい棒をひく
-     return Shapes("sp_diff", new[] { Rect(4, 10, 40, 9, 4.5f), Rect(4, 29, 22, 9, 4.5f) }, 192);
+    case SpType.Diff: // ×（大×小）：大きい丸と小さい丸
+     return Shapes("sp_diff", new[] { Circ(16, 18, 12), Circ(36, 34, 7), Rect(20, 14, 6, 24, 3, 45) }, 192);
+    case SpType.Flip: // 上下の矢印（ひっくり返し）
+     return Shapes("sp_flip", new[] { Tri(6, 20, 26, 20, 16, 4, 1.5f), Rect(13, 18, 6, 22, 3), Tri(22, 28, 42, 28, 32, 44, 1.5f), Rect(29, 8, 6, 22, 3) }, 192);
     default: // 禁止マーク（4以上を除外）
      return Shapes("sp_cut4", new[] { Circ(24, 24, 20), Circ(24, 24, 13, true), Rect(20, 2, 8, 44, 4, 45) }, 192);
    }
