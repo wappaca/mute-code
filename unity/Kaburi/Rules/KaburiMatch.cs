@@ -36,7 +36,7 @@ namespace RCJ.Games.Kaburi
    for (int v = 1; v <= 6; v++) for (int i = 0; i < KaburiCards.NumCopies; i++) _numDeck.Add(v);
    foreach (var t in KaburiCards.All) for (int i = 0; i < KaburiCards.SpCopies; i++) _spDeck.Add(t);
    Shuffle(_numDeck); Shuffle(_spDeck);
-   for (int k = 0; k < 2; k++) { Sp[k].Add(Pop(_spDeck)); Sp[k].Add(Pop(_spDeck)); }
+   for (int k = 0; k < 2; k++) for (int i = 0; i < KaburiCards.SpHand; i++) Sp[k].Add(Pop(_spDeck));
   }
 
   void Shuffle<T>(List<T> a) { for (int i = a.Count - 1; i > 0; i--) { int j = Rng.Next(i + 1); var t = a[i]; a[i] = a[j]; a[j] = t; } }

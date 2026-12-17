@@ -19,9 +19,9 @@ namespace RCJ.Games.Kaburi
 
  public static class KaburiCards
  {
-  public const int Rounds = 5, NumCopies = 5, SpCopies = 3;
+  public const int Rounds = 3, NumCopies = 3, SpCopies = 3, SpHand = 3;
   /// <summary>ラウンドごとの得点の倍率</summary>
-  public static readonly int[] Mult = { 1, 1, 2, 2, 3 };
+  public static readonly int[] Mult = { 1, 2, 3 };
   public static readonly SpType[] All = { SpType.Small, SpType.Even2, SpType.EvenX, SpType.OddX, SpType.Diff, SpType.Cut4 };
   public static readonly string[] LevelName = { "効果", "逆", "2倍" };
 
@@ -30,7 +30,7 @@ namespace RCJ.Games.Kaburi
    { SpType.Small, new SpInfo { Type = SpType.Small, Name = "小さい方が勝ち", Fx = new[] { "小さい方が勝ち", "大きい方が勝ち", "小さい方が勝ち＋得点2倍" }, Short = new[] { "小さい方が勝ち", "大きい方が勝ち", "小さい方が勝ち\n得点2倍" } } },
    { SpType.Even2, new SpInfo { Type = SpType.Even2, Name = "偶数+2", Fx = new[] { "偶数+2", "偶数−2", "偶数+4" }, Short = new[] { "偶数+2", "偶数−2", "偶数+4" } } },
    { SpType.EvenX, new SpInfo { Type = SpType.EvenX, Name = "偶数は2倍", Fx = new[] { "偶数×2", "偶数は半分", "偶数×4" }, Short = new[] { "偶数×2", "偶数は半分", "偶数×4" } } },
-   { SpType.OddX, new SpInfo { Type = SpType.OddX, Name = "奇数は2倍", Fx = new[] { "奇数×2", "奇数は0", "奇数×4" }, Short = new[] { "奇数×2", "奇数は0", "奇数×4" } } },
+   { SpType.OddX, new SpInfo { Type = SpType.OddX, Name = "奇数は2倍", Fx = new[] { "奇数×2", "奇数−1", "奇数×4" }, Short = new[] { "奇数×2", "奇数−1", "奇数×4" } } },
    { SpType.Diff, new SpInfo { Type = SpType.Diff, Name = "大−小", Fx = new[] { "大きい数−小さい数", "大きい数×小さい数", "（大−小）×2" }, Short = new[] { "大−小", "大×小", "（大−小）×2" } } },
    { SpType.Cut4, new SpInfo { Type = SpType.Cut4, Name = "4以上を除外", Fx = new[] { "4以上を除外", "3以下を除外", "4以上を除外＋その数だけ相手−" }, Short = new[] { "4以上を除外", "3以下を除外", "4以上を除外\n相手−" } } },
   };
@@ -62,6 +62,7 @@ namespace RCJ.Games.Kaburi
   public int Winner = -1;                  // -1=引き分け
   public int[] Delta = new int[2];
   public bool SmallWins;
+  public bool ZeroLose;                    // 0点の人が負けた
   public int Dbl = 1, Mult = 1;
   public int[] ScoreAfter = new int[2];
  }
@@ -94,7 +95,7 @@ namespace RCJ.Games.Kaburi
 
    Transform(e, o, v, L(SpType.Even2), true, "偶数", (lv, x) => x + new[] { 2, -2, 4 }[lv]);
    Transform(e, o, v, L(SpType.EvenX), true, "偶数", (lv, x) => lv == 0 ? x * 2 : lv == 1 ? x / 2 : x * 4);
-   Transform(e, o, v, L(SpType.OddX), false, "奇数", (lv, x) => lv == 0 ? x * 2 : lv == 1 ? 0 : x * 4);
+   Transform(e, o, v, L(SpType.OddX), false, "奇数", (lv, x) => lv == 0 ? x * 2 : lv == 1 ? Math.Max(0, x - 1) : x * 4);
 
    l = L(SpType.Diff);
    if (v.Count == 0) { e.Total = 0; e.Steps.Add("数字が残っていない"); }
@@ -138,7 +139,10 @@ namespace RCJ.Games.Kaburi
    r.SmallWins = ls == 0 || ls == 2; r.Dbl = ls == 2 ? 2 : 1;
    r.Mult = KaburiCards.Mult[Math.Max(0, Math.Min(KaburiCards.Rounds - 1, round - 1))];
    int t0 = r.E[0].Total, t1 = r.E[1].Total;
-   if (t0 != t1) r.Winner = (r.SmallWins ? t0 < t1 : t0 > t1) ? 0 : 1;
+   // 0点は負け（2人とも0点なら引き分け）。数字を全部消して「小さい方が勝ち」で勝つことはできない
+   if (t0 <= 0 && t1 > 0) { r.Winner = 1; r.ZeroLose = true; }
+   else if (t1 <= 0 && t0 > 0) { r.Winner = 0; r.ZeroLose = true; }
+   else if (t0 != t1) r.Winner = (r.SmallWins ? t0 < t1 : t0 > t1) ? 0 : 1;
    if (r.Winner < 0) { r.Delta[0] = t0 * r.Mult; r.Delta[1] = t1 * r.Mult; }
    else r.Delta[r.Winner] = (t0 + t1) * r.Mult * r.Dbl; // 勝った人が2人分を総取り
    r.Delta[0] -= r.E[1].Penalty * r.Mult;

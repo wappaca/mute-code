@@ -394,7 +394,7 @@ namespace RCJ.Games.Kaburi
    }
    CreamBtn(box, "あそびかた", new Vector2(0, -40), new Vector2(464, 54), 20, () => { _sfx.Play("tap"); ShowRules(); });
    if (OnExit != null) CreamBtn(box, "もどる", new Vector2(0, -112), new Vector2(464, 54), 20, () => { _sfx.Play("tap"); Close(); });
-   Label(box, "2人対戦・全5ラウンド。数字2枚と特殊カード1枚を同時に出して、\n合計スコアが多い方の勝ち。", 14, KaburiArt.Navy, new Vector2(0, -222), new Vector2(520, 60));
+   Label(box, "2人対戦・全3ラウンド。数字2枚と特殊カード1枚を同時に出して、\n合計スコアが多い方の勝ち。", 14, KaburiArt.Navy, new Vector2(0, -222), new Vector2(520, 60));
    MuteButton(_screen, P(1384, 60));
    if (AutoPlay) StartMatch(CpuLevel.Normal);
   }
@@ -415,10 +415,11 @@ namespace RCJ.Games.Kaburi
    StartCoroutine(Pop(p, .3f, .85f));
    Label(p, "あそびかた", 30, KaburiArt.Navy, new Vector2(0, 300), new Vector2(1100, 44), TextAnchor.MiddleCenter, true);
    string left =
-    "<b>1. 配る</b>\n数字カード（1〜6・各5枚）を3枚ずつ配る。場に特殊カードが1枚めくられる。特殊カードの手札は2枚（毎ラウンド1枚補充・使わなかったカードは持ちこし）。\n\n" +
+    "<b>1. 配る</b>\n数字カード（1〜6・各3枚）を3枚ずつ配る。場に特殊カードが1枚めくられる。特殊カードの手札は3枚（毎ラウンド1枚補充・使わなかったカードは持ちこし）。\n\n" +
     "<b>2. 同時に出す</b>\n数字を<color=#E0412F>2枚</color>、特殊カードを<color=#E0412F>1枚</color>、伏せて同時に出す。\n\n" +
     "<b>3. かぶったら消える</b>\n2人が出した数字に同じ数字があれば、その数字は両方とも消える。\n\n" +
-    "<b>4. 得点</b>\n勝った人が2人分の点を総取り。引き分けはそれぞれ自分の点。得点の倍率はラウンド1〜2が×1、3〜4が×2、最終ラウンドが×3。5ラウンドの合計が多い方の勝ち。";
+    "<b>4. 得点</b>\n勝った人が2人分の点を総取り。引き分けはそれぞれ自分の点。得点の倍率はラウンド1が×1、2が×2、最終ラウンドが×3。3ラウンドの合計が多い方の勝ち。\n\n" +
+    "<b>0点は負け</b>\n数字が全部消えたりして0点になった人は、相手が1点以上なら負け（2人とも0点なら引き分け）。";
    Label(p, left, 15, KaburiArt.Navy, new Vector2(-280, 20), new Vector2(520, 520), TextAnchor.UpperLeft);
    string right =
     "<b>5. 特殊カードは場に残って重なる</b>\n出した特殊カードは場に残り続け、そのラウンドの数字にかかる。同じカードが場に\n" +
@@ -835,6 +836,7 @@ namespace RCJ.Games.Kaburi
    _decideBtn.interactable = choose && Ready;
    SetBtnText(_decideBtn, _phase == Phase.Wait ? "相手を待っています" : "出す");
    foreach (var c in _numHand.Concat(_spHand)) c.Sel.enabled = false;
+   ShowPrediction();
    if (choose)
    {
     int nums = (_slot[0] != null ? 1 : 0) + (_slot[1] != null ? 1 : 0);
@@ -842,6 +844,23 @@ namespace RCJ.Games.Kaburi
     else if (_slot[2] == null && _spHand.Count > 0) SetPill("<color=#F5A623>特殊カードを1枚</color> えらぶ");
     else SetPill("「<color=#F5A623>出す</color>」を押す！　相手とかぶった数字は両方消える");
    }
+  }
+
+  /// <summary>えらんでいる2枚と特殊カードで、自分が何点になりそうか（相手のカードは考えない）</summary>
+  void ShowPrediction()
+  {
+   var b = _totBadge[Me]; if (b == null) return;
+   var g = b.GetComponent<CanvasGroup>(); if (g == null) g = b.gameObject.AddComponent<CanvasGroup>();
+   bool show = (_phase == Phase.Choose || _phase == Phase.Wait) && _slot[0] != null && _slot[1] != null;
+   if (_phase == Phase.Open || _phase == Phase.Result) { g.alpha = 1; return; }
+   b.gameObject.SetActive(show);
+   if (!show) return;
+   var f = (int[])_m.Field.Clone();
+   if (_slot[2] != null) f[(int)_slot[2].Sp]++;
+   var e = KaburiCalc.EvalHand(new[] { _slot[0].Value, _slot[1].Value }, f);
+   g.alpha = .75f;
+   _totT[Me].text = "<size=12>予想</size>\n" + e.Total;
+   _totT[Me].lineSpacing = .8f;
   }
 
   void SetPill(string s) { if (_pill != null) _pill.text = s; }
@@ -973,7 +992,8 @@ namespace RCJ.Games.Kaburi
     StartCoroutine(Fade(_stepsT[s], 0, 1, .3f));
     yield return Wait(.35f);
     _totBadge[s].gameObject.SetActive(true);
-    _totT[s].text = r.E[s].Total.ToString();
+    var cg = _totBadge[s].GetComponent<CanvasGroup>(); if (cg != null) cg.alpha = 1;
+    _totT[s].text = r.E[s].Total.ToString(); _totT[s].lineSpacing = 1.05f;
     StartCoroutine(Pop(_totBadge[s], .35f, .3f));
     _sfx.Play("chip");
     yield return Wait(.35f);
@@ -1020,7 +1040,7 @@ namespace RCJ.Games.Kaburi
    string w = r.Winner < 0 ? "引き分け" : r.Winner == Me ? "あなたの勝ち！" : "CPUの勝ち…";
    string pts = r.Winner >= 0 ? "　<color=#F5A623>+" + r.Delta[r.Winner] + "点</color>" : "";
    Label(_banner, w + pts, 38, r.Winner == Me ? KaburiArt.Yellow : Color.white, new Vector2(0, 18), new Vector2(620, 56), TextAnchor.MiddleCenter, true);
-   string how = (r.SmallWins ? "小さい方が勝ち" : "大きい方が勝ち") + (r.Winner >= 0 ? "・勝った人が2人分を総取り" : "・それぞれ自分の点") + "・得点×" + (r.Mult * r.Dbl);
+   string how = (r.ZeroLose ? "0点は負け" : r.SmallWins ? "小さい方が勝ち" : "大きい方が勝ち") + (r.Winner >= 0 ? "・勝った人が2人分を総取り" : "・それぞれ自分の点") + "・得点×" + (r.Mult * r.Dbl);
    if (r.E[0].Penalty > 0 || r.E[1].Penalty > 0) how += "・除外で相手−";
    Label(_banner, how, 15, KaburiArt.Cream, new Vector2(0, -30), new Vector2(620, 24), TextAnchor.MiddleCenter, true);
    StartCoroutine(Pop(_banner, .4f, .5f));
