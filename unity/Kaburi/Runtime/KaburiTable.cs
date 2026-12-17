@@ -41,6 +41,7 @@ namespace RCJ.Games.Kaburi
   void Start()
   {
    EnsureEventSystem();
+   EnsureCamera();
    _font = FontOverride != null ? FontOverride : LoadFont();
    _fontHeavy = FontOverride != null ? FontOverride : Resources.Load<Font>("Kaburi/Fonts/MPLUSRounded1c-ExtraBold");
    if (_fontHeavy == null) _fontHeavy = Resources.Load<Font>("Naakore/Fonts/MPLUSRounded1c-ExtraBold");
@@ -56,6 +57,19 @@ namespace RCJ.Games.Kaburi
    var go = new GameObject("EventSystem", typeof(EventSystem));
    var t = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
    if (t != null) go.AddComponent(t); else go.AddComponent<StandaloneInputModule>();
+  }
+
+  /// <summary>空のシーンでカメラも音を聞く部品もないときは作る（ないと「No cameras rendering」と出て音も鳴らない）</summary>
+  void EnsureCamera()
+  {
+   if (FindAnyObjectByType<Camera>() == null)
+   {
+    var cg = new GameObject("KaburiCamera");
+    cg.transform.SetParent(transform, false);
+    var cam = cg.AddComponent<Camera>();
+    cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = KaburiArt.PlaneEdge; cam.cullingMask = 0; cam.depth = -100;
+   }
+   if (FindAnyObjectByType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
   }
 
   static Font LoadFont()
