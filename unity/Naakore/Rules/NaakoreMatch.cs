@@ -190,13 +190,14 @@ namespace RCJ.Games.Naakore
     {
      if (orig[i] != "steal") continue;
      int j = 1 - i; eff[i] = null;
-     if (plays[j].Basic == "barrier") { R.Events.Add(new RoundEvent { Kind = EventKind.StealBlocked, A = i, D = j }); R.Lines.Add($"{N[i]}の強奪は {N[j]}のバリアで防がれた"); continue; }
+     // 回復だけは例外：バリアと一緒に出しても強奪される（回復するのは強奪した側）
+     if (plays[j].Basic == "barrier" && orig[j] != "heal") { R.Events.Add(new RoundEvent { Kind = EventKind.StealBlocked, A = i, D = j }); R.Lines.Add($"{N[i]}の強奪は {N[j]}のバリアで防がれた"); continue; }
      var t = orig[j];
      if (t == null) { R.Lines.Add($"{N[i]}の強奪… {N[j]}は特殊カードを出していなかった"); continue; }
      if (t == "steal") { R.Lines.Add("おたがいの強奪が空ぶりした"); continue; }
      eff[j] = null;
      var tn = NaakoreCards.NameOf(t);
-     if (OkFor(t, plays[i].Basic)) { eff[i] = t; R.Events.Add(new RoundEvent { Kind = EventKind.Steal, A = i, D = j, Card = t }); R.Lines.Add($"{N[i]}が {N[j]}の{tn}を奪って使った！"); }
+     if (t == "heal" || OkFor(t, plays[i].Basic)) { eff[i] = t; R.Events.Add(new RoundEvent { Kind = EventKind.Steal, A = i, D = j, Card = t }); R.Lines.Add($"{N[i]}が {N[j]}の{tn}を奪って使った！"); }
      else { R.Events.Add(new RoundEvent { Kind = EventKind.Steal, A = i, D = j, Card = t, Lost = true }); R.Lines.Add($"{N[i]}が {N[j]}の{tn}を奪った（でも{tn}は使えなかった）"); }
     }
 

@@ -123,7 +123,7 @@ namespace RCJ.Games.Naakore
     Shape.Rect(10f,30.5f,32f,5f,2.5f,0f,0f,0f,false),
     Shape.Rect(6f,30.5f,14f,5f,2.5f,40f,8f,33f,false),
     Shape.Rect(6f,30.5f,14f,5f,2.5f,-40f,8f,33f,false)});
-   Add("steal","強奪",CardColor.Yellow,"いつでも","相手の特殊カードを奪って使う。バリアに防がれる",new[]{
+   Add("steal","強奪",CardColor.Yellow,"いつでも","相手の特殊カードを奪って使う。バリアに防がれる（回復は防げない）",new[]{
     Shape.Rect(26f,5f,17f,23f,3f,0f,0f,0f,false),
     Shape.Circle(34.5f,16.5f,3.5f,true),
     Shape.Rect(8f,33.5f,30f,5f,2.5f,0f,0f,0f,false),

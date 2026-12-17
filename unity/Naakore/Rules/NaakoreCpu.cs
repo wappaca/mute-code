@@ -100,8 +100,8 @@ namespace RCJ.Games.Naakore
    string ea = asp, eb = bsp;
    if (ea == "null" || eb == "null") { ea = null; eb = null; }
    string oa = ea, ob = eb;
-   if (oa == "steal") { ea = null; if (bb != "barrier" && ob != null && ob != "steal") { eb = null; if (OkFor(ob, ab)) ea = ob; } }
-   if (ob == "steal") { eb = null; if (ab != "barrier" && oa != null && oa != "steal") { ea = null; if (OkFor(oa, bb)) eb = oa; } }
+   if (oa == "steal") { ea = null; if ((bb != "barrier" || ob == "heal") && ob != null && ob != "steal") { eb = null; if (ob == "heal" || OkFor(ob, ab)) ea = ob; } }
+   if (ob == "steal") { eb = null; if ((ab != "barrier" || oa == "heal") && oa != null && oa != "steal") { ea = null; if (oa == "heal" || OkFor(oa, bb)) eb = oa; } }
    Hit(ab, ea, bb, eb, out var y1, out var x1);
    Hit(bb, eb, ab, ea, out var y2, out var x2);
    r.Do += y1; r.Dm += x1; r.Dm += y2; r.Do += x2;

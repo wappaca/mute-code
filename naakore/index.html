@@ -527,7 +527,7 @@ const C={
  heal:{n:'回復',c:'gr',d:'ライフ+1。次のラウンドは溜めるだけ',s:'<rect x="19" y="7" width="10" height="34" rx="3"/><rect x="7" y="19" width="34" height="10" rx="3"/>'},
  store:{n:'蓄え',c:'gr',d:'溜めると出す。チャージがさらに+1',s:'<rect x="10" y="15" width="28" height="28" rx="8"/><rect x="14" y="6" width="20" height="7" rx="3"/><rect class="k" x="22" y="21" width="4" height="16" rx="2"/><rect class="k" x="16" y="27" width="16" height="4" rx="2"/>'},
  swap:{n:'入替',c:'yl',d:'手札を捨てて3枚引き、2枚残す',s:'<rect x="6" y="12.5" width="32" height="5" rx="2.5"/>'+chev(40,15)+'<rect x="10" y="30.5" width="32" height="5" rx="2.5"/>'+chevL(8,33)},
- steal:{n:'強奪',c:'yl',d:'相手の特殊カードを奪って使う。バリアで防がれる',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
+ steal:{n:'強奪',c:'yl',d:'相手の特殊カードを奪って使う。バリアで防がれる（回復は防げない）',s:'<rect x="26" y="5" width="17" height="23" rx="3"/><circle class="k" cx="34.5" cy="16.5" r="3.5"/><rect x="8" y="33.5" width="30" height="5" rx="2.5"/>'+chevL(8,36)},
  null:{n:'無効',c:'yl',d:'バリアと出す。特殊カードを全部消す',s:'<circle cx="24" cy="24" r="18"/><circle class="k" cx="24" cy="24" r="12"/><rect x="21" y="4" width="6" height="40" rx="3" transform="rotate(45 24 24)"/>'}
 };
 const BASICS=['barrier','charge','attack'];
@@ -549,7 +549,7 @@ const SH={
  heal:['バリアと','ライフ+1（最大3）'],
  store:['溜めると','チャージがさらに+1'],
  swap:['いつでも','手札を捨てて3枚引き、2枚残す'],
- steal:['いつでも','相手の特殊カードを奪って使う。バリアに防がれる'],
+ steal:['いつでも','相手の特殊カードを奪って使う。バリアに防がれる（回復は防げない）'],
  null:['バリアと','このラウンドの特殊カードを全部消す']
 };
 for(const k in SH)C[k].d=(SH[k][0]&&SH[k][0]!=='いつでも'?SH[k][0].replace('と・','と出す・').replace(/と$/,'と出す')+'。':'')+SH[k][1];
@@ -755,12 +755,12 @@ function resolve(){
   const okFor=(sp,b)=>!(['pierce','amp'].includes(sp)&&b!=='attack')&&!(['store','dodge'].includes(sp)&&b!=='charge')&&!(sp==='heal'&&b!=='barrier');
   [0,1].forEach(i=>{
    if(orig[i]!=='steal')return;const j=1-i;eff[i]=null;
-   if(plays[j].b==='barrier'){ev.push({k:'sblock',a:i,d:j});lines.push(`${N[i]}の強奪は ${N[j]}のバリアで防がれた`);return}
+   if(plays[j].b==='barrier'&&orig[j]!=='heal'){ev.push({k:'sblock',a:i,d:j});lines.push(`${N[i]}の強奪は ${N[j]}のバリアで防がれた`);return}
    const t=orig[j];
    if(!t){lines.push(`${N[i]}の強奪… ${N[j]}は特殊カードを出していなかった`);return}
    if(t==='steal'){lines.push('おたがいの強奪が空ぶりした');return}
    eff[j]=null;
-   if(okFor(t,plays[i].b)){eff[i]=t;ev.push({k:'steal',a:i,d:j,card:t});lines.push(`${N[i]}が ${N[j]}の${C[t].n}を奪って使った！`)}
+   if(t==='heal'||okFor(t,plays[i].b)){eff[i]=t;ev.push({k:'steal',a:i,d:j,card:t});lines.push(`${N[i]}が ${N[j]}の${C[t].n}を奪って使った！`)}
    else{ev.push({k:'steal',a:i,d:j,card:t,lost:true});lines.push(`${N[i]}が ${N[j]}の${C[t].n}を奪った（でも${C[t].n}は使えなかった）`)}
   });
   let tied=false;
@@ -889,8 +889,8 @@ function simRound(me,op,A,B){
  let ea=A.sp,eb=B.sp;
  if(ea==='null'||eb==='null'){ea=null;eb=null}
  const oa=ea,ob=eb;
- if(oa==='steal'){ea=null;if(B.b!=='barrier'&&ob&&ob!=='steal'){eb=null;if(okFor(ob,A.b))ea=ob}}
- if(ob==='steal'){eb=null;if(A.b!=='barrier'&&oa&&oa!=='steal'){ea=null;if(okFor(oa,B.b))eb=oa}}
+ if(oa==='steal'){ea=null;if((B.b!=='barrier'||ob==='heal')&&ob&&ob!=='steal'){eb=null;if(ob==='heal'||okFor(ob,A.b))ea=ob}}
+ if(ob==='steal'){eb=null;if((A.b!=='barrier'||oa==='heal')&&oa&&oa!=='steal'){ea=null;if(oa==='heal'||okFor(oa,B.b))eb=oa}}
  const hit=(xb,xs,yb,ys)=>{ // xの攻撃がyに与えるダメージ、[yへ, xへ]
   if(xb!=='attack')return [0,0];
   const d=xs==='amp'?2:1,pr=xs==='pierce';
@@ -966,8 +966,8 @@ function simFull(me,op,A,B){
  let ea=A.sp,eb=B.sp;
  if(ea==='null'||eb==='null'){ea=null;eb=null}
  const oa=ea,ob=eb;
- if(oa==='steal'){ea=null;if(B.b!=='barrier'&&ob&&ob!=='steal'){eb=null;if(okFor(ob,A.b))ea=ob}}
- if(ob==='steal'){eb=null;if(A.b!=='barrier'&&oa&&oa!=='steal'){ea=null;if(okFor(oa,B.b))eb=oa}}
+ if(oa==='steal'){ea=null;if((B.b!=='barrier'||ob==='heal')&&ob&&ob!=='steal'){eb=null;if(ob==='heal'||okFor(ob,A.b))ea=ob}}
+ if(ob==='steal'){eb=null;if((A.b!=='barrier'||oa==='heal')&&oa&&oa!=='steal'){ea=null;if(oa==='heal'||okFor(oa,B.b))eb=oa}}
  const hit=(xb,xs,yb,ys)=>{
   if(xb!=='attack')return [0,0];
   const d=xs==='amp'?2:1,pr=xs==='pierce';
