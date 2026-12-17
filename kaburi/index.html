@@ -119,6 +119,24 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:2px solid #
 #snd{position:fixed;right:8px;bottom:8px;padding:6px 10px;font-size:14px;background:#6d5a4a;z-index:5}
 #game:not(.hidden)~#snd{display:none}
 @media (max-height:700px){.nc{width:48px;height:66px;font-size:28px}.spc{width:70px;height:80px}.fc{height:74px}#field{min-height:76px}.play{min-height:60px}.nc.s{width:40px;height:56px}.spc.s{height:56px}.slot{height:56px;width:40px}}
+/* 2〜4人 */
+.seg{display:flex;gap:6px;margin:4px 0 10px}.seg button{flex:1;padding:9px 0;background:#6d5a4a}.seg button.on{background:var(--dbl);color:#3a2a00}
+#opRow{display:flex;gap:6px;height:auto;min-height:46px;flex:none;padding:0 2px;align-items:center}
+#opRow .chip{max-width:none;flex:1;min-width:0}
+#opRow.multi .chip{flex-direction:column;align-items:flex-start;gap:0;border-radius:12px;padding:4px 8px;font-size:11px}
+#opRow.multi .chip .top{display:flex;align-items:center;gap:5px;width:100%}
+#opRow.multi .chip .av{width:16px;height:16px;font-size:9px}
+#opRow.multi .chip .pts{font-size:18px}
+#opRow.multi .chip .stt{font-size:10px;color:#f2dcc4}
+.oprow{display:flex;align-items:center;gap:4px;min-height:52px}
+.oprow .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.oprow .tot{min-width:36px;height:36px;font-size:16px;border-radius:50%;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;border:3px solid;box-shadow:0 2px 0 #0005;padding:0 4px}
+.oprow .st2{flex:1;font-size:9.5px;line-height:1.25;color:#fff;min-width:0}
+.oprow .nc.s{width:34px;height:48px;font-size:20px}.oprow .nc.s::before,.oprow .nc.s::after{font-size:8px}
+.oprow .spc.s{width:40px;height:48px;font-size:7.5px}.oprow .spc.s .ic{font-size:13px}
+.oprow .slot{width:34px;height:48px;font-size:9px}.oprow .slot.sp{width:40px}
+.oprow .nc.x .xx{font-size:30px}
+.many .fc{height:70px;width:52px;font-size:8.5px}.many .fc .ic{font-size:16px}.many #field{min-height:72px}
 </style>
 </head>
 <body>
@@ -128,6 +146,8 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:2px solid #
  <div class="tag">かぶった数字は消える。かぶった効果は逆になる。</div>
  <div class="box" id="lbMain">
   <label>なまえ</label><input id="name" maxlength="8" placeholder="プレイヤー">
+  <label>人数（足りない席はCPU）</label>
+  <div class="seg" id="segN"><button data-n="2" class="on">2人</button><button data-n="3">3人</button><button data-n="4">4人</button></div>
   <div class="row"><button id="bCreate">部屋を作る</button><button id="bCpu" class="sub">CPUと遊ぶ</button></div>
   <div style="height:12px"></div>
   <label>部屋コード（フレンドから聞いた5文字）</label>
@@ -139,6 +159,7 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:2px solid #
   <div id="rc"></div>
   <button id="bLink" class="sub" style="width:100%">招待リンクをコピー</button>
   <ul id="members"></ul>
+  <div id="hostN"><label>人数（足りない席はCPU）</label><div class="seg" id="segN2"><button data-n="2" class="on">2人</button><button data-n="3">3人</button><button data-n="4">4人</button></div></div>
   <button id="bStart" style="width:100%">ゲーム開始</button>
   <div id="lbWait" style="text-align:center">ホストが始めるのを待っています…</div>
  </div>
@@ -147,9 +168,9 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:2px solid #
 
 <div id="game" class="hidden">
  <div id="bar"><div id="track"></div><span id="tm"></span><button class="ib" id="ruleBtn">？ルール</button><button class="ib" id="sndBtn">♪</button></div>
- <div class="who" id="opRow"></div>
+ <div id="opRow"></div>
  <div id="table">
-  <div><div class="play" id="opPlay"></div><div class="steps" id="opSteps"></div></div>
+  <div id="opPlays"></div>
   <div class="mid"><div class="ml" id="fieldLbl">場の特殊カード</div><div id="field"></div></div>
   <div><div class="steps" id="mySteps"></div><div class="play" id="myPlay"></div></div>
  </div>
@@ -162,83 +183,85 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:2px solid #
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
+'use strict';
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s).replace(/[<>&"']/g,'');
 
 /* ===== ルール ===== */
-const ROUNDS=3, MULT=[1,2,3], NUM_COPIES=3, SP_COPIES=3, SP_HAND=3, PICK_SEC=60;
-// 特殊カード：fx[0]=1枚（ふつう） fx[1]=2枚（逆） fx[2]=3枚（2倍）
+const ROUNDS=3, MULT=[1,2,3], SP_HAND=3, PICK_SEC=60, MAXP=4;
+const numCopies=n=>Math.ceil(n*9/6), spCopies=n=>n<=2?3:n===3?4:5;
+const PCOL=['#3D7FD9','#D8679A','#3BA776','#E0912F'];
+// 特殊カード：fx[0]=1枚（ふつう） fx[1]=2枚（逆） fx[2]=3枚以上（2倍）
 const SP={
  small:{ic:'🔽',nm:'小さい方が勝ち',fx:['小さい方が勝ち','大きい方が勝ち','小さい方が勝ち＋得点2倍']},
- even2:{ic:'➕',nm:'偶数+2',fx:['偶数+2','偶数−2','偶数+4']},
  evenx:{ic:'✖️',nm:'偶数は2倍',fx:['偶数×2','偶数は半分','偶数×4']},
  oddx:{ic:'💥',nm:'奇数は2倍',fx:['奇数×2','奇数−1','奇数×4']},
  diff:{ic:'➖',nm:'大−小',fx:['大きい数−小さい数','大きい数×小さい数','（大−小）×2']},
- cut4:{ic:'🚫',nm:'4以上を除外',fx:['4以上を除外','3以下を除外','4以上を除外＋その数だけ相手−']},
+ cut4:{ic:'🚫',nm:'4以上を除外',fx:['4以上を除外','3以下を除外','4以上を除外＋その数だけほかの人−']},
 };
 const SPK=Object.keys(SP);
 const lvOf=c=>c<=0?-1:Math.min(c,3)-1;
 
-// そのプレイヤーの点数を計算（vals：相殺後に残った数字）
+// そのプレイヤーの点数を計算（vals：かぶりを消したあとに残った数字）
 function evalHand(vals,F){
  const steps=[];let cards=vals.map(v=>({o:v,v}));let pen=0;
  const L=t=>lvOf(F[t]||0);
  let l=L('cut4');
  if(l>=0&&cards.length){const rm=cards.filter(c=>l===1?c.o<=3:c.o>=4);
   if(rm.length){cards=cards.filter(c=>!rm.includes(c));steps.push(`🚫${rm.map(c=>c.o).join('・')}除外`);
-   if(l===2){pen=rm.reduce((s,c)=>s+c.o,0);steps.push(`🚫相手−${pen}`)}}}
+   if(l===2){pen=rm.reduce((s,c)=>s+c.o,0);steps.push(`🚫ほか−${pen}`)}}}
  const tf=(key,test,f)=>{const l=L(key);if(l<0)return;const hit=cards.filter(c=>test(c.o));if(!hit.length)return;
   const before=hit.map(c=>c.v);hit.forEach(c=>c.v=f(l,c.v));if(hit.some((c,i)=>c.v!==before[i]))steps.push(`${SP[key].ic}${before.map((b,i)=>b+'→'+hit[i].v).join(' ')}`)};
- tf('even2',o=>o%2===0,(l,v)=>v+[2,-2,4][l]);
  tf('evenx',o=>o%2===0,(l,v)=>l===0?v*2:l===1?Math.floor(v/2):v*4);
  tf('oddx',o=>o%2===1,(l,v)=>l===0?v*2:l===1?Math.max(0,v-1):v*4);
  const vs=cards.map(c=>c.v);let total;
  l=L('diff');
  if(!vs.length){total=0;steps.push('残り0枚')}
  else if(vs.length===1)total=vs[0];
- else if(l<0)total=vs[0]+vs[1];
+ else if(l<0){total=vs[0]+vs[1];steps.push(`${vs[0]}+${vs[1]}`)}
  else{const mx=Math.max(...vs),mn=Math.min(...vs);total=l===0?mx-mn:l===1?mx*mn:(mx-mn)*2;steps.push(l===1?`✖️${mx}×${mn}`:l===0?`➖${mx}−${mn}`:`➖(${mx}−${mn})×2`)}
- if(!steps.length||vs.length===2&&l<0)steps.push(vs.length===2?`${vs[0]}+${vs[1]}`:`残り${vs[0]}`);
  return{total,steps,pen,left:vs};
 }
-// 2人の出したカードから勝敗と得点を計算
-function resolveRound(pA,pB,F,round){
- const common=pA.filter(v=>pB.includes(v));
- const keepA=pA.filter(v=>!common.includes(v)),keepB=pB.filter(v=>!common.includes(v));
- const E=[evalHand(keepA,F),evalHand(keepB,F)];
+// 全員の出した数字から勝敗と得点を計算（2〜4人）
+function resolveRound(vals,F,round){
+ const n=vals.length;
+ const common=[];for(let v=1;v<=6;v++)if(vals.filter(x=>x.includes(v)).length>=2)common.push(v);
+ const E=vals.map(x=>evalHand(x.filter(v=>!common.includes(v)),F));
  const ls=lvOf(F.small||0),smallWins=ls===0||ls===2,dbl=ls===2?2:1,m=MULT[round-1];
- const t=[E[0].total,E[1].total];
+ const t=E.map(e=>e.total);
+ const cand=[...Array(n).keys()].filter(k=>t[k]>0);
  let w=-1,zero=false;
- if(t[0]<=0&&t[1]>0){w=1;zero=true}else if(t[1]<=0&&t[0]>0){w=0;zero=true} // 0点は負け
- else if(t[0]!==t[1])w=(smallWins?t[0]<t[1]:t[0]>t[1])?0:1;
- const delta=[0,0];
- if(w<0){delta[0]=t[0]*m;delta[1]=t[1]*m}
- else delta[w]=(t[0]+t[1])*m*dbl;
- delta[0]-=E[1].pen*m;delta[1]-=E[0].pen*m;
+ if(cand.length){const best=smallWins?Math.min(...cand.map(k=>t[k])):Math.max(...cand.map(k=>t[k]));const top=cand.filter(k=>t[k]===best);if(top.length===1)w=top[0];zero=cand.length<n&&smallWins}
+ const delta=Array(n).fill(0);
+ if(w<0)for(let k=0;k<n;k++)delta[k]=t[k]*m;
+ else delta[w]=t.reduce((a,b)=>a+b,0)*m*dbl; // 勝った人が全員の点を総取り
+ for(let k=0;k<n;k++)if(E[k].pen)for(let j=0;j<n;j++)if(j!==k)delta[j]-=E[k].pen*m;
  return{common,E,w,delta,smallWins,dbl,m,zero};
 }
 
 /* ===== ゲーム状態（ホストだけが持つ） ===== */
 let S=null;
-function newGame(names){
- const nd=[];for(let v=1;v<=6;v++)for(let i=0;i<NUM_COPIES;i++)nd.push(v);
- const sd=[];SPK.forEach(k=>{for(let i=0;i<SP_COPIES;i++)sd.push(k)});
- S={round:0,score:[0,0],names,numDeck:shuffle(nd),spDeck:shuffle(sd),field:{},hands:[[],[]],sp:[[],[]],pub:[0,0],picks:[null,null],
-  phase:'pick',ready:[false,false],seen:[],rev:null,newF:null,cpu:[false,mode==='cpu'],online:[true,true],deadline:0,hist:[]};
- for(let k=0;k<2;k++){S.sp[k]=[];for(let i=0;i<SP_HAND;i++)S.sp[k].push(S.spDeck.pop())}
+function newGame(names,cpu){
+ const n=names.length,nc=numCopies(n),sc=spCopies(n);
+ const nd=[];for(let v=1;v<=6;v++)for(let i=0;i<nc;i++)nd.push(v);
+ const sd=[];SPK.forEach(k=>{for(let i=0;i<sc;i++)sd.push(k)});
+ S={n,nc,sc,round:0,score:Array(n).fill(0),names,cpu:cpu.slice(),online:Array(n).fill(true),numDeck:shuffle(nd),spDeck:shuffle(sd),field:{},spSeen:{},
+  hands:[...Array(n)].map(()=>[]),sp:[...Array(n)].map(()=>[]),pub:Array(n).fill(0),picks:Array(n).fill(null),phase:'pick',ready:Array(n).fill(false),seen:[],rev:null,newF:null,deadline:0,hist:[]};
+ for(let k=0;k<n;k++)for(let i=0;i<SP_HAND;i++)S.sp[k].push(S.spDeck.pop());
  nextRound();
 }
 function nextRound(){
  S.round++;
- if(S.round>ROUNDS){S.phase='over';push();SND.play(S.score[0]===S.score[1]?'tie':'end');return}
- for(let k=0;k<2;k++){S.hands[k]=[S.numDeck.pop(),S.numDeck.pop(),S.numDeck.pop()];S.pub[k]=rnd(3)}
- const t=S.spDeck.pop();if(t){S.field[t]=(S.field[t]||0)+1;S.newF=t}else S.newF=null;
- S.picks=[null,null];S.ready=[false,false];S.rev=null;S.phase='pick';
- S.deadline=mode==='cpu'?0:Date.now()+PICK_SEC*1000;
+ if(S.round>ROUNDS){S.phase='over';push();SND.play('end');return}
+ S.field={}; // 前のラウンドの特殊カードは残らない
+ for(let k=0;k<S.n;k++){S.hands[k]=[S.numDeck.pop(),S.numDeck.pop(),S.numDeck.pop()];S.pub[k]=rnd(3)}
+ const t=S.spDeck.pop();if(t){S.field[t]=1;S.spSeen[t]=(S.spSeen[t]||0)+1;S.newF=t}else S.newF=null;
+ S.picks=Array(S.n).fill(null);S.ready=S.cpu.slice();S.rev=null;S.phase='pick';
+ S.deadline=S.cpu.filter(x=>!x).length<=1&&mode==='cpu'?0:Date.now()+PICK_SEC*1000;
  push();SND.play('deal');
- for(let k=0;k<2;k++)if(S.cpu[k])setTimeout(()=>cpuPick(k),900+rnd(1400));
+ for(let k=0;k<S.n;k++)if(S.cpu[k])setTimeout(()=>cpuPick(k),900+rnd(2200));
 }
 function onPick(k,n,s){
  if(!S||S.phase!=='pick'||S.picks[k])return;
@@ -246,80 +269,76 @@ function onPick(k,n,s){
  const a=n[0]|0,b=n[1]|0;if(a===b||a<0||b<0||a>2||b>2)return;
  s=s|0;if(s<0||s>=S.sp[k].length)return;
  S.picks[k]={n:[a,b],s};
- if(S.picks[0]&&S.picks[1])resolve();else push();
+ if(S.picks.every(p=>p))resolve();else push();
 }
 function resolve(){
- const P=[0,1].map(k=>({vals:S.picks[k].n.map(i=>S.hands[k][i]),sp:S.sp[k][S.picks[k].s]}));
- for(let k=0;k<2;k++){S.sp[k].splice(S.picks[k].s,1);S.field[P[k].sp]=(S.field[P[k].sp]||0)+1}
- const r=resolveRound(P[0].vals,P[1].vals,S.field,S.round);
- const before=S.score.slice();
- S.score[0]+=r.delta[0];S.score[1]+=r.delta[1];
- S.rev={vals:[P[0].vals,P[1].vals],sp:[P[0].sp,P[1].sp],field:Object.assign({},S.field),r,before,after:S.score.slice(),round:S.round};
- S.seen=fixSeen(); // 出した数字と公開カードを「見えた数字」に入れる
- if(S.round<ROUNDS)for(let k=0;k<2;k++){const c=S.spDeck.pop();if(c)S.sp[k].push(c)}
- S.phase='reveal';S.ready=[S.cpu[0],S.cpu[1]];S.deadline=0;
+ const vals=[],sps=[];
+ for(let k=0;k<S.n;k++){vals.push(S.picks[k].n.map(i=>S.hands[k][i]));sps.push(S.sp[k][S.picks[k].s])}
+ for(let k=0;k<S.n;k++){S.sp[k].splice(S.picks[k].s,1);S.field[sps[k]]=(S.field[sps[k]]||0)+1;S.spSeen[sps[k]]=(S.spSeen[sps[k]]||0)+1}
+ const r=resolveRound(vals,S.field,S.round);
+ for(let k=0;k<S.n;k++)S.score[k]+=r.delta[k];
+ S.rev={vals,sp:sps,field:Object.assign({},S.field),newF:S.newF,r,after:S.score.slice(),round:S.round};
+ S.hist.push({h:S.hands.map(h=>h.slice()),pub:S.pub.slice(),pk:S.picks.map(p=>p.n.slice()),r});
+ S.seen=[];S.hist.forEach(x=>{for(let k=0;k<S.n;k++){new Set([...x.pk[k],x.pub[k]]).forEach(i=>S.seen.push(x.h[k][i]))}});
+ if(S.round<ROUNDS)for(let k=0;k<S.n;k++){const c=S.spDeck.pop();if(c)S.sp[k].push(c)}
+ S.phase='reveal';S.ready=S.cpu.slice();S.deadline=0;
  push();
-}
-function fixSeen(){ // ラウンドごとに「見えた数字」を数え直す
- const out=[];S.hist=S.hist||[];
- S.hist.push({h:[S.hands[0].slice(),S.hands[1].slice()],pub:S.pub.slice(),pk:[S.picks[0].n.slice(),S.picks[1].n.slice()]});
- S.hist.forEach(x=>{for(let k=0;k<2;k++){const ids=new Set([...x.pk[k],x.pub[k]]);ids.forEach(i=>out.push(x.h[k][i]))}});
- return out;
 }
 function onNext(k){
  if(!S)return;
- if(S.phase==='reveal'){S.ready[k]=true;if(S.ready[0]&&S.ready[1])nextRound();else push()}
+ if(S.phase==='reveal'){S.ready[k]=true;if(S.ready.every(x=>x))nextRound();else push()}
 }
-// 時間切れ：自動で選ぶ
 setInterval(()=>{
  if(mode!=='host'||!S||S.phase!=='pick'||!S.deadline)return;
- if(Date.now()>S.deadline)for(let k=0;k<2;k++)if(!S.picks[k])onPick(k,[0,1],0);
+ if(Date.now()>S.deadline)for(let k=0;k<S.n;k++)if(!S.picks[k])onPick(k,[0,1],0);
 },500);
 
 /* ===== CPU ===== */
 function cpuPick(k){
  if(!S||S.phase!=='pick'||S.picks[k])return;
- const o=1-k,my=S.hands[k];
- // CPUから見えない数字の山を作る
- const pool=[];const cnt={};for(let v=1;v<=6;v++)cnt[v]=NUM_COPIES;
- S.seen.forEach(v=>cnt[v]--);my.forEach(v=>cnt[v]--);cnt[S.hands[o][S.pub[o]]]--;
- for(let v=1;v<=6;v++)for(let i=0;i<Math.max(0,cnt[v]);i++)pool.push(v);
- const spPool=[];const sc={};SPK.forEach(t=>sc[t]=SP_COPIES-(S.field[t]||0));S.sp[k].forEach(t=>sc[t]--);
- SPK.forEach(t=>{for(let i=0;i<Math.max(0,sc[t]);i++)spPool.push(t)});
- const opts=[];for(const n of [[0,1],[0,2],[1,2]])for(let s=0;s<S.sp[k].length;s++)opts.push({n,s,v:0});
- const N=160;
+ const n=S.n,my=S.hands[k];
+ const cnt={};for(let v=1;v<=6;v++)cnt[v]=S.nc;
+ S.seen.forEach(v=>cnt[v]--);my.forEach(v=>cnt[v]--);for(let j=0;j<n;j++)if(j!==k)cnt[S.hands[j][S.pub[j]]]--;
+ const pool=[];for(let v=1;v<=6;v++)for(let i=0;i<Math.max(0,cnt[v]);i++)pool.push(v);
+ const spPool=[];SPK.forEach(t=>{const c=S.sc-(S.spSeen[t]||0)-S.sp[k].filter(x=>x===t).length;for(let i=0;i<Math.max(0,c);i++)spPool.push(t)});
+ const P=[[0,1],[0,2],[1,2]];
+ const opts=[];for(const p of P)for(let s=0;s<S.sp[k].length;s++)opts.push({n:p,s,v:0});
+ const N=Math.round(160/(n-1));
  for(let i=0;i<N;i++){
-  const pl=shuffle(pool.slice());const oh=[S.hands[o][S.pub[o]],pl[0]||1,pl[1]||1];
-  const on=[[0,1],[0,2],[1,2]][rnd(3)];const ov=on.map(j=>oh[j]);
-  const os=spPool.length?spPool[rnd(spPool.length)]:null;
+  const vals=[],F0=Object.assign({},S.field);
+  for(let j=0;j<n;j++){if(j===k){vals.push(null);continue}
+   const pl=shuffle(pool.slice());const oh=[S.hands[j][S.pub[j]],pl[0]||1,pl[1]||1];
+   const on=P[rnd(3)];vals.push(on.map(x=>oh[x]));
+   if(spPool.length){const t=spPool[rnd(spPool.length)];F0[t]=(F0[t]||0)+1}}
   for(const op of opts){
-   const F=Object.assign({},S.field);const ms=S.sp[k][op.s];F[ms]=(F[ms]||0)+1;if(os)F[os]=(F[os]||0)+1;
-   const mv=op.n.map(j=>my[j]);
-   const r=k===0?resolveRound(mv,ov,F,S.round):resolveRound(ov,mv,F,S.round);
-   const d=k===0?r.delta[0]-r.delta[1]:r.delta[1]-r.delta[0];op.v+=d;
+   const F=Object.assign({},F0);const ms=S.sp[k][op.s];F[ms]=(F[ms]||0)+1;
+   vals[k]=op.n.map(x=>my[x]);
+   const r=resolveRound(vals,F,S.round);
+   let others=0;for(let j=0;j<n;j++)if(j!==k)others+=r.delta[j];
+   op.v+=r.delta[k]-others/(n-1);
   }
  }
- opts.forEach(o=>o.v+=Math.random()*N*1.5); // ちょっとだけ気まぐれ
+ opts.forEach(o=>o.v+=Math.random()*N*1.5);
  opts.sort((a,b)=>b.v-a.v);
  onPick(k,opts[0].n,opts[0].s);
 }
 
-/* ===== 見え方（伏せたカードは相手に送らない） ===== */
+/* ===== 見え方（伏せたカードは他の人に送らない）。自分が先頭、そのあと席の順 ===== */
 function viewFor(k){
- const o=1-k;
- const v={round:S.round,phase:S.phase,score:[S.score[k],S.score[o]],names:[S.names[k],S.names[o]],
+ const order=[...Array(S.n).keys()].map(i=>(k+i)%S.n);
+ const v={round:S.round,phase:S.phase,n:S.n,seats:order,cols:order.map(i=>PCOL[i]),names:order.map(i=>S.names[i]),score:order.map(i=>S.score[i]),
   my:{h:S.hands[k],pub:S.pub[k],sp:S.sp[k].slice(),picked:!!S.picks[k],pick:S.picks[k]},
-  op:{pubV:S.hands[o][S.pub[o]],pub:S.pub[o],spN:S.sp[o].length,picked:!!S.picks[o],online:S.online[o]||S.cpu[o]},
-  field:Object.assign({},S.field),newF:S.newF,ready:[S.ready[k],S.ready[o]],
-  left:S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):0,seen:S.seen.slice(),host:mode!=='guest'};
+  ops:order.slice(1).map(i=>({pubV:S.hands[i][S.pub[i]],pub:S.pub[i],spN:S.sp[i].length,picked:!!S.picks[i],online:S.online[i]||S.cpu[i],cpu:S.cpu[i]})),
+  field:Object.assign({},S.field),newF:S.newF,ready:order.map(i=>S.ready[i]),
+  left:S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):0,seen:S.seen.slice(),nc:S.nc,host:mode!=='guest'};
  if(S.rev){const R=S.rev,r=R.r;
-  v.rev={vals:[R.vals[k],R.vals[o]],sp:[R.sp[k],R.sp[o]],field:R.field,common:r.common,E:[r.E[k],r.E[o]],
-   w:r.w<0?-1:(r.w===k?0:1),delta:[r.delta[k],r.delta[o]],smallWins:r.smallWins,dbl:r.dbl,m:r.m,after:[R.after[k],R.after[o]],round:R.round}}
+  v.rev={vals:order.map(i=>R.vals[i]),sp:order.map(i=>R.sp[i]),field:R.field,newF:R.newF,common:r.common,E:order.map(i=>r.E[i]),
+   w:r.w<0?-1:order.indexOf(r.w),delta:order.map(i=>r.delta[i]),smallWins:r.smallWins,dbl:r.dbl,m:r.m,zero:r.zero,after:order.map(i=>R.after[i]),round:R.round}}
  return v;
 }
 
-/* ===== 通信（PeerJS）：ミュートコードと同じ仕組み ===== */
-let mode='',peer=null,hostConn=null,guestConn=null,roomCode='',myName='',names=[];
+/* ===== 通信（PeerJS）：ミュートコードと同じ仕組み。最大4人 ===== */
+let mode='',peer=null,hostConn=null,roomCode='',myName='',myId=0,players=[],lobbyNames=[],wantN=2;
 const PFX='kaburi-v1-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]},debug:0};
 const NETMSG={no_peerjs:'通信ライブラリを読み込めませんでした。ページを開き直してください。',timeout:'通信サーバーにつながりませんでした。少し待ってからもう一度。','peer-unavailable':'その部屋が見つかりません。コードを確かめてください。',network:'ネットワークにつながっていません。'};
@@ -332,15 +351,25 @@ const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,8);
 function getName(){const n=cleanName($('name').value)||'プレイヤー';try{localStorage.setItem('kaburi-name',n)}catch(x){}return n}
 try{$('name').value=localStorage.getItem('kaburi-name')||''}catch(x){}
 
+// players[g]：部屋に入った人（0=ホスト）。seat[g]：試合での席
+let seatOf=[];
+function sendTo(g,m){const p=players[g];if(p&&p.conn&&p.conn.open)try{p.conn.send(m)}catch(x){}}
 function push(){
  if(!S)return;
- if(mode==='host'&&guestConn&&guestConn.open)try{guestConn.send({t:'state',v:viewFor(1)})}catch(x){}
+ if(mode==='host')players.forEach((p,g)=>{if(g>0&&seatOf[g]!=null)sendTo(g,{t:'state',v:viewFor(seatOf[g])})});
  render(viewFor(0));
 }
+function lobbySync(){lobbyNames=players.map(p=>p.name);players.forEach((p,g)=>{if(g>0)sendTo(g,{t:'lobby',names:lobbyNames,n:wantN})});members()}
 function members(){
- $('members').innerHTML=names.map((n,g)=>`<li><i style="background:${g?'var(--op)':'var(--me)'}"></i>${esc(n)}<span>${g===0?'ホスト':'フレンド'}</span></li>`).join('')+(names.length<2?'<li style="opacity:.5">フレンドを待っています…</li>':'');
- $('bStart').classList.toggle('hidden',mode!=='host');$('bStart').disabled=names.length<2;
+ const list=mode==='host'?players.map(p=>p.name):lobbyNames;
+ const n=Math.max(wantN,list.length);
+ let h=list.map((nm,g)=>`<li><i style="background:${PCOL[g]}"></i>${esc(nm)}${g===myId?'（あなた）':''}<span>${g===0?'ホスト':'フレンド'}</span></li>`).join('');
+ for(let g=list.length;g<n;g++)h+=`<li style="opacity:.6"><i style="background:${PCOL[g]}"></i>CPU${g}<span>空いた席</span></li>`;
+ $('members').innerHTML=h;
+ $('hostN').classList.toggle('hidden',mode!=='host');
+ $('bStart').classList.toggle('hidden',mode!=='host');
  $('lbWait').classList.toggle('hidden',mode==='host');
+ [...$('segN2').children].forEach(b=>{b.classList.toggle('on',+b.dataset.n===wantN);b.disabled=+b.dataset.n<list.length});
 }
 function showRoom(){$('lbMain').classList.add('hidden');$('lbRoom').classList.remove('hidden');$('rc').textContent=roomCode;members()}
 const link=()=>location.origin+location.pathname+'?room='+roomCode;
@@ -348,20 +377,31 @@ async function createRoom(){
  myName=getName();lbErr('部屋を作っています…');
  for(let i=0;i<5&&!peer;i++){roomCode=[...Array(5)].map(()=>ABC[rnd(ABC.length)]).join('');try{peer=await mkPeer(PFX+roomCode)}catch(e){if(e.type!=='unavailable-id'){lbErr(NETMSG[e.type]||'通信エラー：'+e.type);return}}}
  if(!peer){lbErr('部屋を作れませんでした');return}
- mode='host';names=[myName];lbErr('');showRoom();
+ mode='host';myId=0;players=[{name:myName,conn:null}];lbErr('');showRoom();
  peer.on('connection',conn=>{
-  conn.on('open',()=>{if(guestConn&&guestConn.open||S){conn.send({t:'full',why:'この部屋は2人そろっています'});setTimeout(()=>conn.close(),500);return}guestConn=conn});
-  conn.on('data',d=>{
-   if(conn!==guestConn||!d||typeof d!=='object')return;
-   if(d.t==='hello'){names[1]=cleanName(d.name)||'フレンド';conn.send({t:'lobby',names});SND.play('join');members();return}
-   if(d.t==='pick')onPick(1,d.n,d.s);
-   if(d.t==='next')onNext(1);
+  let g=-1;
+  conn.on('open',()=>{
+   if(S){conn.send({t:'full',why:'ゲームが始まっています'});setTimeout(()=>conn.close(),500);return}
+   if(players.length>=MAXP){conn.send({t:'full',why:'部屋がいっぱいです（4人まで）'});setTimeout(()=>conn.close(),500);return}
+   g=players.length;players.push({name:'…',conn});if(wantN<players.length)wantN=players.length;
   });
-  conn.on('close',()=>{if(conn!==guestConn)return;guestConn=null;
-   if(!S){names=[myName];members();return}
-   S.online[1]=false;S.cpu[1]=true;toast('フレンドの接続が切れました。CPUが代わりに続けます');
-   if(S.phase==='pick'&&!S.picks[1])setTimeout(()=>cpuPick(1),800);
-   if(S.phase==='reveal')onNext(1);push()});
+  conn.on('data',d=>{
+   if(!d||typeof d!=='object'||g<0)return;
+   if(d.t==='hello'){players[g].name=cleanName(d.name)||'フレンド'+g;sendTo(g,{t:'seat',id:g});SND.play('join');lobbySync();return}
+   if(!S)return;
+   const k=seatOf[g];if(k==null)return;
+   if(d.t==='pick')onPick(k,d.n,d.s);
+   if(d.t==='next')onNext(k);
+  });
+  conn.on('close',()=>{
+   if(g<0)return;
+   if(!S){players.splice(g,1);players.forEach((p,i)=>{if(p.conn){p.conn.__g&&p.conn.__g(i);sendTo(i,{t:'seat',id:i})}});lobbySync();return}
+   const k=seatOf[g];if(k==null)return;
+   S.online[k]=false;S.cpu[k]=true;toast(players[g].name+'の接続が切れました。CPUが代わりに続けます');
+   if(S.phase==='pick'&&!S.picks[k])setTimeout(()=>cpuPick(k),800);
+   if(S.phase==='reveal')onNext(k);push();
+  });
+  conn.__g=v=>{g=v};
  });
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
 }
@@ -370,22 +410,30 @@ async function joinRoom(code){
  if(code.length!==5){lbErr('5文字の部屋コードを入れてください');return}
  myName=getName();lbErr('部屋に入っています…');
  try{peer=await mkPeer(null)}catch(e){lbErr(NETMSG[e.type]||'通信エラー');return}
- peer.on('error',e=>{if(!S)lbErr(NETMSG[e.type]||'通信エラー：'+e.type)});
+ peer.on('error',e=>{if(!lastV)lbErr(NETMSG[e.type]||'通信エラー：'+e.type)});
  const conn=peer.connect(PFX+code,{reliable:true});
- conn.on('open',()=>{hostConn=conn;mode='guest';roomCode=code;lbErr('');conn.send({t:'hello',name:myName});names=['…',myName];showRoom()});
+ conn.on('open',()=>{hostConn=conn;mode='guest';roomCode=code;lbErr('');conn.send({t:'hello',name:myName});lobbyNames=['…',myName];showRoom()});
  conn.on('data',d=>{
   if(!d||typeof d!=='object')return;
-  if(d.t==='lobby'&&Array.isArray(d.names)){names=d.names.map(cleanName);members();return}
+  if(d.t==='seat'){myId=d.id|0;members();return}
+  if(d.t==='lobby'&&Array.isArray(d.names)){lobbyNames=d.names.map(cleanName).slice(0,MAXP);wantN=d.n|0||2;SND.play('join');members();return}
   if(d.t==='full'){lbErr(String(d.why||'入れませんでした'));return}
   if(d.t==='state'&&d.v)render(d.v);
  });
  conn.on('close',()=>{if(lastV)overlay(`<div class="big">📡</div><h2 style="text-align:center">ホストとの接続が切れました</h2><button style="width:100%" onclick="location.href=location.pathname">タイトルへ</button>`);else lbErr('ホストとの接続が切れました')});
 }
+function startHosted(){
+ const n=Math.max(wantN,players.length);
+ const names=[],cpu=[];seatOf=[];
+ players.forEach((p,g)=>{seatOf[g]=g;names.push(p.name);cpu.push(false)});
+ for(let k=players.length;k<n;k++){names.push('CPU'+k);cpu.push(true)}
+ newGame(names,cpu);
+}
 function send(m){
  if(mode==='guest'){if(hostConn&&hostConn.open)hostConn.send(m);return}
  if(m.t==='pick')onPick(0,m.n,m.s);
  if(m.t==='next')onNext(0);
- if(m.t==='again')newGame(S.names);
+ if(m.t==='again'){animKey='';if(mode==='host')startHosted();else newGame(S.names,S.cpu)}
 }
 
 /* ===== 画面（1画面のボードゲーム風） ===== */
@@ -395,6 +443,7 @@ function nc(v,cls='',extra=''){return `<div class="nc ${v%2?'odd':'even'} ${cls}
 function spCard(t,cls='',extra='',inner=''){return `<div class="spc ${cls}" ${extra}><div class="ic">${SP[t].ic}</div>${SP[t].nm}${inner}</div>`}
 function fieldCard(t,c,hl){const l=lvOf(c);return `<div class="fc lv${l} k${Math.min(c,3)} ${hl?'hl':''}"><div class="cnt">${c}</div><div class="ic">${SP[t].ic}</div>${SP[t].fx[l]}</div>`}
 function chip(name,pts,col,isMe,lead,extra=''){return `<div class="chip"><div class="av" style="background:${col}">${isMe?'自':'敵'}</div><span class="nm">${esc(name)}</span><span class="pts ${lead?'lead':''}">${pts}<small>点</small></span></div>${extra}`}
+const crossX=el=>el.querySelectorAll('.nc.x').forEach(e=>e.insertAdjacentHTML('beforeend','<span class="xx">✕</span>'));
 function render(v){
  lastV=v;
  $('title').classList.add('hidden');$('game').classList.remove('hidden');
@@ -402,38 +451,45 @@ function render(v){
  if(key!==selKey){selKey=key;selN=[];selS=-1}
  const anim=animKey!==key;animKey=key;
  timerAt=Date.now();timerLeft=v.left;
- const R=v.phase==='reveal'?v.rev:null, over=v.phase==='over';
- // ラウンド表示
+ const R=v.phase==='reveal'?v.rev:null, over=v.phase==='over', multi=v.n>2;
+ $('game').classList.toggle('many',multi);
  $('track').innerHTML=Array.from({length:ROUNDS},(_,i)=>i+1).map(i=>`<div class="rt ${i<v.round||over?'done':i===v.round?'now':''}">${i}<i>×${MULT[i-1]}</i></div>`).join('');
- const lead=v.score[0]===v.score[1]?-1:v.score[0]>v.score[1]?0:1;
- // 相手の列
- let opSt='';if(v.phase==='pick')opSt=v.op.picked?'✅ 出した':'🤔 考え中';
- if(!v.op.online)opSt='📡 切断';
- const opHand=v.phase==='pick'&&!v.op.picked?[0,1,2].map(i=>i===v.op.pub?`<div style="position:relative">${nc(v.op.pubV,'xs')}<span class="pubT">公開</span></div>`:'<div class="nc xs back"></div>').join('')+Array(v.op.spN).fill('<div class="spc xs back"></div>').join(''):'';
- $('opRow').innerHTML=chip(v.names[1],v.score[1],'var(--op)',false,lead===1)+`<span class="st">${opSt}</span><div class="opHand">${opHand}</div>`;
- $('meRow').innerHTML=chip(v.names[0],v.score[0],'var(--me)',true,lead===0)+(R?`<span class="st">${R.delta[0]>=0?'+':''}${R.delta[0]}点</span>`:'');
- // 相手の出したカード
- let d=0;const dl=()=>anim?`style="animation-delay:${(d+=.18).toFixed(2)}s"`:'';
- if(R){
-  d=0;$('opPlay').innerHTML=R.vals[1].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl(),)).join('')+spCard(R.sp[1],'s flip','')+`<div class="tot op fade" ${dl()}>${R.E[1].total}</div>`;
-  $('opPlay').querySelectorAll('.nc.x').forEach(e=>e.insertAdjacentHTML('beforeend','<span class="xx">✕</span>'));
-  $('opSteps').innerHTML=R.E[1].steps.map(s=>`<span class="fade" ${dl()}>${esc(s)}</span>`).join('');
- }else if(v.phase==='pick'){
-  $('opPlay').innerHTML=v.op.picked?'<div class="nc s back"></div><div class="nc s back"></div><div class="spc s back"></div>':'<div class="slot">数字</div><div class="slot">数字</div><div class="slot sp">特殊</div>';
-  $('opSteps').innerHTML='';
- }else{$('opPlay').innerHTML='';$('opSteps').innerHTML=''}
- // 場
- const F=R?R.field:v.field;
- const act=SPK.filter(t=>F[t]);
- $('fieldLbl').textContent=over?'':'場の特殊カード（同じカード 1枚＝効果／2枚＝逆／3枚＝2倍）';
+ const best=Math.max(...v.score),lead=k=>v.score[k]===best&&v.score.filter(x=>x===best).length===1;
+ // ほかの人
+ const stOf=o=>!o.online?'📡 切断':v.phase==='pick'?(o.picked?'✅ 出した':'🤔 考え中'):'';
+ const opRow=$('opRow');opRow.classList.toggle('multi',multi);
+ if(!multi){
+  const o=v.ops[0];
+  const opHand=v.phase==='pick'&&!o.picked?[0,1,2].map(i=>i===o.pub?`<div style="position:relative">${nc(o.pubV,'xs')}<span class="pubT">公開</span></div>`:'<div class="nc xs back"></div>').join('')+Array(o.spN).fill('<div class="spc xs back"></div>').join(''):'';
+  opRow.innerHTML=chip(v.names[1],v.score[1],v.cols[1],false,lead(1))+`<span class="st">${stOf(o)}</span><div class="opHand">${opHand}</div>`;
+ }else{
+  opRow.innerHTML=v.ops.map((o,i)=>`<div class="chip"><div class="top"><div class="av" style="background:${v.cols[i+1]}"></div><span class="nm">${esc(v.names[i+1])}</span></div><div class="top"><span class="pts ${lead(i+1)?'lead':''}">${v.score[i+1]}<small>点</small></span><span class="stt">${stOf(o)}${v.phase==='pick'&&!o.picked?' 公開'+o.pubV:''}</span></div></div>`).join('');
+ }
+ $('meRow').innerHTML=chip(v.names[0],v.score[0],v.cols[0],true,lead(0))+(R?`<span class="st">${R.delta[0]>=0?'+':''}${R.delta[0]}点</span>`:'');
+ // ほかの人が出したカード
+ let d=0;const dl=()=>anim?`style="animation-delay:${(d+=.12).toFixed(2)}s"`:'';
+ let ophtml='';
+ v.ops.forEach((o,i)=>{
+  const s=i+1;let cards,tot='',steps='';
+  if(R){cards=R.vals[s].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl())).join('')+spCard(R.sp[s],'s flip','');tot=`<div class="tot op fade" style="border-color:${v.cols[s]}" ${dl()}>${R.E[s].total}</div>`;steps=R.E[s].steps.map(esc).join(' ')}
+  else if(v.phase==='pick')cards=o.picked?'<div class="nc s back"></div><div class="nc s back"></div><div class="spc s back"></div>':'<div class="slot">数字</div><div class="slot">数字</div><div class="slot sp">特殊</div>';
+  else cards='';
+  if(!multi)ophtml+=`<div class="play">${cards}${tot}</div><div class="steps">${R?R.E[s].steps.map(x=>`<span class="fade" ${dl()}>${esc(x)}</span>`).join(''):''}</div>`;
+  else ophtml+=`<div class="oprow"><div class="dot" style="background:${v.cols[s]}"></div>${cards}${tot}<div class="st2">${steps}</div></div>`;
+ });
+ $('opPlays').innerHTML=ophtml;crossX($('opPlays'));
+ // 場（このラウンドだけ）
+ const F=R?R.field:v.field;const act=SPK.filter(t=>F[t]);
+ $('fieldLbl').textContent=over?'':'このラウンドの場（同じカード 1枚＝効果／2枚＝逆／3枚〜＝2倍）';
  if(over){
-  const w=v.score[0]===v.score[1]?'🤝 引き分け':v.score[0]>v.score[1]?'🏆 あなたの勝ち！':`😵 ${esc(v.names[1])} の勝ち`;
-  $('field').innerHTML=`<div><div class="big">${w}</div><div style="text-align:center;font-size:20px;font-weight:800">${v.score[0]} 対 ${v.score[1]}</div></div>`;
+  const order=[...Array(v.n).keys()].sort((a,b)=>v.score[b]-v.score[a]);
+  const w=order[0]===0&&lead(0)?'🏆 あなたの勝ち！':lead(order[0])?`😵 ${esc(v.names[order[0]])} の勝ち`:'🤝 引き分け';
+  $('field').innerHTML=`<div><div class="big">${w}</div><div style="text-align:center;font-size:16px;font-weight:800;line-height:1.6">${order.map(k=>`<span style="color:${v.cols[k]}">●</span>${esc(v.names[k])} ${v.score[k]}点`).join('　')}</div></div>`;
  }else $('field').innerHTML=act.length?act.map(t=>fieldCard(t,F[t],R?R.sp.includes(t):(v.newF===t&&anim))).join(''):'<div class="empty">まだなし</div>';
  // 自分の出したカード
  if(R){
   d=0;$('myPlay').innerHTML=R.vals[0].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl())).join('')+spCard(R.sp[0],'s flip','')+`<div class="tot me fade" ${dl()}>${R.E[0].total}</div>`;
-  $('myPlay').querySelectorAll('.nc.x').forEach(e=>e.insertAdjacentHTML('beforeend','<span class="xx">✕</span>'));
+  crossX($('myPlay'));
   $('mySteps').innerHTML=R.E[0].steps.map(s=>`<span class="fade" ${dl()}>${esc(s)}</span>`).join('');
  }else if(v.phase==='pick'){
   const ns=v.my.picked?v.my.pick.n:selN, ss=v.my.picked?v.my.pick.s:selS;
@@ -458,21 +514,22 @@ function render(v){
   $('myPlay').querySelectorAll('[data-us]').forEach(el=>el.onclick=()=>{selS=-1;SND.play('tap');render(lastV)});
  }
  // 下のボタン
- const B=$('actBtn'),B2=$('actBtn2');B2.classList.add('hidden');B.disabled=false;
+ const B=$('actBtn'),B2=$('actBtn2');B2.classList.add('hidden');B.classList.remove('hidden');B.disabled=false;
  if(v.phase==='pick'){
-  if(v.my.picked){$('guide').innerHTML='相手を待っています…<small>出したカードはオープンまで相手に見えない</small>';B.textContent='出した';B.disabled=true}
+  if(v.my.picked){$('guide').innerHTML='ほかの人を待っています…<small>出したカードはオープンまでほかの人に見えない</small>';B.textContent='出した';B.disabled=true}
   else{
    const needSp=v.my.sp.length>0;
    const g=selN.length<2?`① 数字を2枚えらぶ（${selN.length}/2）`:needSp&&selS<0?'② 特殊カードを1枚えらぶ':'③ 「出す」を押す！';
-   $('guide').innerHTML=g+'<small>相手とかぶった数字は両方消える</small>';
+   $('guide').innerHTML=g+'<small>ほかの人とかぶった数字は消える</small>';
    B.textContent='出す';B.disabled=selN.length!==2||(needSp&&selS<0);
    B.onclick=()=>{SND.play('lock');send({t:'pick',n:selN.slice(),s:Math.max(0,selS)})};
   }
  }else if(R){
-  const w=R.w<0?'🤝 引き分け':R.w===0?'🎉 あなたの勝ち！':`😵 ${esc(v.names[1])} の勝ち`;
-  const how=(R.zero?'0点は負け':(R.smallWins?'小さい方が勝ち':'大きい方が勝ち'))+(R.w>=0?'・勝者が総取り':'')+`・得点×${R.m*R.dbl}`;
+  const w=R.w<0?'🤝 勝者なし':R.w===0?'🎉 あなたの勝ち！':`😵 ${esc(v.names[R.w])} の勝ち`;
+  const how=(R.zero?'0点は負け・':'')+(R.smallWins?'小さい方が勝ち':'大きい方が勝ち')+(R.w>=0?'・勝者が全員の点を総取り':'・それぞれ自分の点')+`・得点×${R.m*R.dbl}`;
   const cm=R.common.length?`かぶった ${R.common.join('・')} は消えた／`:'';
   $('guide').innerHTML=`${w} ${R.w>=0?`<span style="color:var(--dbl)">+${R.delta[R.w]}点</span>`:''}<small>${cm}${how}</small>`;
+  const waiting=v.ready[0]&&!v.ready.every(x=>x);
   B.textContent=v.ready[0]?'待っています':(R.round>=ROUNDS?'結果へ':'次へ');B.disabled=v.ready[0];
   B.onclick=()=>{SND.play('tap');send({t:'next'})};
   if(anim){SND.play('flip');setTimeout(()=>SND.play(R.w<0?'tie':R.w===0?'win':'lose'),900)}
@@ -488,23 +545,24 @@ setInterval(()=>{if(!lastV||lastV.phase!=='pick'||!timerLeft){$('tm').textConten
 
 /* ===== あそびかた ===== */
 function ruleHtml(){return `<div class="rule"><h2 style="margin:0 0 4px">あそびかた</h2>
-<p>2人対戦・全3ラウンド。合計スコアが多い方の勝ち。</p>
-<h3>1. 配る</h3>数字カード（1〜6・各3枚）を3枚ずつ配る。そのうち1枚は相手にも見える<b>公開カード</b>。場に特殊カードが1枚めくられ、特殊カードは手札に3枚（毎ラウンド1枚補充）。
-<h3>2. 同時に出す</h3>数字を<b>2枚</b>、特殊カードを<b>1枚</b>、伏せて同時に出す。
-<h3>3. かぶったら消える</h3>2人が出した数字に同じ数字があれば、その数字は<b>両方とも消える</b>。
-<h3>4. 特殊カードは場に残って重なる</h3>出した特殊カードは場に残り続け、そのラウンドの数字にかかる。同じカードが<br><b>1枚＝そのままの効果／2枚＝逆の効果／3枚＝2倍の効果</b>
-<table><tr><th>カード</th><th>1枚</th><th>2枚（逆）</th><th>3枚（2倍）</th></tr>${SPK.map(t=>`<tr><td>${SP[t].ic}${SP[t].nm}</td>${SP[t].fx.map(f=>`<td>${f}</td>`).join('')}</tr>`).join('')}</table>
-<h3>5. 計算の順番</h3>かぶりを消す → 除外 → 偶数+2 → 偶数の倍率 → 奇数の倍率 → 合計（または大−小）→ 勝敗。偶数・奇数はもとのカードの数字で決まる。
-<h3>6. 得点</h3>勝った人が<b>2人分の点を総取り</b>。引き分けはそれぞれ自分の点。<br>得点の倍率：ラウンド1は×1、2は×2、<b>最終ラウンドは×3</b>。<br><b>0点は負け</b>：数字が全部消えたりして0点になった人は、相手が1点以上ならその時点で負け（2人とも0点なら引き分け）。
-<p style="color:var(--sub)">各特殊カードは3枚ずつなので、4枚目は出てこない。</p></div>
+<p>2〜4人・全3ラウンド。合計スコアがいちばん多い人の勝ち。</p>
+<h3>1. 配る</h3>数字カード（1〜6）を3枚ずつ配る。そのうち1枚はほかの人にも見える<b>公開カード</b>。場に特殊カードが1枚めくられ、特殊カードは手札に3枚（毎ラウンド1枚補充・使わなかったカードは持ちこし）。
+<h3>2. 同時に出す</h3>数字を<b>2枚</b>、特殊カードを<b>1枚</b>、伏せて全員同時に出す。
+<h3>3. かぶったら消える</h3>2人以上が出した数字は、その数字が<b>全員の分消える</b>（自分の中で同じ数字を2枚出すのはOK）。
+<h3>4. 特殊カードはそのラウンドだけ</h3>出した特殊カードは場にならび、そのラウンドの数字にかかる（次のラウンドには残らない）。同じカードが場に<br><b>1枚＝そのままの効果／2枚＝逆の効果／3枚以上＝2倍の効果</b>
+<table><tr><th>カード</th><th>1枚</th><th>2枚（逆）</th><th>3枚〜（2倍）</th></tr>${SPK.map(t=>`<tr><td>${SP[t].ic}${SP[t].nm}</td>${SP[t].fx.map(f=>`<td>${f}</td>`).join('')}</tr>`).join('')}</table>
+<h3>5. 計算の順番</h3>かぶりを消す → 除外 → 偶数の倍率 → 奇数の倍率 → 合計（または大−小）→ 勝敗。偶数・奇数はもとのカードの数字で決まる。
+<h3>6. 得点</h3>いちばん強い人が<b>全員の点を総取り</b>。1位が並んだらそれぞれ自分の点。<br>得点の倍率：ラウンド1は×1、2は×2、<b>最終ラウンドは×3</b>。<br><b>0点は負け</b>：0点になった人は勝てない（全員0点なら勝者なし）。</div>
 <button style="width:100%" onclick="$('ov').classList.add('hidden')">とじる</button>`}
 $('bRule').onclick=$('ruleBtn').onclick=()=>overlay(ruleHtml());
 
 /* ===== ボタン ===== */
-$('bCreate').onclick=()=>{SND.init();createRoom()};
+function segBind(id){[...$(id).children].forEach(b=>b.onclick=()=>{if(b.disabled)return;wantN=+b.dataset.n;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));if(id==='segN2')lobbySync()})}
+segBind('segN');segBind('segN2');
+$('bCreate').onclick=()=>{SND.init();createRoom().then(()=>members())};
 $('bJoin').onclick=()=>{SND.init();joinRoom($('code').value)};
-$('bCpu').onclick=()=>{SND.init();myName=getName();mode='cpu';newGame([myName,'CPU'])};
-$('bStart').onclick=()=>{if(mode==='host'&&names.length>=2){SND.init();newGame(names.slice())}};
+$('bCpu').onclick=()=>{SND.init();myName=getName();mode='cpu';const names=[myName],cpu=[false];for(let k=1;k<wantN;k++){names.push(wantN===2?'CPU':'CPU'+k);cpu.push(true)}newGame(names,cpu)};
+$('bStart').onclick=()=>{if(mode==='host'){SND.init();startHosted()}};
 $('bLink').onclick=()=>{const l=link();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('招待リンクをコピーしました'),()=>prompt('このリンクを送ってください',l))};
 const qr=new URLSearchParams(location.search).get('room');if(qr)$('code').value=qr.toUpperCase().slice(0,5);
 

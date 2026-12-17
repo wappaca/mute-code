@@ -1,5 +1,5 @@
 // かぶリバース：CPU（Unityに依存しない純粋なC#）
-// 相手の伏せ札を何通りも想像して、いちばん得をしそうな出し方をえらぶ
+// ほかの人の伏せ札を何通りも想像して、いちばん得をしそうな出し方をえらぶ
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,33 +19,40 @@ namespace RCJ.Games.Kaburi
    foreach (var p in Pairs) for (int s = 0; s < spN; s++) opts.Add(new Pick { A = p[0], B = p[1], Sp = s });
    if (lv == CpuLevel.Weak) return opts[rng.Next(opts.Count)];
 
-   int samples = lv == CpuLevel.Strong ? 400 : 80;
+   int n = m.Players;
+   int samples = (lv == CpuLevel.Strong ? 400 : 80) / Math.Max(1, n - 1);
    double noise = lv == CpuLevel.Strong ? 0.15 : 1.5;
    var score = new double[opts.Count];
-   int o = 1 - seat;
 
-   // CPUから見えない数字（山と相手の手札）
+   // CPUから見えない数字（山とほかの人の手札）と特殊カード
    var unseen = m.Unseen(seat); var pool = new List<int>();
    for (int v = 1; v <= 6; v++) for (int i = 0; i < unseen[v]; i++) pool.Add(v);
    var spPool = m.UnknownSp(seat);
    var my = m.Hand[seat];
+   var vals = new int[n][];
 
-   for (int n = 0; n < samples; n++)
+   for (int s = 0; s < samples; s++)
    {
-    // 相手の手札を3枚想像して、そこから2枚と特殊カード1枚をえらんだことにする
-    var oh = new int[3];
-    for (int i = 0; i < 3; i++) oh[i] = pool.Count > 0 ? pool[rng.Next(pool.Count)] : rng.Next(1, 7);
-    var op = Pairs[rng.Next(3)];
-    var ov = new[] { oh[op[0]], oh[op[1]] };
-    SpType? os = spPool.Count > 0 ? spPool[rng.Next(spPool.Count)] : (SpType?)null;
+    // ほかの人の出し方を想像する
+    var f0 = (int[])m.Field.Clone();
+    for (int k = 0; k < n; k++)
+    {
+     if (k == seat) continue;
+     var oh = new int[3];
+     for (int i = 0; i < 3; i++) oh[i] = pool.Count > 0 ? pool[rng.Next(pool.Count)] : rng.Next(1, 7);
+     var op = Pairs[rng.Next(3)];
+     vals[k] = new[] { oh[op[0]], oh[op[1]] };
+     if (spPool.Count > 0) f0[(int)spPool[rng.Next(spPool.Count)]]++;
+    }
     for (int i = 0; i < opts.Count; i++)
     {
-     var f = (int[])m.Field.Clone();
+     var f = (int[])f0.Clone();
      if (m.Sp[seat].Count > 0) f[(int)m.Sp[seat][opts[i].Sp]]++;
-     if (os.HasValue) f[(int)os.Value]++;
-     var mv = new[] { my[opts[i].A], my[opts[i].B] };
-     var r = seat == 0 ? KaburiCalc.Resolve(mv, ov, f, m.Round) : KaburiCalc.Resolve(ov, mv, f, m.Round);
-     score[i] += r.Delta[seat] - r.Delta[o];
+     vals[seat] = new[] { my[opts[i].A], my[opts[i].B] };
+     var r = KaburiCalc.Resolve(vals, f, m.Round);
+     // 自分の得点から、ほかの人の得点の平均を引いたもの
+     double others = 0; for (int k = 0; k < n; k++) if (k != seat) others += r.Delta[k];
+     score[i] += r.Delta[seat] - others / (n - 1);
     }
    }
    int best = 0; double bv = double.MinValue;

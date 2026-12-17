@@ -19,10 +19,15 @@ namespace RCJ.Games.Kaburi
 
  public static class KaburiCards
  {
-  public const int Rounds = 3, NumCopies = 3, SpCopies = 3, SpHand = 3;
+  public const int Rounds = 3, SpHand = 3, MinPlayers = 2, MaxPlayers = 4;
+  /// <summary>数字カード1〜6の各枚数（3ラウンドでちょうど足りる枚数）</summary>
+  public static int NumCopies(int players) { return (players * 9 + 5) / 6; }
+  /// <summary>特殊カードの各枚数</summary>
+  public static int SpCopies(int players) { return players <= 2 ? 3 : players == 3 ? 4 : 5; }
   /// <summary>ラウンドごとの得点の倍率</summary>
   public static readonly int[] Mult = { 1, 2, 3 };
-  public static readonly SpType[] All = { SpType.Small, SpType.Even2, SpType.EvenX, SpType.OddX, SpType.Diff, SpType.Cut4 };
+  /// <summary>使う特殊カード（偶数+2 は使わない）</summary>
+  public static readonly SpType[] All = { SpType.Small, SpType.EvenX, SpType.OddX, SpType.Diff, SpType.Cut4 };
   public static readonly string[] LevelName = { "効果", "逆", "2倍" };
 
   static readonly Dictionary<SpType, SpInfo> Infos = new Dictionary<SpType, SpInfo>
@@ -50,21 +55,20 @@ namespace RCJ.Games.Kaburi
   public List<string> Steps = new List<string>();
  }
 
- /// <summary>1ラウンドの結果</summary>
+ /// <summary>1ラウンドの結果（配列は席の番号順）</summary>
  public sealed class RoundResult
  {
-  public int Round;
-  public int[][] Vals = new int[2][];      // 出した数字
-  public SpType[] Sp = new SpType[2];      // 出した特殊カード
-  public int[] Field = new int[6];         // 出したあとの場（種類ごとの枚数）
+  public int Round, Players;
+  public int[][] Vals;                     // 出した数字
+  public SpType[] Sp;                      // 出した特殊カード
+  public int[] Field = new int[6];         // 出したあとの場（このラウンドだけ・種類ごとの枚数）
   public List<int> Common = new List<int>(); // かぶって消えた数字
-  public HandEval[] E = new HandEval[2];
-  public int Winner = -1;                  // -1=引き分け
-  public int[] Delta = new int[2];
+  public HandEval[] E;
+  public int Winner = -1;                  // -1=勝者なし（引き分け）
+  public int[] Delta, ScoreAfter;
   public bool SmallWins;
-  public bool ZeroLose;                    // 0点の人が負けた
+  public bool ZeroLose;                    // 0点の人がいて、その人は勝てなかった
   public int Dbl = 1, Mult = 1;
-  public int[] ScoreAfter = new int[2];
  }
 
  public static class KaburiCalc
@@ -89,7 +93,7 @@ namespace RCJ.Games.Kaburi
     if (rm.Count > 0)
     {
      e.Steps.Add(string.Join("・", rm) + " を除外");
-     if (l == 2) { e.Penalty = rm.Sum(); e.Steps.Add("相手 −" + e.Penalty); }
+     if (l == 2) { e.Penalty = rm.Sum(); e.Steps.Add("ほかの人 −" + e.Penalty); }
     }
    }
 
@@ -125,28 +129,35 @@ namespace RCJ.Games.Kaburi
    if (parts.Count > 0) e.Steps.Add(label + " " + string.Join(" ", parts));
   }
 
-  /// <summary>2人の出した数字と、出したあとの場から勝敗と得点を出す</summary>
-  public static RoundResult Resolve(int[] a, int[] b, int[] field, int round)
+  /// <summary>2人用（そのまま）</summary>
+  public static RoundResult Resolve(int[] a, int[] b, int[] field, int round) { return Resolve(new[] { a, b }, field, round); }
+
+  /// <summary>全員の出した数字と、出したあとの場から勝敗と得点を出す（2〜4人）</summary>
+  public static RoundResult Resolve(int[][] vals, int[] field, int round)
   {
-   var r = new RoundResult { Round = round };
-   r.Vals[0] = a.ToArray(); r.Vals[1] = b.ToArray();
+   int n = vals.Length;
+   var r = new RoundResult { Round = round, Players = n, Vals = vals.Select(x => x.ToArray()).ToArray(), E = new HandEval[n], Delta = new int[n], ScoreAfter = new int[n], Sp = new SpType[n] };
    Array.Copy(field, r.Field, 6);
-   r.Common = a.Where(b.Contains).Distinct().ToList();
-   var ka = a.Where(x => !r.Common.Contains(x)).ToList();
-   var kb = b.Where(x => !r.Common.Contains(x)).ToList();
-   r.E[0] = EvalHand(ka, field); r.E[1] = EvalHand(kb, field);
+   // 2人以上が出した数字は、全員の分が消える（自分の中で2枚同じなのはかぶりではない）
+   for (int v = 1; v <= 6; v++) if (vals.Count(x => x.Contains(v)) >= 2) r.Common.Add(v);
+   for (int k = 0; k < n; k++) r.E[k] = EvalHand(vals[k].Where(x => !r.Common.Contains(x)).ToList(), field);
    int ls = KaburiCards.Level(field[(int)SpType.Small]);
    r.SmallWins = ls == 0 || ls == 2; r.Dbl = ls == 2 ? 2 : 1;
    r.Mult = KaburiCards.Mult[Math.Max(0, Math.Min(KaburiCards.Rounds - 1, round - 1))];
-   int t0 = r.E[0].Total, t1 = r.E[1].Total;
-   // 0点は負け（2人とも0点なら引き分け）。数字を全部消して「小さい方が勝ち」で勝つことはできない
-   if (t0 <= 0 && t1 > 0) { r.Winner = 1; r.ZeroLose = true; }
-   else if (t1 <= 0 && t0 > 0) { r.Winner = 0; r.ZeroLose = true; }
-   else if (t0 != t1) r.Winner = (r.SmallWins ? t0 < t1 : t0 > t1) ? 0 : 1;
-   if (r.Winner < 0) { r.Delta[0] = t0 * r.Mult; r.Delta[1] = t1 * r.Mult; }
-   else r.Delta[r.Winner] = (t0 + t1) * r.Mult * r.Dbl; // 勝った人が2人分を総取り
-   r.Delta[0] -= r.E[1].Penalty * r.Mult;
-   r.Delta[1] -= r.E[0].Penalty * r.Mult;
+   // 0点は負け：1点以上の人の中で比べる。2人以上が並んだら勝者なし
+   var cand = Enumerable.Range(0, n).Where(k => r.E[k].Total > 0).ToList();
+   if (cand.Count > 0)
+   {
+    int best = r.SmallWins ? cand.Min(k => r.E[k].Total) : cand.Max(k => r.E[k].Total);
+    var top = cand.Where(k => r.E[k].Total == best).ToList();
+    if (top.Count == 1) r.Winner = top[0];
+    r.ZeroLose = cand.Count < n && r.SmallWins;
+   }
+   int sum = r.E.Sum(e => e.Total);
+   if (r.Winner < 0) for (int k = 0; k < n; k++) r.Delta[k] = r.E[k].Total * r.Mult;
+   else r.Delta[r.Winner] = sum * r.Mult * r.Dbl; // 勝った人が全員の点を総取り
+   for (int k = 0; k < n; k++)
+    if (r.E[k].Penalty > 0) for (int j = 0; j < n; j++) if (j != k) r.Delta[j] -= r.E[k].Penalty * r.Mult;
    return r;
   }
  }
