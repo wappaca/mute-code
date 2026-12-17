@@ -37,3 +37,7 @@
 ## なあ、これ✊やろうぜ（Unity版）
 
 `unity/Naakore/` に Unity 用の移植（CPU戦のみ）があります。フォルダごと Unity プロジェクトの Assets にコピーして使います。入れ方は [unity/Naakore/README.md](unity/Naakore/README.md) を見てください。
+
+## かぶリバース（Unity版）
+
+`unity/Kaburi/` に Unity 用の作り直し（CPU戦のみ・公開カードなし）があります。見た目は「なあ、これ✊やろうぜ」のカードデザインにそろえています。フォルダごと Unity プロジェクトの Assets にコピーして使います。入れ方は [unity/Kaburi/README.md](unity/Kaburi/README.md) を見てください。

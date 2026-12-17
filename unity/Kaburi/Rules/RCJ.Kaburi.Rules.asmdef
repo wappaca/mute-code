@@ -1,0 +1,14 @@
+{
+    "name": "RCJ.Kaburi.Rules",
+    "rootNamespace": "RCJ.Games.Kaburi",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
