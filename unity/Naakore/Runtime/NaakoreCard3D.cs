@@ -59,7 +59,7 @@ namespace RCJ.Games.Naakore
    _edgeM = NaakoreArt3D.UnlitColor(NaakoreArt.Hex("CFC8B8"));
    var e = Prim(PrimitiveType.Cube, transform);
    e.name = "Edge";
-   e.transform.localScale = new Vector3(W - .1f, T, H - .1f);
+   e.transform.localScale = new Vector3(W - .1f, T * .6f, H - .1f); // 表・裏の面とくっつけない（スマホでチラつく）
    e.GetComponent<MeshRenderer>().sharedMaterial = _edgeM;
 
    _faceM = NaakoreArt3D.UnlitCutout(null);
@@ -107,7 +107,7 @@ namespace RCJ.Games.Naakore
    if (_shadow == null) return;
    var p = transform.localPosition; float h = Mathf.Max(0, p.y - TableY);
    _shadow.gameObject.SetActive(gameObject.activeInHierarchy && transform.parent == _shadow.parent);
-   _shadow.localPosition = new Vector3(p.x + .06f + h * .18f, TableY + .002f, p.z - .08f - h * .22f);
+   _shadow.localPosition = new Vector3(p.x + .06f + h * .18f, TableY + .013f, p.z - .08f - h * .22f);
    float yaw = transform.localEulerAngles.y;
    _shadow.localRotation = Quaternion.Euler(0, yaw, 0) * Quaternion.LookRotation(Vector3.down, Vector3.forward);
    float s = transform.localScale.x * (1 + h * .08f);

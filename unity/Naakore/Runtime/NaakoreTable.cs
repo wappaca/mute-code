@@ -125,7 +125,7 @@ namespace RCJ.Games.Naakore
    cg.transform.SetParent(_world, false);
    _cam = cg.AddComponent<Camera>();
    _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = NaakoreArt.Hex("163061");
-   _cam.fieldOfView = 36; _cam.nearClipPlane = .1f; _cam.farClipPlane = 80; _cam.depth = 80;
+   _cam.fieldOfView = 36; _cam.nearClipPlane = 1.5f; _cam.farClipPlane = 40; _cam.depth = 80; // スマホは奥行きの精度が低いので、範囲をせまくしてチラつき（Zファイト）を防ぐ
    cg.AddComponent<PhysicsRaycaster>();
    if (FindAnyObjectByType<AudioListener>() == null) cg.AddComponent<AudioListener>();
 
@@ -140,7 +140,7 @@ namespace RCJ.Games.Naakore
     for (int k = 0; k < 2; k++)
     {
      var q = Prim(PrimitiveType.Quad, "Slot");
-     q.localPosition = SlotPos(s, k) + Vector3.up * .003f;
+     q.localPosition = SlotPos(s, k) + Vector3.up * .006f;
      q.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
      q.localScale = new Vector3(CW * 1.14f, CH * 1.11f, 1);
      q.GetComponent<MeshRenderer>().sharedMaterial = NaakoreArt3D.Unlit(new Color(1, 1, 1, .22f), NaakoreArt3D.SlotFrame());
@@ -195,7 +195,7 @@ namespace RCJ.Games.Naakore
   TextMesh FeltText(string s, Vector3 pos, float size, Color c)
   {
    var g = new GameObject("FeltText"); g.transform.SetParent(_world, false);
-   g.transform.localPosition = pos + Vector3.up * .005f;
+   g.transform.localPosition = pos + Vector3.up * .01f;
    g.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
    var tm = g.AddComponent<TextMesh>(); SetupText(tm, size, c); tm.text = s;
    return tm;
@@ -494,7 +494,7 @@ namespace RCJ.Games.Naakore
    {
     var c = NewCard(deco[i], false); _discard.Add(c);
     float a = i / (float)deco.Length * Mathf.PI * 2;
-    var to = new Vector3(Mathf.Cos(a) * 5.2f, .02f + i * .004f, Mathf.Sin(a) * 2.9f);
+    var to = new Vector3(Mathf.Cos(a) * 5.2f, .02f + i * .045f, Mathf.Sin(a) * 2.9f);
     var rot = Up(0, a * Mathf.Rad2Deg + 90 + UnityEngine.Random.Range(-15, 15));
     c.transform.localPosition = to + Vector3.up * 3; c.transform.localRotation = rot;
     MoveTo(c, to, rot, .6f, 0, i * .07f);
