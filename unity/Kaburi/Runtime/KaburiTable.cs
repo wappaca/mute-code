@@ -264,9 +264,9 @@ namespace RCJ.Games.Kaburi
   {
    if (c.Tag == null)
    {
-    c.Tag = Node("Tag", c.Root, new Vector2(0, -CH / 2 - 21), new Vector2(92, 36));
-    c.TagBg = Box(c.Tag, "Bg", bg, Vector2.zero, new Vector2(92, 36), 8);
-    c.TagText = Label(c.Tag, "", 10, Color.white, Vector2.zero, new Vector2(90, 36), TextAnchor.MiddleCenter, true);
+    c.Tag = Node("Tag", c.Root, new Vector2(0, -CH / 2 - 15), new Vector2(84, 24));
+    c.TagBg = Box(c.Tag, "Bg", bg, Vector2.zero, new Vector2(84, 24), 8);
+    c.TagText = Label(c.Tag, "", 11, Color.white, Vector2.zero, new Vector2(84, 24), TextAnchor.MiddleCenter, true);
    }
    if (string.IsNullOrEmpty(s)) { c.Tag.gameObject.SetActive(false); return; }
    c.Tag.gameObject.SetActive(true); c.TagBg.color = bg; c.TagText.text = s;
@@ -505,9 +505,9 @@ namespace RCJ.Games.Kaburi
     var pp = Paper(s, seat == Me ? "MePaper" : "OpPaper", P(144, SeatY(seat)), new Vector2(208, 132));
     Img(pp, "Avatar", KaburiArt.Circle(), seat == Me ? KaburiArt.Me : KaburiArt.Op, new Vector2(-72, 36), new Vector2(36, 36));
     Label(pp, seat == Me ? PlayerName : "CPU（" + LevelName(_lv) + "）", 17, KaburiArt.Navy, new Vector2(18, 36), new Vector2(140, 26), TextAnchor.MiddleLeft, true);
-    _scoreT[seat] = Label(pp, "0<size=16> 点</size>", 40, KaburiArt.Navy, new Vector2(-4, -6), new Vector2(190, 50), TextAnchor.MiddleCenter, true);
-    _statusT[seat] = Label(pp, "", 12, KaburiArt.Navy, new Vector2(0, -44), new Vector2(196, 20), TextAnchor.MiddleCenter);
-    _miniHand[seat] = Node("Mini", pp, new Vector2(0, -78), new Vector2(200, 24));
+    _scoreT[seat] = Label(pp, "0<size=16> 点</size>", 40, KaburiArt.Navy, new Vector2(-4, -2), new Vector2(190, 50), TextAnchor.MiddleCenter, true);
+    _statusT[seat] = Label(pp, "", 12, KaburiArt.Navy, new Vector2(seat == Op ? -30 : 0, -46), new Vector2(seat == Op ? 136 : 196, 20), TextAnchor.MiddleCenter);
+    _miniHand[seat] = Node("Mini", pp, new Vector2(62, -46), new Vector2(80, 24));
    }
 
    // まんなか：相手と自分の場所
@@ -525,7 +525,7 @@ namespace RCJ.Games.Kaburi
     Img(_totBadge[seat], "In", KaburiArt.Circle(), KaburiArt.Cream, Vector2.zero, new Vector2(64, 64));
     _totT[seat] = Label(_totBadge[seat], "0", 28, KaburiArt.Navy, Vector2.zero, new Vector2(70, 40), TextAnchor.MiddleCenter, true);
     _totBadge[seat].gameObject.SetActive(false);
-    _stepsT[seat] = Label(s, "", 15, KaburiArt.Cream, P(700, seat == Me ? 456 : 268), new Vector2(600, 22), TextAnchor.MiddleCenter, true);
+    _stepsT[seat] = Label(s, "", 15, KaburiArt.Cream, P(700, seat == Me ? 462 : 268), new Vector2(600, 22), TextAnchor.MiddleCenter, true);
    }
 
    // まんなか：場
@@ -608,11 +608,11 @@ namespace RCJ.Games.Kaburi
     if (seat == Me) nums = 0;
     int sps = _m != null ? _m.Sp[seat].Count : 0;
     if (seat == Op && _opPick != null && _phase != Phase.Open && _phase != Phase.Result) sps = Math.Max(0, sps - 1);
-    if (seat == Me) { Label(root, "手札の特殊カード " + sps + "枚", 11, new Color(.14f, .19f, .37f, .7f), Vector2.zero, new Vector2(200, 20), TextAnchor.MiddleCenter, true); continue; }
-    int n = nums + sps; float x0 = -(n - 1) * 9;
+    if (seat == Me) continue;
+    int n = nums + sps; float x0 = -(n - 1) * 7;
     for (int i = 0; i < n; i++)
     {
-     var b = Box(root, "Mini", i < nums ? KaburiArt.Navy : KaburiArt.Yellow, new Vector2(x0 + i * 18, 0), new Vector2(15, 21), 3);
+     var b = Box(root, "Mini", i < nums ? KaburiArt.Navy : KaburiArt.Yellow, new Vector2(x0 + i * 14, 0), new Vector2(12, 17), 3);
      b.rectTransform.localRotation = Quaternion.Euler(0, 0, (i - (n - 1) / 2f) * 4);
     }
    }
@@ -637,7 +637,7 @@ namespace RCJ.Games.Kaburi
    for (int i = 0; i < act.Count; i++)
    {
     var t = act[i]; int n = field[(int)t]; int lv = KaburiCards.Level(n);
-    var root = Node("F_" + t, _fieldRoot, new Vector2(FieldX(i, act.Count), 14), new Vector2(CW, CH));
+    var root = Node("F_" + t, _fieldRoot, new Vector2(FieldX(i, act.Count), 4), new Vector2(CW, CH));
     for (int k = Math.Min(n, 3) - 1; k >= 0; k--)
     {
      var c = MakeSpCard(root, t, new Vector2(k * 4, k * 4), true);
@@ -645,9 +645,9 @@ namespace RCJ.Games.Kaburi
     }
     var badge = Img(root, "Count", KaburiArt.Circle(), KaburiArt.LevelColor(lv), new Vector2(40, 58), new Vector2(30, 30));
     Label(badge.transform, n.ToString(), 16, lv == 2 ? KaburiArt.Navy : Color.white, Vector2.zero, new Vector2(30, 30), TextAnchor.MiddleCenter, true);
-    var tag = Box(root, "Tag", KaburiArt.LevelColor(lv), new Vector2(0, -CH / 2 - 18), new Vector2(96, 32), 8);
+    var tag = Box(root, "Tag", KaburiArt.LevelColor(lv), new Vector2(0, -CH / 2 - 16), new Vector2(96, 28), 8);
     var info = KaburiCards.Info(t);
-    Label(tag.transform, (lv > 0 ? KaburiCards.LevelName[lv] + "：" : "") + info.Short[lv].Replace("\n", " "), 10, lv == 2 ? KaburiArt.Navy : Color.white, Vector2.zero, new Vector2(94, 32), TextAnchor.MiddleCenter, true);
+    Label(tag.transform, (lv > 0 ? KaburiCards.LevelName[lv] + "：" : "") + info.Short[lv].Replace("\n", " "), 10, lv == 2 ? KaburiArt.Navy : Color.white, Vector2.zero, new Vector2(94, 28), TextAnchor.MiddleCenter, true);
     _fieldViews[t] = root;
     if (highlight.HasValue && highlight.Value == t) StartCoroutine(Pop(root, .45f, .6f));
    }
@@ -658,7 +658,7 @@ namespace RCJ.Games.Kaburi
   {
    var act = KaburiCards.All.Where(x => field[(int)x] > 0).ToList();
    int i = act.IndexOf(t); if (i < 0) i = 0;
-   return _fieldRoot.anchoredPosition + new Vector2(FieldX(i, act.Count), 14);
+   return _fieldRoot.anchoredPosition + new Vector2(FieldX(i, act.Count), 4);
   }
 
   // ================= ラウンド =================
@@ -765,8 +765,7 @@ namespace RCJ.Games.Kaburi
    {
     if (_phase == Phase.Open || _phase == Phase.Result || c.SlotK >= 0 && _phase == Phase.Wait) { SetTag(c, null, Color.clear); continue; }
     int lv = KaburiCards.Level(_m.Field[(int)c.Sp] + 1);
-    var info = KaburiCards.Info(c.Sp);
-    string s = (lv == 0 ? "出すと\n" : lv == 1 ? "出すと<size=12>逆</size>に\n" : "出すと<size=12>2倍</size>に\n") + info.Short[lv].Replace("\n", " ");
+    string s = lv == 0 ? "出すと効果" : lv == 1 ? "出すと逆！" : "出すと2倍！";
     SetTag(c, s, KaburiArt.LevelColor(lv));
    }
   }
@@ -983,6 +982,7 @@ namespace RCJ.Games.Kaburi
 
    // 勝敗
    ShowBanner(r);
+   StartCoroutine(HideBannerLater(2.2f));
    _sfx.Play(r.Winner < 0 ? "tie" : r.Winner == Me ? "win" : "lose");
    for (int s = 0; s < 2; s++) if (r.Delta[s] != 0) StartCoroutine(CountUp(s, r.ScoreAfter[s] - r.Delta[s], r.ScoreAfter[s]));
    for (int s = 0; s < 2; s++) if (r.Delta[s] != 0) FloatText(_screen, (r.Delta[s] > 0 ? "+" : "") + r.Delta[s], r.Delta[s] > 0 ? KaburiArt.Yellow : KaburiArt.Red, P(144, SeatY(s) - 70), 34);
@@ -992,7 +992,7 @@ namespace RCJ.Games.Kaburi
    yield return Wait(.6f);
    RefreshHud();
    _phase = Phase.Result;
-   SetPill(_m.Round >= KaburiCards.Rounds ? "最終結果へ" : "次のラウンドへ");
+   SetPill((r.Winner < 0 ? "引き分け" : r.Winner == Me ? "<color=#F5A623>あなたの勝ち！ +" + r.Delta[Me] + "点</color>" : "CPUの勝ち… +" + r.Delta[Op] + "点") + "　（" + (r.SmallWins ? "小さい" : "大きい") + "方が勝ち）");
    SetBtnText(_nextBtn, _m.Round >= KaburiCards.Rounds ? "結果へ" : "次へ");
    UpdateChooseUi();
    RefreshPreview();
@@ -1024,6 +1024,14 @@ namespace RCJ.Games.Kaburi
    if (r.E[0].Penalty > 0 || r.E[1].Penalty > 0) how += "・除外で相手−";
    Label(_banner, how, 15, KaburiArt.Cream, new Vector2(0, -30), new Vector2(620, 24), TextAnchor.MiddleCenter, true);
    StartCoroutine(Pop(_banner, .4f, .5f));
+  }
+
+  IEnumerator HideBannerLater(float t)
+  {
+   yield return Wait(t);
+   var g = _banner.GetComponent<CanvasGroup>(); if (g == null) g = _banner.gameObject.AddComponent<CanvasGroup>();
+   yield return FadeGroup(g, 1, 0, .4f);
+   _banner.gameObject.SetActive(false); g.alpha = 1;
   }
 
   void Next()
@@ -1060,7 +1068,11 @@ namespace RCJ.Games.Kaburi
    Label(p, w == Me ? "あなたの勝ち！" : w < 0 ? "引き分け！" : "CPUの勝ち…", 46, w == Me ? KaburiArt.Red : KaburiArt.Navy, new Vector2(0, 240), new Vector2(600, 64), TextAnchor.MiddleCenter, true);
    Label(p, _m.Score[Me] + "<size=22> 点</size>　対　" + _m.Score[Op] + "<size=22> 点</size>", 40, KaburiArt.Navy, new Vector2(0, 176), new Vector2(600, 56), TextAnchor.MiddleCenter, true);
    // ラウンドごとの結果
-   Label(p, "ラウンド　　あなた　　CPU　　　勝ち", 14, new Color(.14f, .19f, .37f, .6f), new Vector2(0, 124), new Vector2(560, 22), TextAnchor.MiddleCenter, true);
+   var hc = new Color(.14f, .19f, .37f, .6f);
+   Label(p, "ラウンド", 14, hc, new Vector2(-200, 124), new Vector2(130, 22), TextAnchor.MiddleCenter, true);
+   Label(p, "あなた", 14, hc, new Vector2(-66, 124), new Vector2(140, 22), TextAnchor.MiddleCenter, true);
+   Label(p, "CPU", 14, hc, new Vector2(72, 124), new Vector2(140, 22), TextAnchor.MiddleCenter, true);
+   Label(p, "勝ち", 14, hc, new Vector2(200, 124), new Vector2(120, 22), TextAnchor.MiddleCenter, true);
    for (int i = 0; i < _m.History.Count; i++)
    {
     var r = _m.History[i]; float y = 92 - i * 36;
