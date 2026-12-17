@@ -96,6 +96,9 @@ input{font:inherit;width:100%;padding:11px;border-radius:10px;border:2px solid #
 .flip{animation:flip .45s backwards}
 @keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
 .fade{animation:fd .4s backwards}@keyframes fd{from{opacity:0}}
+@keyframes spot{0%{background:transparent;box-shadow:none}12%,88%{background:rgba(245,166,35,.22);box-shadow:0 0 0 3px #F5A623}100%{background:transparent;box-shadow:none}}
+.spotbox{border-radius:12px}
+.pop{animation:popin .45s backwards}@keyframes popin{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1)}}
 /* 手札 */
 #hand{flex:none;padding:8px 2px 2px}
 #hand .ml{text-align:center;margin-bottom:2px;width:100%}
@@ -440,7 +443,7 @@ function send(m){
 }
 
 /* ===== 画面（1画面のボードゲーム風） ===== */
-let lastV=null,selN=[],selS=-1,selKey='',timerAt=0,timerLeft=0,animKey='';
+let lastV=null,selN=[],selS=-1,selKey='',timerAt=0,timerLeft=0,animKey='',calcTimers=[];
 function nc(v,cls='',extra=''){return `<div class="nc ${v%2?'odd':'even'} ${cls}" data-v="${v}" ${extra}>${v}</div>`}
 function spCard(t,cls='',extra='',inner=''){return `<div class="spc ${cls}" ${extra}><div class="ic">${SP[t].ic}</div>${SP[t].nm}${inner}</div>`}
 function fieldCard(t,c,hl){const l=lvOf(c);return `<div class="fc lv${l} k${Math.min(c,3)} ${hl?'hl':''}"><div class="cnt">${c}</div><div class="ic">${SP[t].ic}</div>${SP[t].fx[l]}</div>`}
@@ -456,28 +459,35 @@ function render(v){
  const R=v.phase==='reveal'?v.rev:null, over=v.phase==='over', multi=v.n>2;
  $('game').classList.toggle('many',multi);
  $('track').innerHTML=Array.from({length:ROUNDS},(_,i)=>i+1).map(i=>`<div class="rt ${i<v.round||over?'done':i===v.round?'now':''}">${i}<i>${POT[i-1]}</i></div>`).join('');
- const best=Math.max(...v.score),lead=k=>v.score[k]===best&&v.score.filter(x=>x===best).length===1;
+ const SC=R&&anim?v.score.map((x,i)=>x-R.delta[i]):v.score; // 計算が終わるまで点数は前のまま
+ const best=Math.max(...SC),lead=k=>SC[k]===best&&SC.filter(x=>x===best).length===1;
  // ほかの人
  const stOf=o=>!o.online?'📡 切断':v.phase==='pick'?(o.picked?'✅ 出した':'🤔 考え中'):'';
  const opRow=$('opRow');opRow.classList.toggle('multi',multi);
  if(!multi){
   const o=v.ops[0];
   const opHand=v.phase==='pick'&&!o.picked?[0,1,2].map(i=>i===o.pub?`<div style="position:relative">${nc(o.pubV,'xs')}<span class="pubT">公開</span></div>`:'<div class="nc xs back"></div>').join('')+Array(o.spN).fill('<div class="spc xs back"></div>').join(''):'';
-  opRow.innerHTML=chip(v.names[1],v.score[1],v.cols[1],false,lead(1))+`<span class="st">${stOf(o)}</span><div class="opHand">${opHand}</div>`;
+  opRow.innerHTML=chip(v.names[1],SC[1],v.cols[1],false,lead(1))+`<span class="st">${stOf(o)}</span><div class="opHand">${opHand}</div>`;
  }else{
-  opRow.innerHTML=v.ops.map((o,i)=>`<div class="chip"><div class="top"><div class="av" style="background:${v.cols[i+1]}"></div><span class="nm">${esc(v.names[i+1])}</span></div><div class="top"><span class="pts ${lead(i+1)?'lead':''}">${v.score[i+1]}<small>点</small></span><span class="stt">${stOf(o)}${v.phase==='pick'&&!o.picked?' 公開'+o.pubV:''}</span></div></div>`).join('');
+  opRow.innerHTML=v.ops.map((o,i)=>`<div class="chip"><div class="top"><div class="av" style="background:${v.cols[i+1]}"></div><span class="nm">${esc(v.names[i+1])}</span></div><div class="top"><span class="pts ${lead(i+1)?'lead':''}">${SC[i+1]}<small>点</small></span><span class="stt">${stOf(o)}${v.phase==='pick'&&!o.picked?' 公開'+o.pubV:''}</span></div></div>`).join('');
  }
- $('meRow').innerHTML=chip(v.names[0],v.score[0],v.cols[0],true,lead(0))+(R?`<span class="st">${R.delta[0]>=0?'+':''}${R.delta[0]}点</span>`:'');
+ $('meRow').innerHTML=chip(v.names[0],SC[0],v.cols[0],true,lead(0))+(R&&!anim?`<span class="st">${R.delta[0]>=0?'+':''}${R.delta[0]}点</span>`:'');
  // ほかの人が出したカード
- let d=0;const dl=()=>anim?`style="animation-delay:${(d+=.12).toFixed(2)}s"`:'';
+ let d=0;const dl=()=>anim?`style="animation-delay:${(d+=.08).toFixed(2)}s"`:'';
+ const at=x=>anim?`style="animation-delay:${x.toFixed(2)}s"`:'';
+ // 計算の順番：ほかの人 → 自分。1人ずつゆっくり見せる
+ calcTimers.forEach(clearTimeout);calcTimers=[];
+ const TL={};let T=0;
+ if(R){let t=1.0;[...Array(v.n).keys()].slice(1).concat([0]).forEach(s=>{const n=R.E[s].steps.length;TL[s]={start:t,steps:R.E[s].steps.map((_,i)=>t+.45+i*.75),tot:t+.45+n*.75,dur:.45+n*.75+1.1};t+=TL[s].dur+.2});T=t+.3}
+ const spot=s=>anim&&TL[s]?`animation:spot ${TL[s].dur.toFixed(2)}s ${TL[s].start.toFixed(2)}s both`:'';
  let ophtml='';
  v.ops.forEach((o,i)=>{
   const s=i+1;let cards,tot='',steps='';
-  if(R){cards=R.vals[s].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl())).join('')+spCard(R.sp[s],'s flip','');tot=`<div class="tot op fade" style="border-color:${v.cols[s]}" ${dl()}>${R.E[s].total}</div>`;steps=R.E[s].steps.map(esc).join(' ')}
+  if(R){cards=R.vals[s].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl())).join('')+spCard(R.sp[s],'s flip','');tot=`<div class="tot op pop" style="border-color:${v.cols[s]};${anim?`animation-delay:${TL[s].tot.toFixed(2)}s`:''}">${R.E[s].total}</div>`;steps=R.E[s].steps.map((x,i)=>`<span class="fade" ${at(TL[s].steps[i])}>${i?'→ ':''}${esc(x)}</span>`).join(' ')}
   else if(v.phase==='pick')cards=o.picked?'<div class="nc s back"></div><div class="nc s back"></div><div class="spc s back"></div>':'<div class="slot">数字</div><div class="slot">数字</div><div class="slot sp">特殊</div>';
   else cards='';
-  if(!multi)ophtml+=`<div class="play">${cards}${tot}</div><div class="steps">${R?R.E[s].steps.map(x=>`<span class="fade" ${dl()}>${esc(x)}</span>`).join(''):''}</div>`;
-  else ophtml+=`<div class="oprow"><div class="dot" style="background:${v.cols[s]}"></div>${cards}${tot}<div class="st2">${steps}</div></div>`;
+  if(!multi)ophtml+=`<div class="spotbox" style="${R?spot(s):''}"><div class="play">${cards}${tot}</div><div class="steps">${R?R.E[s].steps.map((x,i)=>`<span class="fade" ${at(TL[s].steps[i])}>${esc(x)}</span>`).join(''):''}</div></div>`;
+  else ophtml+=`<div class="oprow spotbox" style="${R?spot(s):''}"><div class="dot" style="background:${v.cols[s]}"></div>${cards}${tot}<div class="st2">${steps}</div></div>`;
  });
  $('opPlays').innerHTML=ophtml;crossX($('opPlays'));
  // 場（このラウンドだけ）
@@ -490,10 +500,13 @@ function render(v){
  }else $('field').innerHTML=act.length?act.map(t=>fieldCard(t,F[t],R?R.sp.includes(t):(v.newF===t&&anim))).join(''):'<div class="empty">まだなし</div>';
  // 自分の出したカード
  if(R){
-  d=0;$('myPlay').innerHTML=R.vals[0].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl())).join('')+spCard(R.sp[0],'s flip','')+`<div class="tot me fade" ${dl()}>${R.E[0].total}</div>`;
+  d=0;$('myPlay').innerHTML=R.vals[0].map(n=>nc(n,'s flip'+(R.common.includes(n)?' x':''),dl())).join('')+spCard(R.sp[0],'s flip','')+`<div class="tot me pop" ${at(TL[0].tot)}>${R.E[0].total}</div>`;
   crossX($('myPlay'));
-  $('mySteps').innerHTML=R.E[0].steps.map(s=>`<span class="fade" ${dl()}>${esc(s)}</span>`).join('');
+  $('mySteps').innerHTML=R.E[0].steps.map((x,i)=>`<span class="fade" ${at(TL[0].steps[i])}>${esc(x)}</span>`).join('');
+  $('myPlay').parentElement.style.cssText=spot(0);
+  $('myPlay').parentElement.classList.add('spotbox');
  }else if(v.phase==='pick'){
+  $('myPlay').parentElement.style.cssText='';
   const ns=v.my.picked?v.my.pick.n:selN, ss=v.my.picked?v.my.pick.s:selS;
   $('myPlay').innerHTML=[0,1].map(j=>ns[j]!=null?nc(v.my.h[ns[j]],'s tap','data-un="'+ns[j]+'"'):'<div class="slot">数字</div>').join('')+(ss>=0&&v.my.sp[ss]?spCard(v.my.sp[ss],'s tap','data-us="1"'):'<div class="slot sp">特殊</div>');
   if(ns.length===2){const F2=Object.assign({},v.field);if(ss>=0&&v.my.sp[ss])F2[v.my.sp[ss]]=(F2[v.my.sp[ss]]||0)+1;const pe=evalHand(ns.map(i=>v.my.h[i]),F2);
@@ -535,7 +548,17 @@ function render(v){
   const waiting=v.ready[0]&&!v.ready.every(x=>x);
   B.textContent=v.ready[0]?'待っています':(R.round>=ROUNDS?'結果へ':'次へ');B.disabled=v.ready[0];
   B.onclick=()=>{SND.play('tap');send({t:'next'})};
-  if(anim){SND.play('flip');setTimeout(()=>SND.play(R.w<0?'tie':R.w===0?'win':'lose'),900)}
+  if(anim){
+   const fin=$('guide').innerHTML;B.disabled=true;
+   SND.play('flip');
+   [...Array(v.n).keys()].slice(1).concat([0]).forEach(s=>{
+    calcTimers.push(setTimeout(()=>{$('guide').innerHTML=`<span style="color:${v.cols[s]}">●</span> <b>${s===0?'あなた':esc(v.names[s])}</b> の計算…<small>${R.common.length?`かぶった ${R.common.join('・')} は消えた`:'かぶりなし'}</small>`},TL[s].start*1000));
+    TL[s].steps.forEach(x=>calcTimers.push(setTimeout(()=>SND.play('tap'),x*1000)));
+    calcTimers.push(setTimeout(()=>SND.play(R.E[s].total?'join':'tie'),TL[s].tot*1000));
+   });
+   calcTimers.push(setTimeout(()=>{$('guide').innerHTML=`${R.smallWins?'小さい':'大きい'}方が勝ち！ `+[...Array(v.n).keys()].map(k=>`<span style="color:${v.cols[k]}">●</span>${R.E[k].total}`).join(' ')},(T-.2)*1000));
+   calcTimers.push(setTimeout(()=>{render(lastV);SND.play(R.w<0?'tie':R.w===0?'win':'lose')},(T+1.1)*1000));
+  }
  }else if(over){
   $('guide').innerHTML=v.host?'もう一度あそぶ？':'<small>ホストが「もう一度」を押すと次の試合</small>';
   B.textContent='もう一度';B.classList.toggle('hidden',!v.host);B.onclick=()=>send({t:'again'});

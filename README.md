@@ -40,4 +40,5 @@
 
 ## かぶリバース（Unity版）
 
-`unity/Kaburi/` に Unity 用の作り直し（CPU戦のみ・公開カードなし）があります。見た目は「なあ、これ✊やろうぜ」のカードデザインにそろえています。フォルダごと Unity プロジェクトの Assets にコピーして使います。入れ方は [unity/Kaburi/README.md](unity/Kaburi/README.md) を見てください。
+`unity/Kaburi/` に Unity 用の作り直し（2〜4人・CPU戦・公開カードなし）があります。見た目は「なあ、これ✊やろうぜ」のカードデザインにそろえています。フォルダごと Unity プロジェクトの Assets にコピーして使います。入れ方は [unity/Kaburi/README.md](unity/Kaburi/README.md) を見てください。
+ブラウザ版（WebGL）は `kaburi-unity/` にあり、スマホ（横向き）でも遊べます。Unity のメニュー「Tools > Kaburi > ブラウザ版をビルド」で作り直せます（出力先はプロジェクトの Builds/KaburiWeb）。

@@ -45,7 +45,9 @@ Kaburi/
     KaburiArt.cs      カードのマーク・サイコロの目・角丸・テーブルをコードで描く
     KaburiSfx.cs      効果音とBGM（音ファイルがなければコードで作る）
     KaburiLauncher.cs 起動用の入口  KaburiLauncher.Open(onExit)
-    KaburiBoot.cs     空のシーンに置くだけで遊べる確認用コンポーネント
+    KaburiBoot.cs     空のシーンに置くだけで遊べる確認用コンポーネント（ブラウザ版のシーン KaburiWeb では自動で起動）
+  Editor/
+    KaburiWebBuild.cs ブラウザ版（WebGL）をビルドするメニュー
   Resources/Kaburi/
     Audio/  効果音（「なあ、これ✊やろうぜ」と同じ音）
     Fonts/  丸ゴシック（M PLUS Rounded 1c・SIL Open Font License）
@@ -62,6 +64,11 @@ using RCJ.Games.Kaburi;
 
 KaburiLauncher.Open(onExit: () => { /* メニューに戻す処理 */ });
 ```
+
+## スマホで遊ぶ（ブラウザ版）
+
+- メニュー「Tools > Kaburi > ブラウザ版をビルド」で WebGL 版を作ります（出力先はプロジェクトの `Builds/KaburiWeb`）。中身をそのまま GitHub Pages などに置けば、スマホのブラウザで遊べます（横向き。縦向きだと「横向きにしてね」と出る）。
+- ビルドしたものは、このリポジトリの `kaburi-unity/` に置いてあります。
 
 ## メモ
 

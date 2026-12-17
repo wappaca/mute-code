@@ -454,6 +454,7 @@ namespace RCJ.Games.Kaburi
   Text _roundT, _multT, _timeT, _pill, _unseenT;
   readonly Text[] _scoreT = new Text[4], _statusT = new Text[4], _stepsT = new Text[4], _totT = new Text[4];
   readonly RectTransform[] _totBadge = new RectTransform[4], _miniHand = new RectTransform[4];
+  readonly Image[] _hl = new Image[4];
   RectTransform _fieldRoot, _banner, _numDeck, _spDeck, _potPaper;
   Text _potT, _potMultT;
   Text _numDeckT, _spDeckT;
@@ -554,6 +555,7 @@ namespace RCJ.Games.Kaburi
    for (int seat = 0; seat < _players; seat++)
    {
     float fw = seat == Me ? 560 : FrameW() - (Ops > 1 ? 8 : 0);
+    _hl[seat] = Box(s, "Spot", new Color(1, .86f, .4f, 0), P(seat == Me ? 700 : FrameX(seat), SeatY(seat) + (seat == Me ? -14 : 14)), new Vector2(fw + 10, 186), 24);
     var f = Img(s, "Frame", KaburiArt.RoundFrame(), new Color(1, 1, 1, .16f), P(seat == Me ? 700 : FrameX(seat), SeatY(seat)), new Vector2(fw, 148), 24);
     if (seat == Me || Ops == 1)
      Label(f.transform, seat == Me ? "あなたが\n出すカード" : "相手が\n出すカード", 12, new Color(1, 1, 1, .45f), new Vector2(-226, 0), new Vector2(90, 40), TextAnchor.MiddleCenter, true);
@@ -715,7 +717,7 @@ namespace RCJ.Games.Kaburi
    _phase = Phase.Deal;
    if (!_m.NextRound()) { ShowOver(); yield break; }
    for (int k = 0; k < 4; k++) _opPick[k] = null;
-   for (int s = 0; s < _players; s++) { _stepsT[s].text = ""; _totBadge[s].gameObject.SetActive(false); _statusT[s].text = ""; }
+   for (int s = 0; s < _players; s++) { _stepsT[s].text = ""; _totBadge[s].gameObject.SetActive(false); _statusT[s].text = ""; var hc = _hl[s].color; hc.a = 0; _hl[s].color = hc; }
    _banner.gameObject.SetActive(false);
    RefreshHud();
    SetPill("ラウンド " + _m.Round + "　<color=#F5A623>ポット " + (KaburiCards.PotBase[_m.Round - 1] + _m.Carry) + "点</color>" + (_m.Carry > 0 ? "（持ちこし込み）" : ""));
@@ -917,6 +919,8 @@ namespace RCJ.Games.Kaburi
    if (pop) StartCoroutine(Pop(_potPaper, .4f, .6f));
   }
 
+  static string ColorHex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c); }
+
   void SetPill(string s) { if (_pill != null) _pill.text = s; }
 
   void Decide()
@@ -1053,20 +1057,40 @@ namespace RCJ.Games.Kaburi
     yield return Wait(_players > 2 ? .4f : .55f);
    }
 
-   // 計算
-   SetPill("計算");
-   for (int s = 0; s < _players; s++)
+   // 計算：1人ずつ、ゆっくり見せる（ほかの人 → 自分の順）
+   float sp = AutoPlay ? .25f : 1f;
+   var calcOrder = Enumerable.Range(1, _players - 1).Concat(new[] { Me }).ToList();
+   foreach (int s in calcOrder)
    {
-    _stepsT[s].text = string.Join("　", r.E[s].Steps);
-    StartCoroutine(Fade(_stepsT[s], 0, 1, .3f));
+    SetPill("<color=#F5A623>" + WinName(s) + "</color> の計算");
+    StartCoroutine(Fade(_hl[s], 0, .28f, .25f));
+    StartCoroutine(Pop(_scoreT[s].transform.parent as RectTransform, .3f, .9f));
+    yield return Wait(.35f * sp);
+    var shown = new List<string>();
+    foreach (var step in r.E[s].Steps)
+    {
+     shown.Add(step);
+     _stepsT[s].text = string.Join("　→　", shown);
+     var c = _stepsT[s].color; c.a = 1; _stepsT[s].color = c;
+     StartCoroutine(Pop(_stepsT[s].rectTransform, .25f, .85f));
+     _sfx.Play("tap");
+     yield return Wait(.7f * sp);
+    }
     _totBadge[s].gameObject.SetActive(true);
     var cg = _totBadge[s].GetComponent<CanvasGroup>(); if (cg != null) cg.alpha = 1;
     _totT[s].text = r.E[s].Total.ToString(); _totT[s].lineSpacing = 1.05f;
-    StartCoroutine(Pop(_totBadge[s], .35f, .3f));
-    _sfx.Play("chip");
-    yield return Wait(_players > 2 ? .3f : .5f);
+    StartCoroutine(Pop(_totBadge[s], .45f, .2f));
+    _sfx.Play(r.E[s].Total == 0 ? "deny" : "chip");
+    yield return Wait(.8f * sp);
+    StartCoroutine(Fade(_hl[s], .28f, 0, .25f));
    }
-   yield return Wait(.3f);
+   // 勝負：数字をくらべる
+   var cmp = Enumerable.Range(0, _players).Select(k => "<color=" + ColorHex(SeatColor[k]) + ">●</color>" + r.E[k].Total).ToArray();
+   SetPill((r.SmallWins ? "小さい" : "大きい") + "方が勝ち！　" + string.Join("　", cmp));
+   if (r.Winner >= 0) { StartCoroutine(Fade(_hl[r.Winner], 0, .45f, .3f)); StartCoroutine(Pop(_totBadge[r.Winner], .5f, 1.6f)); }
+   _sfx.Play("whoosh");
+   yield return Wait(1.4f * sp);
+   if (r.Winner >= 0) StartCoroutine(Fade(_hl[r.Winner], .45f, 0, .6f));
 
    // 勝敗
    ShowBanner(r);

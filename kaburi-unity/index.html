@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#556077">
+<title>かぶリバース</title>
+<style>
+ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#556077;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+ #unity-canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;background:#556077;outline:none}
+ #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 18px system-ui,sans-serif;gap:16px}
+ #bar{width:min(60vw,360px);height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+ #fill{height:100%;width:0;background:#F5A623;border-radius:6px;transition:width .2s}
+ #rotate{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#556077;color:#fff;font:700 20px system-ui,sans-serif;text-align:center;z-index:10}
+ #rotate .ph{width:54px;height:90px;border:5px solid #F5A623;border-radius:12px;animation:rot 1.6s ease-in-out infinite}
+ @keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+ @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+ #fs{position:fixed;right:10px;bottom:10px;z-index:5;display:none;padding:8px 12px;border:0;border-radius:10px;background:rgba(27,34,63,.75);color:#fff;font:700 13px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loading"><div>かぶリバース</div><div id="bar"><div id="fill"></div></div><div id="pct">読み込み中…</div></div>
+<div id="rotate"><div class="ph"></div><div>スマホを横向きにしてね</div></div>
+<button id="fs">全画面</button>
+<script>
+ var buildUrl = "Build";
+ var config = {
+  dataUrl: buildUrl + "/KaburiWeb.data.unityweb",
+  frameworkUrl: buildUrl + "/KaburiWeb.framework.js.unityweb",
+  codeUrl: buildUrl + "/KaburiWeb.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "Right Click Jumpers",
+  productName: "かぶリバース",
+  productVersion: "1.0",
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+ };
+ var canvas = document.getElementById("unity-canvas");
+ document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+ var s = document.createElement("script");
+ s.src = buildUrl + "/KaburiWeb.loader.js";
+ s.onload = function(){
+  createUnityInstance(canvas, config, function(p){
+   document.getElementById("fill").style.width = (p * 100) + "%";
+   document.getElementById("pct").textContent = "読み込み中… " + Math.round(p * 100) + "%";
+  }).then(function(u){
+   document.getElementById("loading").style.display = "none";
+   var fs = document.getElementById("fs");
+   if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+    fs.style.display = "block";
+    fs.onclick = function(){ u.SetFullscreen(1); };
+    document.addEventListener("fullscreenchange", function(){ fs.style.display = document.fullscreenElement ? "none" : "block"; });
+   }
+  }).catch(function(m){ document.getElementById("pct").textContent = "読み込めませんでした: " + m; });
+ };
+ document.body.appendChild(s);
+</script>
+</body>
+</html>
