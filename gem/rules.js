@@ -25,7 +25,7 @@
   }
   /* 条件タイル9枚 */
   const CONDS = [];
-  for (const [t, k] of [[10, 3], [14, 2], [18, 1]]) for (let i = 0; i < 3; i++) CONDS.push({ t, req: shuf([0, 1, 2, 3, 4], sr).slice(0, k).sort() });
+  for (const [t, k] of [[26, 3], [27, 2], [28, 1]]) for (let i = 0; i < 3; i++) CONDS.push({ t, req: shuf([0, 1, 2, 3, 4], sr).slice(0, k).sort() });
 
   /* 盤の形：真ん中の条件タイルの5辺に通常タイル。隣どうしは真ん中の角（つなぎ目）で接する */
   const V = [...Array(5)].map((_, j) => u(90 + 72 * j).map(x => x * R));
