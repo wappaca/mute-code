@@ -88,17 +88,30 @@ function tileCanvas(d){
   g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=4;pent(g,S/2,S/2,S*.43);g.stroke();
   TILES[d].c.forEach((col,k)=>{const a=(90+72*k)*D,x=S/2+Math.cos(a)*S*.37,y=S/2-Math.sin(a)*S*.37;
     g.fillStyle=CSS[col];g.beginPath();g.arc(x,y,S*.075,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();icon(g,col,x,y+2,S*.105,15)});
-  const b=TILES[d].b;g.fillStyle=CSS[b];g.beginPath();g.arc(S/2,S*.45,S*.105,0,7);g.fill();icon(g,b,S/2,S*.455,S*.145,13);
-  g.fillStyle='#fff';g.font=`800 ${S*.1}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('+2',S/2,S*.64);
+  return c;
+}
+function bonusCanvas(b){
+  const S=256,c=cv2(S),g=c.getContext('2d');
+  g.fillStyle=CSS[b];g.beginPath();g.arc(S/2,S*.36,S*.26,0,7);g.fill();icon(g,b,S/2,S*.37,S*.36,13);
+  g.fillStyle='#fff';g.font=`800 ${S*.24}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('+2',S/2,S*.82);
+  return c;
+}
+function rotCanvas(){
+  const S=128,c=cv2(S),g=c.getContext('2d');g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=11;g.lineCap='round';
+  g.beginPath();g.arc(S/2,S/2,S*.32,-.4*Math.PI,1.25*Math.PI);g.stroke();
+  const a=-.4*Math.PI,x=S/2+Math.cos(a)*S*.32,y=S/2+Math.sin(a)*S*.32;
+  g.beginPath();g.moveTo(x+18,y-2);g.lineTo(x-6,y-16);g.lineTo(x-4,y+14);g.closePath();g.fill();
   return c;
 }
 function condCanvas(ci,sc,have){
   const S=512,c=cv2(S),g=c.getContext('2d');checker(g,S);
   g.fillStyle='#fff';pent(g,S/2,S/2,S*.41);g.fill();
   const cd=CONDS[ci],n=cd.req.length;
-  g.fillStyle='#2B2D3A';g.font=`800 ${S*.24}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(cd.t,S/2,S*.47);
-  g.fillStyle='#8A8D99';g.font=`800 ${S*.075}px Outfit, sans-serif`;g.fillText(sc,S/2,S*.29);
-  cd.req.forEach((col,i)=>{const x=S/2+(i-(n-1)/2)*S*.15,y=S*.68;g.globalAlpha=have.has(col)?1:.45;
+  const f=Math.min(1,sc/cd.t),cy=S*.45,r=S*.185;g.lineCap='round';
+  g.strokeStyle='#E4E2EA';g.lineWidth=S*.035;g.beginPath();g.arc(S/2,cy,r,0,7);g.stroke();
+  if(f>0){g.strokeStyle=f>=1?'#2E9E4F':'#D9A62E';g.beginPath();g.arc(S/2,cy,r,-Math.PI/2,-Math.PI/2+f*Math.PI*2);g.stroke()}
+  g.fillStyle='#2B2D3A';g.font=`800 ${S*.17}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(cd.t,S/2,cy+S*.01);
+  cd.req.forEach((col,i)=>{const x=S/2+(i-(n-1)/2)*S*.15,y=S*.72;g.globalAlpha=have.has(col)?1:.45;
     g.fillStyle=CSS[col];g.beginPath();g.arc(x,y,S*.062,0,7);g.fill();g.strokeStyle='#2B2D3A';g.lineWidth=4;g.stroke();icon(g,col,x,y+2,S*.085,16);g.globalAlpha=1});
   return c;
 }
@@ -106,8 +119,9 @@ function chipCanvas(id){
   const S=256,c=cv2(S),g=c.getContext('2d'),{c:col,n}=CHIPS[id];
   g.fillStyle=CSS[col];g.fillRect(0,0,S,S);
   g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=5;pent(g,S/2,S/2,S*.4);g.stroke();
-  icon(g,col,S/2,S*.43,S*.36,15);
-  g.fillStyle='#fff';g.font=`800 ${S*.2}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(n,S/2,S*.72);
+  g.globalAlpha=.42;icon(g,col,S/2,S*.53,S*.62,11);g.globalAlpha=1;
+  g.font=`800 ${S*.44}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=10;g.lineJoin='round';g.strokeStyle='rgba(0,0,0,.35)';g.strokeText(n,S/2,S*.56);g.fillStyle='#fff';g.fillText(n,S/2,S*.56);
   return c;
 }
 
@@ -139,6 +153,8 @@ const tileGeo=pentGeo(R*.985,TILE_H,.025),chipGeo=pentGeo(CHIP_R,CHIP_H,.015);
 const sideMat=new THREE.MeshStandardMaterial({color:0x1f2130,roughness:.5,metalness:.2});
 const tileTex=TILES.map(()=>null),chipTex=CHIPS.map(()=>null);
 const tTex=d=>tileTex[d]||(tileTex[d]=tex(tileCanvas(d)));
+const bonusTex=[],bTex=b=>bonusTex[b]||(bonusTex[b]=tex(bonusCanvas(b)));
+const hintMat=new THREE.MeshBasicMaterial({map:tex(rotCanvas()),transparent:true,opacity:.75,depthWrite:false});
 const cTex=id=>chipTex[id]||(chipTex[id]=tex(chipCanvas(id)));
 
 /* ===== 状態と表示 ===== */
@@ -158,8 +174,14 @@ function buildBoards(){
     const tiles=[];
     for(let i=0;i<5;i++){const m=new THREE.Mesh(tileGeo,[new THREE.MeshStandardMaterial({map:tTex(S.pl[s].tiles[i].d),color:0xb4b4bc,roughness:.45,metalness:.15}),sideMat]);
       m.position.set(C[i][0],0,-C[i][1]);m.castShadow=m.receiveShadow=true;m.userData={s,i};g.add(m);
-      const r0=S.pl[s].tiles[i].rot;tiles.push({m,yaw:(PHI[i]+126+72*r0)*D,rot:r0})}
-    boards.push({g,ring,cm,cc,ckey:'',tiles});
+      const r0=S.pl[s].tiles[i].rot,bn=new THREE.Mesh(new THREE.PlaneGeometry(.74,.74),new THREE.MeshBasicMaterial({map:bTex(TILES[S.pl[s].tiles[i].d].b),transparent:true}));
+      bn.rotation.x=-Math.PI/2;bn.position.set(C[i][0],TILE_H+.035,-C[i][1]+.02);g.add(bn);
+      let hint=null;if(s===mySeat){const o=[Math.cos(PHI[i]*D),Math.sin(PHI[i]*D)],dd=R+.2;hint=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),hintMat);
+        hint.rotation.x=-Math.PI/2;hint.position.set(C[i][0]+o[0]*dd,.02,-(C[i][1]+o[1]*dd));hint.userData={i};g.add(hint)}
+      tiles.push({m,yaw:(PHI[i]+126+72*r0)*D,rot:r0,hint})}
+    const js=V.map(v=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.33,.035,8,40),new THREE.MeshStandardMaterial({color:0x6b5a2e,emissive:0x000000,metalness:.6,roughness:.35}));
+      t.rotation.x=Math.PI/2;t.position.set(v[0],TILE_H+.05,-v[1]);g.add(t);return t});
+    boards.push({g,ring,cm,cc,ckey:'',tiles,js});
   }
 }
 function chipTarget(id){
@@ -203,6 +225,7 @@ function render(){
   if(boards.length!==N)buildBoards();
   for(let s=0;s<N;s++){const b=boards[s],pl=S.pl[s];
     pl.tiles.forEach((t,i)=>{const bt=b.tiles[i];let d=(t.rot-bt.rot+5)%5;bt.yaw+=d*72*D;bt.rot=t.rot});
+    b.js.forEach((t,j)=>{const on=G.jFilled(pl,j);t.material.color.set(on?0xffd86b:0x6b5a2e);t.material.emissive.set(on?0xb07a00:0x000000)});
     const sc=G.score(pl),have=new Set(G.gems(pl).map(x=>x.c)),key=sc+'|'+[...have].join();
     if(key!==b.ckey){b.ckey=key;const c=condCanvas(pl.cond,sc,have),g=b.cc.getContext('2d');g.clearRect(0,0,512,512);g.drawImage(c,0,0);b.cm.material[0].map.needsUpdate=true}}
   syncChips();updSpots();updReveal();updJanken();
@@ -253,6 +276,8 @@ function loop(){
       m.material[0].color.setScalar(dim?.4:1);
     });
     spotMeshes.forEach((m,i)=>{if(!(i%2))m.scale.setScalar(1+.08*Math.sin(now/200))});
+    if(boards[mySeat])boards[mySeat].tiles.forEach(t=>{if(t.hint)t.hint.visible=!over});
+    boards.forEach(b=>{if(b.js.every(t=>t.material.emissive.getHex()))b.js.forEach(t=>t.material.emissiveIntensity=1+.5*Math.sin(now/220));else b.js.forEach(t=>t.material.emissiveIntensity=1)});
     lamp.intensity+=((canPick&&S.pick[mySeat]<0?.9:0)-lamp.intensity)*.08;lamp.position.set(0,3,PORT?-1.55:-.7);
   }
   renderer.render(scene,cam);requestAnimationFrame(loop);
@@ -270,7 +295,7 @@ $('view').addEventListener('pointerup',e=>{
   if(spotHit){const sp=spotHit.object.userData.spot;act({t:'place',i:sp.i,k:sp.k});sfx('place');return}
   if(S.phase==='choose'&&S.need[mySeat]){const ms=[...chipMesh.values()].filter(m=>S.market.includes(m.userData.id));const h=ray.intersectObjects(ms)[0];
     if(h){const m=S.market.indexOf(h.object.userData.id);if(G.spots(S.pl[mySeat],CHIPS[S.market[m]].c).length){act({t:'choose',m});sfx('pick')}else sfx('no');return}}
-  const tl=ray.intersectObjects(boards[0]?boards[mySeat].tiles.map(t=>t.m):[])[0];
+  const tl=ray.intersectObjects(boards[0]?boards[mySeat].tiles.flatMap(t=>t.hint?[t.m,t.hint]:[t.m]):[])[0];
   if(tl){const i=tl.object.userData.i;if(G.nextRot(S.pl[mySeat],i)>=0){act({t:'rot',i});sfx('rot')}else sfx('no')}
 });
 document.querySelectorAll('#jkBtns button').forEach(b=>b.onclick=()=>{act({t:'hand',h:+b.dataset.h});sfx('pick')});
@@ -403,7 +428,7 @@ function sfx(k){if(!AC)return;
   else if(k==='lose')[392,330,262].forEach((f,i)=>tone(f,i*.16,.3,'sine',.08));
 }
 
-document.fonts&&document.fonts.load('800 40px Outfit').then(()=>{tileTex.forEach((t,i)=>{if(t){t.image=tileCanvas(i);t.needsUpdate=true}});chipTex.forEach((t,i)=>{if(t){t.image=chipCanvas(i);t.needsUpdate=true}});boards.forEach(b=>b.ckey='');render()});
+document.fonts&&document.fonts.load('800 40px Outfit').then(()=>{tileTex.forEach((t,i)=>{if(t){t.image=tileCanvas(i);t.needsUpdate=true}});bonusTex.forEach((t,i)=>{if(t){t.image=bonusCanvas(i);t.needsUpdate=true}});chipTex.forEach((t,i)=>{if(t){t.image=chipCanvas(i);t.needsUpdate=true}});boards.forEach(b=>b.ckey='');render()});
 resize();loop();
 }
 </script>

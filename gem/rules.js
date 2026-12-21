@@ -184,6 +184,7 @@
     const win = jk.who.filter(s => jk.hand[s] === w);
     jk.who.filter(s => jk.hand[s] !== w).forEach(s => S.lose[s] = true);
     if (win.length > 1) { jk.who = win; jk.hand.fill(-1); jk.show = null; S.phase = 'janken'; return true; }
+    if (jk.m < 0) { S.wins = [win[0]]; S.phase = 'over'; S.jkq = []; return true; }
     award(S, jk.m, win[0]);
     S.jkq.shift();
     return next(S);
@@ -199,11 +200,16 @@
   }
   function endPlace(S, rand = Math.random) {
     const ws = S.pl.map((p, s) => s).filter(s => wins(S.pl[s]));
-    if (ws.length) { const best = Math.max(...ws.map(s => score(S.pl[s]))); S.wins = ws.filter(s => score(S.pl[s]) === best); S.phase = 'over'; return; }
+    if (ws.length) {
+      const best = Math.max(...ws.map(s => score(S.pl[s]))), top = ws.filter(s => score(S.pl[s]) === best);
+      if (top.length === 1) { S.wins = top; S.phase = 'over'; return; }
+      /* 同じ点数で同時に達成したら、じゃんけんで決める */
+      S.jkq = [{ m: -1, who: top }]; S.jk = { m: -1, who: top.slice(), hand: Array(S.n).fill(-1), show: null }; S.phase = 'janken'; return;
+    }
     newRound(S, rand);
   }
   function rotate(S, s, i) {
-    if (S.phase === 'over') return false;
+    if (S.phase === 'over' || (S.jk && S.jk.m < 0)) return false;
     const pl = S.pl[s], r = nextRot(pl, i);
     if (r < 0) return false;
     pl.tiles[i].rot = r;
@@ -293,6 +299,6 @@
     return v;
   }
 
-  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, hand, jkResolve, place, rotate, todo, cpuStep, view, kAt };
+  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, jFilled, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, hand, jkResolve, place, rotate, todo, cpuStep, view, kAt };
   if (typeof module !== 'undefined') module.exports = api; else root.GEM = api;
 })(this);
