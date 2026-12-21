@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ペンタジェム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Outfit:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eef0f5;--acc:#d9b44a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d14;color:var(--ink);font:15px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;min-height:48px;padding:0 22px;cursor:pointer;background:var(--acc);color:#17130a;box-shadow:0 3px 0 #7d6420}
+button.sub{background:#242a38;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.5)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#lobby{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(5,6,10,.55);z-index:5}
+#lobby[hidden]{display:none}
+.lb{background:#141824;border:1px solid #2a3142;border-radius:22px;padding:24px 20px;width:min(94vw,360px);text-align:center}
+.lb h1{margin:0 0 18px;font:800 34px/1.1 "Outfit","M PLUS Rounded 1c",sans-serif;letter-spacing:.04em}
+.col{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;justify-content:center}
+.lb input{background:#0c0f17;color:var(--ink);flex:1;font:inherit;font-size:20px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;text-align:center;border:2px solid #343c4f;border-radius:14px;min-height:48px;padding:0 10px}
+.code{font:800 44px/1 "Outfit",sans-serif;letter-spacing:.16em;margin:0 0 10px}
+#members{list-style:none;padding:0;margin:14px 0;display:flex;gap:10px;justify-content:center}
+#members li{width:40px;height:40px;border-radius:50%;border:3px solid #fff3;display:grid;place-items:center;font:800 12px "Outfit",sans-serif;color:#0b0d14}
+#members li.me{border-color:#fff}
+.err{color:#ff7b7b;font-size:14px;min-height:1.4em;margin:10px 0 0}
+#end{position:fixed;inset:0;display:grid;justify-items:center;align-items:start;padding-top:9vh;z-index:4;pointer-events:none}
+#end[hidden]{display:none}
+#end div{text-align:center;pointer-events:auto}
+#end b{display:block;font:800 clamp(56px,14vw,120px)/1 "Outfit",sans-serif;letter-spacing:.06em;text-shadow:0 6px 30px rgba(0,0,0,.6);margin-bottom:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="end" hidden><div><b id="endT"></b><button id="bAgain">もう一度</button></div></div>
+<div id="lobby"><div class="lb">
+<h1>PENTA GEM</h1>
+<div id="lbMain" class="col">
+<button id="bCreate">部屋を作る</button>
+<div class="row"><input id="code" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="部屋コード"><button id="bJoin" class="sub">入る</button></div>
+<button id="bLocal" class="sub">CPUと遊ぶ</button>
+</div>
+<div id="lbRoom" hidden>
+<div id="codeWrap"><div id="rc" class="code"></div><button id="bCopy" class="sub">リンクをコピー</button></div>
+<ul id="members"></ul>
+<div class="row" id="cpuBtns"><button id="bCpuAdd" class="sub" aria-label="CPUを増やす">CPU +</button><button id="bCpuDel" class="sub" aria-label="CPUを減らす">CPU −</button></div>
+<p></p><button id="bStart">スタート</button>
+</div>
+<p id="lbErr" class="err"></p>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="./rules.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const G=window.GEM,{R,V,PHI,C,JP,JM,CHIPS,TILES,CONDS}=G;
+const D=Math.PI/180;
+const CSS=['#C62828','#1565C0','#2E7D32','#B07A00','#6A1B9A'];
+const SEAT=['#F4F1EA','#4DD0E1','#F48FB1','#FFB74D'];
+const ICON=[
+ 'M70 40 L170 40 L220 85 L120 190 L20 85 Z M20 85 L220 85 M70 40 L95 85 L120 40 L145 85 L170 40 M95 85 L120 190 L145 85 M45 85 L120 190 M195 85 L120 190',
+ 'M120 15 C140 60 190 100 190 135 C190 172 158 195 120 195 C82 195 50 172 50 135 C50 100 100 60 120 15 Z M120 70 C130 95 155 115 155 138 C155 158 140 170 120 170 C100 170 85 158 85 138 C85 115 110 95 120 70 Z M120 15 L120 70 M50 135 L85 138 M190 135 L155 138 M120 195 L120 170',
+ 'M60 25 L180 25 L210 55 L210 165 L180 195 L60 195 L30 165 L30 55 Z M90 70 L150 70 L165 85 L165 135 L150 150 L90 150 L75 135 L75 85 Z M60 25 L90 70 M180 25 L150 70 M210 55 L165 85 M210 165 L165 135 M180 195 L150 150 M60 195 L90 150 M30 165 L75 135 M30 55 L75 85',
+ 'M208 105 A88 88 0 1 0 32 105 A88 88 0 1 0 208 105 Z M165 105 L151.8 136.8 L120 150 L88.2 136.8 L75 105 L88.2 73.2 L120 60 L151.8 73.2 Z M165 105 L201.3 138.7 L151.8 136.8 L153.7 186.3 L120 150 L86.3 186.3 L88.2 136.8 L38.7 138.7 L75 105 L38.7 71.3 L88.2 73.2 L86.3 23.7 L120 60 L153.7 23.7 L151.8 73.2 L201.3 71.3 Z',
+ 'M120 190 C60 145 25 110 25 72 C25 42 48 22 75 22 C97 22 112 35 120 52 C128 35 143 22 165 22 C192 22 215 42 215 72 C215 110 180 145 120 190 Z M120 150 C85 123 65 103 65 80 C65 63 78 52 93 52 C106 52 115 60 120 70 C125 60 134 52 147 52 C162 52 175 63 175 80 C175 103 155 123 120 150 Z M120 52 L120 70 M120 190 L120 150 M25 72 L65 80 M215 72 L175 80'
+].map(s=>new Path2D(s));
+
+/* ===== 絵（キャンバスで描いてテクスチャにする） ===== */
+const pent=(g,cx,cy,r,rot=90)=>{g.beginPath();for(let k=0;k<5;k++){const a=(rot+72*k)*D;g.lineTo(cx+Math.cos(a)*r,cy-Math.sin(a)*r)}g.closePath()};
+function icon(g,c,x,y,size,lw=13,col='#fff'){g.save();g.translate(x,y);g.scale(size/240,size/240);g.translate(-120,-106);g.strokeStyle=col;g.lineWidth=lw;g.lineJoin='round';g.lineCap='round';g.stroke(ICON[c]);g.restore()}
+function checker(g,S){const q=S/22;for(let y=0;y<22;y++)for(let x=0;x<22;x++){g.fillStyle=(x+y)%2?'#25273A':'#30334A';g.fillRect(x*q,y*q,q+1,q+1)}}
+const cv2=S=>{const c=document.createElement('canvas');c.width=c.height=S;return c};
+const tex=c=>{const t=new THREE.CanvasTexture(c);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t};
+const P=(x,S)=>(x/R*.5+.5)*S; /* 盤の座標→キャンバス */
+function tileCanvas(d){
+  const S=512,c=cv2(S),g=c.getContext('2d');checker(g,S);
+  g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=4;pent(g,S/2,S/2,S*.43);g.stroke();
+  TILES[d].c.forEach((col,k)=>{const a=(90+72*k)*D,x=S/2+Math.cos(a)*S*.37,y=S/2-Math.sin(a)*S*.37;
+    g.fillStyle=CSS[col];g.beginPath();g.arc(x,y,S*.075,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();icon(g,col,x,y+2,S*.105,15)});
+  const b=TILES[d].b;g.fillStyle=CSS[b];g.beginPath();g.arc(S/2,S*.45,S*.105,0,7);g.fill();icon(g,b,S/2,S*.455,S*.145,13);
+  g.fillStyle='#fff';g.font=`800 ${S*.1}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('+2',S/2,S*.64);
+  return c;
+}
+function condCanvas(ci,sc,have){
+  const S=512,c=cv2(S),g=c.getContext('2d');checker(g,S);
+  g.fillStyle='#fff';pent(g,S/2,S/2,S*.41);g.fill();
+  const cd=CONDS[ci],n=cd.req.length;
+  g.fillStyle='#2B2D3A';g.font=`800 ${S*.24}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(cd.t,S/2,S*.47);
+  g.fillStyle='#8A8D99';g.font=`800 ${S*.075}px Outfit, sans-serif`;g.fillText(sc,S/2,S*.29);
+  cd.req.forEach((col,i)=>{const x=S/2+(i-(n-1)/2)*S*.15,y=S*.68;g.globalAlpha=have.has(col)?1:.45;
+    g.fillStyle=CSS[col];g.beginPath();g.arc(x,y,S*.062,0,7);g.fill();g.strokeStyle='#2B2D3A';g.lineWidth=4;g.stroke();icon(g,col,x,y+2,S*.085,16);g.globalAlpha=1});
+  return c;
+}
+function chipCanvas(id){
+  const S=256,c=cv2(S),g=c.getContext('2d'),{c:col,n}=CHIPS[id];
+  g.fillStyle=CSS[col];g.fillRect(0,0,S,S);
+  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=5;pent(g,S/2,S/2,S*.4);g.stroke();
+  icon(g,col,S/2,S*.43,S*.36,15);
+  g.fillStyle='#fff';g.font=`800 ${S*.2}px Outfit, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(n,S/2,S*.72);
+  return c;
+}
+
+/* ===== 3D ===== */
+const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0d14);scene.fog=new THREE.Fog(0x0b0d14,26,48);
+const cam=new THREE.PerspectiveCamera(40,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a1510,.55));
+const sun=new THREE.DirectionalLight(0xfff3e0,.9);sun.position.set(4,14,7);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
+const lamp=new THREE.PointLight(0xffe0a0,.0,9);scene.add(lamp);
+{ /* テーブル：深い緑のフェルトに金の縁 */
+  const fc=cv2(512),g=fc.getContext('2d'),gr=g.createRadialGradient(256,256,40,256,256,300);gr.addColorStop(0,'#1d3a31');gr.addColorStop(1,'#0e1d19');g.fillStyle=gr;g.fillRect(0,0,512,512);
+  for(let i=0;i<9000;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.03})`;g.fillRect(Math.random()*512,Math.random()*512,1,1)}
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(13,13,.4,64),[new THREE.MeshStandardMaterial({color:0x3a2a16,roughness:.6}),new THREE.MeshStandardMaterial({map:tex(fc),roughness:1}),new THREE.MeshStandardMaterial({color:0x3a2a16})]);
+  t.position.y=-.2;t.receiveShadow=true;scene.add(t);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(13,.12,10,96),new THREE.MeshStandardMaterial({color:0xb8913a,metalness:.8,roughness:.35}));rim.rotation.x=Math.PI/2;rim.position.y=.02;scene.add(rim);
+}
+function pentGeo(r,h,bev){
+  const sh=new THREE.Shape();for(let k=0;k<5;k++){const a=(90+72*k)*D;k?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:2});
+  const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/(2*r)+.5,p.getY(i)/(2*r)+.5);
+  geo.rotateX(-Math.PI/2);return geo;
+}
+const TILE_H=.12,CHIP_R=.27,CHIP_H=.08;
+const tileGeo=pentGeo(R*.985,TILE_H,.025),chipGeo=pentGeo(CHIP_R,CHIP_H,.015);
+const sideMat=new THREE.MeshStandardMaterial({color:0x1f2130,roughness:.5,metalness:.2});
+const tileTex=TILES.map(()=>null),chipTex=CHIPS.map(()=>null);
+const tTex=d=>tileTex[d]||(tileTex[d]=tex(tileCanvas(d)));
+const cTex=id=>chipTex[id]||(chipTex[id]=tex(chipCanvas(id)));
+
+/* ===== 状態と表示 ===== */
+let S=null,mode=null,mySeat=0,N=0,held=-1,peer=null,hostConn=null,conns=[],roomCode='',cpuN=0,lobbyN=1;
+const boards=[],chipMesh=new Map();
+let PORT=false;
+function slots(n){if(PORT)return n===2?[[0,2.7,1],[0,-5.2,.5]]:n===3?[[0,2.7,1],[-1.45,-5.2,.5],[1.45,-5.2,.5]]:[[0,2.7,1],[-2.35,-5.1,.42],[0,-5.9,.42],[2.35,-5.1,.42]];
+  return n===2?[[0,3.3,1],[0,-5.7,.62]]:n===3?[[0,3.3,1],[-5.3,-4.4,.62],[5.3,-4.4,.62]]:[[0,3.3,1],[-6.8,-1.4,.62],[0,-6.2,.62],[6.8,-1.4,.62]]}
+const rel=s=>(s-mySeat+N)%N;
+function bw(s,x,y,h){const [X,Z,k]=slots(N)[rel(s)];return new THREE.Vector3(X+k*x,k*h,Z-k*y)}
+function buildBoards(){
+  boards.forEach(b=>scene.remove(b.g));boards.length=0;chipMesh.forEach(m=>scene.remove(m));chipMesh.clear();
+  for(let s=0;s<N;s++){
+    const [X,Z,k]=slots(N)[rel(s)],g=new THREE.Group();g.position.set(X,0,Z);g.scale.setScalar(k);scene.add(g);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(2.78,2.9,80),new THREE.MeshBasicMaterial({color:SEAT[s],transparent:true,opacity:.25}));ring.rotation.x=-Math.PI/2;ring.position.y=.01;g.add(ring);
+    const cc=cv2(512),cm=new THREE.Mesh(tileGeo,[new THREE.MeshStandardMaterial({map:tex(cc),roughness:.55}),sideMat]);cm.castShadow=cm.receiveShadow=true;g.add(cm);
+    const tiles=[];
+    for(let i=0;i<5;i++){const m=new THREE.Mesh(tileGeo,[new THREE.MeshStandardMaterial({map:tTex(S.pl[s].tiles[i].d),color:0xb4b4bc,roughness:.45,metalness:.15}),sideMat]);
+      m.position.set(C[i][0],0,-C[i][1]);m.castShadow=m.receiveShadow=true;m.userData={s,i};g.add(m);
+      const r0=S.pl[s].tiles[i].rot;tiles.push({m,yaw:(PHI[i]+126+72*r0)*D,rot:r0})}
+    boards.push({g,ring,cm,cc,ckey:'',tiles});
+  }
+}
+function chipTarget(id){
+  const m=S.market.indexOf(id);
+  if(m>=0){const t=performance.now()/600+m;return PORT?{p:new THREE.Vector3((m-2)*1.08,.5+Math.sin(t)*.05,-1.55),k:1.25,y:0}:{p:new THREE.Vector3((m-2)*1.3,.5+Math.sin(t)*.05,-.7),k:1.55,y:0}}
+  for(let s=0;s<N;s++){const pl=S.pl[s];for(let i=0;i<5;i++){const k=pl.tiles[i].g.indexOf(id);if(k<0)continue;
+    const p=(k+pl.tiles[i].rot)%5,j=JP[i][p],q=j===undefined?G.posPt(i,p,R*.74):V[j];
+    const sc=slots(N)[rel(s)][2];return{p:bw(s,q[0],q[1],TILE_H+.06),k:sc,y:0}}}
+  return null;
+}
+function syncChips(){
+  const live=new Set([...S.market.filter(x=>x>=0),...S.pl.flatMap(p=>p.tiles.flatMap(t=>t.g.filter(x=>x>=0)))]);
+  live.forEach(id=>{if(!chipMesh.has(id)){const m=new THREE.Mesh(chipGeo,[new THREE.MeshStandardMaterial({map:cTex(id),roughness:.35,metalness:.1}),new THREE.MeshStandardMaterial({color:CSS[CHIPS[id].c],roughness:.4})]);
+    m.castShadow=true;m.userData={id};const t=chipTarget(id);m.position.copy(t.p).add(new THREE.Vector3(0,6,-4));m.scale.setScalar(t.k);scene.add(m);chipMesh.set(id,m)}});
+  chipMesh.forEach((m,id)=>{if(!live.has(id)){m.userData.gone=true}});
+}
+function render(){
+  if(!S)return;
+  if(boards.length!==N)buildBoards();
+  for(let s=0;s<N;s++){const b=boards[s],pl=S.pl[s];
+    pl.tiles.forEach((t,i)=>{const bt=b.tiles[i];let d=(t.rot-bt.rot+5)%5;bt.yaw+=d*72*D;bt.rot=t.rot});
+    const sc=G.score(pl),have=new Set(G.gems(pl).map(x=>x.c)),key=sc+'|'+[...have].join();
+    if(key!==b.ckey){b.ckey=key;const c=condCanvas(pl.cond,sc,have),g=b.cc.getContext('2d');g.clearRect(0,0,512,512);g.drawImage(c,0,0);b.cm.material[0].map.needsUpdate=true}}
+  syncChips();updSpots();
+  const over=S.win>=0;$('end').hidden=!over;
+  if(over){$('endT').textContent=S.win===mySeat?'WIN!':'LOSE';$('endT').style.color=S.win===mySeat?'#ffd86b':SEAT[S.win];$('bAgain').hidden=mode==='guest';if(held>=0)held=-1}
+}
+
+/* 置ける場所の光る輪 */
+const spotMeshes=[];const spotMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9});
+const hitMat=new THREE.MeshBasicMaterial({visible:false});
+function updSpots(){
+  spotMeshes.forEach(m=>scene.remove(m));spotMeshes.length=0;
+  if(!S||held<0||S.market[held]<0||G.cur(S)!==mySeat||S.win>=0){held=-1;return}
+  const pl=S.pl[mySeat],seen=new Set();
+  for(const sp of G.spots(pl,CHIPS[S.market[held]].c)){
+    const key=sp.j>=0?'j'+sp.j:sp.i+'_'+sp.k;if(seen.has(key))continue;seen.add(key);
+    const p=(sp.k+pl.tiles[sp.i].rot)%5,q=sp.j>=0?V[sp.j]:G.posPt(sp.i,p,R*.74),w=bw(mySeat,q[0],q[1],TILE_H+.05);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,8,40),spotMat);ring.rotation.x=Math.PI/2;ring.position.copy(w);
+    const hit=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.2,20),hitMat);hit.position.copy(w);hit.userData={spot:sp};
+    scene.add(ring,hit);spotMeshes.push(ring,hit);
+  }
+}
+
+/* カメラ */
+const look=new THREE.Vector3(0,0,.6);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();PORT=cam.aspect<.8;
+  if(PORT){const k=Math.max(1,.5/cam.aspect);look.set(0,0,-1.1);cam.position.set(0,18.4*k,4.6*k).add(look)}
+  else{look.set(0,0,.6);const k=Math.max(1,1.35/cam.aspect),far=(N||4)===2?1:1.1;cam.position.set(0,10.8*k*far,10.1*k*far).add(look)}
+  cam.lookAt(look);const d=cam.position.distanceTo(look);scene.fog.near=d*1.3;scene.fog.far=d*2.8;
+  boards.forEach((b,s)=>{const [X,Z,k]=slots(N)[rel(s)];b.g.position.set(X,0,Z);b.g.scale.setScalar(k)})}
+addEventListener('resize',resize);
+
+/* 毎フレーム */
+const tmp=new THREE.Vector3();
+function loop(){
+  const now=performance.now();
+  if(S){
+    boards.forEach((b,s)=>{b.tiles.forEach(t=>{t.m.rotation.y+=(t.yaw-t.m.rotation.y)*.18});
+      const on=S.win<0?G.cur(S)===s:S.win===s;b.ring.material.opacity+=((on?.55+.3*Math.sin(now/250):.18)-b.ring.material.opacity)*.15});
+    chipMesh.forEach((m,id)=>{
+      if(m.userData.gone){m.scale.multiplyScalar(.85);m.position.y+=.05;if(m.scale.x<.02){scene.remove(m);chipMesh.delete(id)}return}
+      const t=chipTarget(id);if(!t)return;
+      if(S.market.indexOf(id)===held&&held>=0)t.p.y+=.45;
+      const d=m.position.distanceTo(t.p);tmp.copy(t.p);if(d>.15)tmp.y+=Math.min(2,d*.35);
+      m.position.lerp(tmp,.16);m.scale.setScalar(m.scale.x+(t.k-m.scale.x)*.15);
+      const mk=S.market.indexOf(id);const dim=mk>=0&&G.cur(S)===mySeat&&!G.spots(S.pl[mySeat],CHIPS[id].c).length&&S.win<0;
+      m.material[0].color.setScalar(dim?.35:1);
+    });
+    spotMeshes.forEach((m,i)=>{if(!(i%2))m.scale.setScalar(1+.08*Math.sin(now/200))});
+    const c=S.win<0?G.cur(S):S.win;if(c!==undefined){const [X,Z]=slots(N)[rel(c)];lamp.position.set(X,3,Z);lamp.intensity+=(.9-lamp.intensity)*.05}
+  }
+  renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+
+/* ===== 操作 ===== */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+let downAt=null;
+$('view').addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+$('view').addEventListener('pointerup',e=>{
+  if(!S||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>12)return;downAt=null;
+  mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,cam);
+  if(S.win>=0)return;
+  const spotHit=ray.intersectObjects(spotMeshes.filter((m,i)=>i%2))[0];
+  if(spotHit){const sp=spotHit.object.userData.spot;act({t:'take',m:held,i:sp.i,k:sp.k});held=-1;updSpots();sfx('place');return}
+  if(G.cur(S)===mySeat){const ms=[...chipMesh.values()].filter(m=>S.market.includes(m.userData.id));const h=ray.intersectObjects(ms)[0];
+    if(h){const m=S.market.indexOf(h.object.userData.id);if(G.spots(S.pl[mySeat],CHIPS[S.market[m]].c).length){held=held===m?-1:m;sfx('pick');updSpots()}else sfx('no');return}}
+  const tl=ray.intersectObjects(boards[0]?boards[mySeat].tiles.map(t=>t.m):[])[0];
+  if(tl){const i=tl.object.userData.i;if(G.nextRot(S.pl[mySeat],i)>=0){act({t:'rot',i});sfx('rot')}else sfx('no');return}
+  if(held>=0){held=-1;updSpots()}
+});
+function act(a){
+  if(mode==='guest'){hostConn&&hostConn.send(a);return}
+  hostAct(mySeat,a);
+}
+
+/* ===== ホスト：ゲームを進める ===== */
+let seatType=[];
+function hostAct(s,a){
+  if(!S)return;let ok=false;
+  if(a.t==='take')ok=G.take(S,s,a.m|0,a.i|0,a.k|0);
+  else if(a.t==='rot')ok=G.rotate(S,s,a.i|0);
+  if(ok)pushState();
+}
+let cpuTimer=0;
+function pushState(){
+  const snap=JSON.parse(JSON.stringify(S));snap.bag=snap.bag.map(()=>0);
+  conns.forEach(c=>{if(c.online)try{c.conn.send({t:'st',s:snap})}catch(x){}});
+  if(S.last&&S.last.s!==mySeat)sfx('place');S.last=null;
+  render();
+  clearTimeout(cpuTimer);
+  if(S.win<0&&seatType[G.cur(S)]==='cpu')cpuTimer=setTimeout(()=>{G.cpuPlay(S,G.cur(S));pushState()},900+Math.random()*500);
+  if(S.win>=0)sfx(S.win===mySeat?'win':'lose');
+}
+function hostStart(){
+  const list=seatList();N=list.length;seatType=list;S=G.newGame(N);
+  conns.forEach(c=>{if(c.online)c.conn.send({t:'go',n:N,seat:c.seat})});
+  $('lobby').hidden=true;buildBoards();resize();pushState();
+}
+$('bAgain').onclick=()=>{if(mode==='guest')return;held=-1;S=G.newGame(N);buildBoards();conns.forEach(c=>{if(c.online)c.conn.send({t:'go',n:N,seat:c.seat})});pushState()};
+
+/* ===== ロビーと通信（PeerJS / WebRTC） ===== */
+const PFX='pentagem-v1-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]},debug:0};
+function mkPeer(id){return new Promise((res,rej)=>{let p;try{p=id?new Peer(id,ICE):new Peer(ICE)}catch(e){rej({type:'no_peerjs'});return}
+  let done=false;const t=setTimeout(()=>{if(!done){done=true;try{p.destroy()}catch(x){}rej({type:'timeout'})}},12000);
+  p.on('open',()=>{if(done)return;done=true;clearTimeout(t);res(p)});
+  p.on('error',e=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch(x){}rej(e||{type:'error'})})})}
+const lbErr=t=>$('lbErr').textContent=t;
+const NETMSG={no_peerjs:'通信を読み込めませんでした',timeout:'つながりませんでした','peer-unavailable':'部屋が見つかりません',network:'ネットワークにつながっていません'};
+function seatList(){
+  if(mode==='local')return['human',...Array(Math.max(1,cpuN)).fill('cpu')];
+  if(mode==='host'){const g=conns.filter(c=>c.online).length;return['human',...Array(g).fill('human'),...Array(Math.min(cpuN,3-g)).fill('cpu')]}
+  return Array(lobbyN).fill('human');
+}
+function members(){
+  const list=seatList();
+  $('codeWrap').hidden=mode==='local';
+  $('members').innerHTML=list.map((t,i)=>`<li class="${i===mySeat?'me':''}" style="background:${SEAT[i]}">${t==='cpu'?'CPU':''}</li>`).join('');
+  $('cpuBtns').hidden=mode==='guest';$('bCpuAdd').disabled=list.length>=4;$('bCpuDel').disabled=mode==='local'?list.length<=2:!list.includes('cpu');
+  $('bStart').hidden=mode==='guest';$('bStart').disabled=list.length<2;
+}
+function showRoom(){$('lbMain').hidden=true;$('lbRoom').hidden=false;$('rc').textContent=roomCode;members()}
+function lobbySend(){const n=seatList().length;conns.forEach(c=>{if(c.online)c.conn.send({t:'lobby',n})});members()}
+async function createRoom(){
+  lbErr('…');
+  for(let i=0;i<5&&!peer;i++){roomCode=[...Array(5)].map(()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');try{peer=await mkPeer(PFX+roomCode)}catch(e){if(e.type!=='unavailable-id'){lbErr(NETMSG[e.type]||'通信エラー');return}}}
+  if(!peer){lbErr('部屋を作れませんでした');return}
+  mode='host';mySeat=0;lbErr('');showRoom();
+  peer.on('connection',conn=>{
+    const c={conn,seat:-1,online:false};
+    conn.on('open',()=>{
+      if(S){conn.send({t:'full'});setTimeout(()=>conn.close(),500);return}
+      const g=conns.filter(x=>x.online).length;
+      if(g>=3){conn.send({t:'full'});setTimeout(()=>conn.close(),500);return}
+      c.online=true;c.seat=g+1;conns.push(c);cpuN=Math.min(cpuN,4-(g+2));
+      conn.send({t:'seat',seat:c.seat});lobbySend();
+    });
+    conn.on('data',d=>{if(d&&typeof d==='object'&&S&&(d.t==='take'||d.t==='rot'))hostAct(c.seat,d)});
+    conn.on('close',()=>{
+      c.online=false;
+      if(!S){conns=conns.filter(x=>x.online);conns.forEach((x,i)=>{x.seat=i+1;x.conn.send({t:'seat',seat:i+1})});lobbySend();return}
+      seatType[c.seat]='cpu';pushState();
+    });
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
+}
+async function joinRoom(code){
+  code=code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+  if(code.length!==5){lbErr('5文字のコード');return}
+  lbErr('…');
+  try{peer=await mkPeer(null)}catch(e){lbErr(NETMSG[e.type]||'通信エラー');return}
+  peer.on('error',e=>{if(!S)lbErr(NETMSG[e.type]||'通信エラー')});
+  const conn=peer.connect(PFX+code,{reliable:true});
+  conn.on('open',()=>{hostConn=conn;mode='guest';roomCode=code;lbErr('');showRoom()});
+  conn.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(d.t==='seat'){mySeat=d.seat|0;members();return}
+    if(d.t==='lobby'){lobbyN=Math.min(4,Math.max(1,d.n|0));members();return}
+    if(d.t==='full'){lbErr('入れませんでした');return}
+    if(d.t==='go'){N=d.n|0;mySeat=d.seat|0;S=null;boards.forEach(b=>scene.remove(b.g));boards.length=0;$('lobby').hidden=true;resize();return}
+    if(d.t==='st'&&d.s&&Array.isArray(d.s.pl)){const fresh=!S;S=d.s;if(fresh||boards.length!==N)buildBoards();
+      if(S.last&&S.last.s!==mySeat)sfx('place');render();if(S.win>=0)sfx(S.win===mySeat?'win':'lose')}
+  });
+  conn.on('close',()=>{lbErr('切れました');$('lobby').hidden=false;$('lbMain').hidden=false;$('lbRoom').hidden=true});
+}
+$('bCreate').onclick=()=>{audio();createRoom()};
+$('bJoin').onclick=()=>{audio();joinRoom($('code').value)};
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter'){audio();joinRoom($('code').value)}});
+$('bLocal').onclick=()=>{audio();mode='local';cpuN=1;mySeat=0;$('lbMain').hidden=true;$('lbRoom').hidden=false;members()};
+$('bCpuAdd').onclick=()=>{cpuN=Math.min(3,(mode==='local'?Math.max(1,cpuN):cpuN)+1);mode==='host'?lobbySend():members()};
+$('bCpuDel').onclick=()=>{cpuN=Math.max(mode==='local'?1:0,cpuN-1);mode==='host'?lobbySend():members()};
+$('bStart').onclick=()=>{audio();hostStart()};
+$('bCopy').onclick=()=>{const l=location.origin+location.pathname+'?room='+roomCode;try{navigator.clipboard.writeText(l).then(()=>$('bCopy').textContent='コピーしました ✓',()=>{})}catch(x){}};
+{const r=new URLSearchParams(location.search).get('room');if(r)$('code').value=r.toUpperCase().slice(0,5)}
+
+/* ===== 音（小さな合成音） ===== */
+let AC=null;function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(x){}}
+function tone(f,t0,d,type='sine',v=.12){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d+.02)}
+function sfx(k){if(!AC)return;
+  if(k==='pick')tone(880,0,.08,'triangle');
+  else if(k==='place'){tone(1320,0,.12,'sine',.1);tone(1980,.03,.18,'sine',.06)}
+  else if(k==='rot')tone(420,0,.07,'triangle',.08);
+  else if(k==='no')tone(160,0,.12,'square',.04);
+  else if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.12));
+  else if(k==='lose')[392,330,262].forEach((f,i)=>tone(f,i*.16,.3,'sine',.08));
+}
+
+document.fonts&&document.fonts.load('800 40px Outfit').then(()=>{tileTex.forEach((t,i)=>{if(t){t.image=tileCanvas(i);t.needsUpdate=true}});chipTex.forEach((t,i)=>{if(t){t.image=chipCanvas(i);t.needsUpdate=true}});boards.forEach(b=>b.ckey='');render()});
+resize();loop();
+}
+</script>
+</body>
+</html>
