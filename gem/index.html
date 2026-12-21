@@ -31,17 +31,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #end[hidden]{display:none}
 #end div{text-align:center;pointer-events:auto}
 #end b{display:block;font:800 clamp(56px,14vw,120px)/1 "Outfit",sans-serif;letter-spacing:.06em;text-shadow:0 6px 30px rgba(0,0,0,.6);margin-bottom:18px}
-#jk{position:fixed;left:0;right:0;bottom:7vh;display:flex;justify-content:center;z-index:4;pointer-events:none}
-#jk[hidden],#jkBtns[hidden],#jkShow[hidden]{display:none}
-#jkBtns,#jkShow{display:flex;gap:14px;pointer-events:auto}
-#jkBtns button{width:84px;height:84px;font-size:44px;padding:0;border-radius:50%;background:#f4f1ea;box-shadow:0 4px 0 #9a9384}
-#jkShow span{width:84px;height:84px;font-size:44px;border-radius:50%;background:#f4f1ea;display:grid;place-items:center;border:5px solid}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="jk" hidden><div id="jkBtns"><button data-h="0" aria-label="グー">✊</button><button data-h="1" aria-label="チョキ">✌️</button><button data-h="2" aria-label="パー">✋</button></div><div id="jkShow" hidden></div></div>
 <div id="end" hidden><div><b id="endT"></b><button id="bAgain">もう一度</button></div></div>
 <div id="lobby"><div class="lb">
 <h1>PENTA GEM</h1>
@@ -179,9 +173,7 @@ function buildBoards(){
       let hint=null;if(s===mySeat){const o=[Math.cos(PHI[i]*D),Math.sin(PHI[i]*D)],dd=R+.2;hint=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),hintMat);
         hint.rotation.x=-Math.PI/2;hint.position.set(C[i][0]+o[0]*dd,.02,-(C[i][1]+o[1]*dd));hint.userData={i};g.add(hint)}
       tiles.push({m,yaw:(PHI[i]+126+72*r0)*D,rot:r0,hint})}
-    const js=V.map(v=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.33,.035,8,40),new THREE.MeshStandardMaterial({color:0x6b5a2e,emissive:0x000000,metalness:.6,roughness:.35}));
-      t.rotation.x=Math.PI/2;t.position.set(v[0],TILE_H+.05,-v[1]);g.add(t);return t});
-    boards.push({g,ring,cm,cc,ckey:'',tiles,js});
+    boards.push({g,ring,cm,cc,ckey:'',tiles});
   }
 }
 function chipTarget(id){
@@ -212,23 +204,32 @@ function updReveal(){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.42*t.k/1.25+.13*(n-1),.05,8,48),new THREE.MeshBasicMaterial({color:SEAT[s]}));
     ring.rotation.x=Math.PI/2;ring.position.copy(t.p).setY(.08);scene.add(ring);revMeshes.push(ring)});
 }
-const HANDS=['✊','✌️','✋'];
-function updJanken(){
-  const box=$('jk'),me=G.todo(S,mySeat)==='hand';
-  if(S.phase==='jkshow'&&S.jk){box.hidden=false;$('jkBtns').hidden=true;
-    $('jkShow').innerHTML=S.jk.who.map(s=>`<span style="border-color:${SEAT[s]}">${HANDS[S.jk.show[s]]}</span>`).join('');$('jkShow').hidden=false;return}
-  if(me){box.hidden=false;$('jkBtns').hidden=false;$('jkShow').hidden=true;return}
-  box.hidden=true;
+/* ルーレット：かぶったチップのまわりを色が回って、止まったところの人が取る */
+const RL_MS=1800;let rlStart=0,rlKey='',rlLast=-1;const rlMeshes=[];
+function rlIndex(r,t){const n=r.who.length,w=r.who.indexOf(r.win),K=3*n*2+w,x=Math.min(1,t/RL_MS);return Math.floor(K*(1-Math.pow(1-x,2.4))+1e-6)%n}
+function updRoulette(){
+  const key=S.phase==='roulette'&&S.rl?JSON.stringify(S.rl):'';
+  if(key!==rlKey){rlKey=key;rlStart=performance.now();rlLast=-1;rlMeshes.forEach(m=>scene.remove(m));rlMeshes.length=0;
+    if(key)S.rl.forEach(r=>{if(r.m<0)return;const t=chipTarget(S.market[r.m]);if(!t)return;
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.42*t.k/1.25,.08,10,48),new THREE.MeshBasicMaterial({color:0xffffff}));
+      ring.rotation.x=Math.PI/2;ring.position.copy(t.p).setY(.1);ring.userData={r};scene.add(ring);rlMeshes.push(ring)})}
+}
+function tickRoulette(now){
+  if(!rlKey||!S.rl)return null;
+  const t=now-rlStart;let step=-1;
+  rlMeshes.forEach(m=>{const r=m.userData.r,i=rlIndex(r,t);m.material.color.set(SEAT[r.who[i]]);m.scale.setScalar(t>=RL_MS?1.15+.08*Math.sin(now/120):1)});
+  const r0=S.rl[0],i0=rlIndex(r0,t),k=Math.floor(t/40);
+  if(t<RL_MS){const st=r0.who[i0];if(st!==rlLast){rlLast=st;sfx('tick')}}else if(rlLast!==-9){rlLast=-9;sfx('open')}
+  return r0.m<0?r0.who[i0]:null;
 }
 function render(){
   if(!S)return;
   if(boards.length!==N)buildBoards();
   for(let s=0;s<N;s++){const b=boards[s],pl=S.pl[s];
     pl.tiles.forEach((t,i)=>{const bt=b.tiles[i];let d=(t.rot-bt.rot+5)%5;bt.yaw+=d*72*D;bt.rot=t.rot});
-    b.js.forEach((t,j)=>{const on=G.jFilled(pl,j);t.material.color.set(on?0xffd86b:0x6b5a2e);t.material.emissive.set(on?0xb07a00:0x000000)});
     const sc=G.score(pl),have=new Set(G.gems(pl).map(x=>x.c)),key=sc+'|'+[...have].join();
     if(key!==b.ckey){b.ckey=key;const c=condCanvas(pl.cond,sc,have),g=b.cc.getContext('2d');g.clearRect(0,0,512,512);g.drawImage(c,0,0);b.cm.material[0].map.needsUpdate=true}}
-  syncChips();updSpots();updReveal();updJanken();
+  syncChips();updSpots();updReveal();updRoulette();
   const over=S.phase==='over';$('end').hidden=!over;
   if(over){const w=S.wins.includes(mySeat);$('endT').textContent=w?'WIN!':'LOSE';$('endT').style.color=w?'#ffd86b':SEAT[S.wins[0]];$('bAgain').hidden=mode==='guest'}
 }
@@ -263,9 +264,9 @@ const tmp=new THREE.Vector3();
 function loop(){
   const now=performance.now();
   if(S){
-    const over=S.phase==='over';
+    const over=S.phase==='over',fin=tickRoulette(now);
     boards.forEach((b,s)=>{b.tiles.forEach(t=>{t.m.rotation.y+=(t.yaw-t.m.rotation.y)*.18});
-      const on=over?S.wins.includes(s):G.todo(S,s)!=='';b.ring.material.opacity+=((on?.55+.3*Math.sin(now/250):.15)-b.ring.material.opacity)*.15});
+      const on=fin!==null?fin===s:over?S.wins.includes(s):G.todo(S,s)!=='';b.ring.material.opacity+=((on?.55+.3*Math.sin(now/250):.15)-b.ring.material.opacity)*.15});
     const canPick=S.phase==='choose'&&S.need[mySeat];
     chipMesh.forEach((m,id)=>{
       if(m.userData.gone){m.scale.multiplyScalar(.85);m.position.y+=.05;if(m.scale.x<.02){scene.remove(m);chipMesh.delete(id)}return}
@@ -277,7 +278,6 @@ function loop(){
     });
     spotMeshes.forEach((m,i)=>{if(!(i%2))m.scale.setScalar(1+.08*Math.sin(now/200))});
     if(boards[mySeat])boards[mySeat].tiles.forEach(t=>{if(t.hint)t.hint.visible=!over});
-    boards.forEach(b=>{if(b.js.every(t=>t.material.emissive.getHex()))b.js.forEach(t=>t.material.emissiveIntensity=1+.5*Math.sin(now/220));else b.js.forEach(t=>t.material.emissiveIntensity=1)});
     lamp.intensity+=((canPick&&S.pick[mySeat]<0?.9:0)-lamp.intensity)*.08;lamp.position.set(0,3,PORT?-1.55:-.7);
   }
   renderer.render(scene,cam);requestAnimationFrame(loop);
@@ -298,7 +298,6 @@ $('view').addEventListener('pointerup',e=>{
   const tl=ray.intersectObjects(boards[0]?boards[mySeat].tiles.flatMap(t=>t.hint?[t.m,t.hint]:[t.m]):[])[0];
   if(tl){const i=tl.object.userData.i;if(G.nextRot(S.pl[mySeat],i)>=0){act({t:'rot',i});sfx('rot')}else sfx('no')}
 });
-document.querySelectorAll('#jkBtns button').forEach(b=>b.onclick=()=>{act({t:'hand',h:+b.dataset.h});sfx('pick')});
 function act(a){
   if(mode==='guest'){
     /* 自分の選択はすぐ見た目に出す（確定はホスト） */
@@ -314,7 +313,6 @@ function hostAct(s,a){
   if(a.t==='choose')ok=G.choose(S,s,a.m|0);
   else if(a.t==='place')ok=G.place(S,s,a.i|0,a.k|0);
   else if(a.t==='rot')ok=G.rotate(S,s,a.i|0);
-  else if(a.t==='hand')ok=G.hand(S,s,a.h|0);
   if(ok)pushState();
 }
 let tick=0,lastPhase='';
@@ -323,7 +321,7 @@ function pushState(){
   phaseSfx(S);render();
   clearTimeout(tick);
   if(S.phase==='reveal'){tick=setTimeout(()=>{G.resolve(S);pushState()},1500);return}
-  if(S.phase==='jkshow'){tick=setTimeout(()=>{G.jkResolve(S);pushState()},1500);return}
+  if(S.phase==='roulette'){tick=setTimeout(()=>{G.rlDone(S);pushState()},RL_MS+700);return}
   if(S.phase==='over')return;
   const cpu=[...Array(N).keys()].filter(s=>seatType[s]==='cpu'&&G.todo(S,s));
   if(cpu.length){const s=cpu[Math.floor(Math.random()*cpu.length)];tick=setTimeout(()=>{G.cpuStep(S,s);pushState()},500+Math.random()*700)}
@@ -422,6 +420,7 @@ function sfx(k){if(!AC)return;
   if(k==='pick')tone(880,0,.08,'triangle');
   else if(k==='place'){tone(1320,0,.12,'sine',.1);tone(1980,.03,.18,'sine',.06)}
   else if(k==='rot')tone(420,0,.07,'triangle',.08);
+  else if(k==='tick')tone(1500,0,.03,'square',.03);
   else if(k==='open'){tone(660,0,.1,'triangle',.1);tone(990,.08,.16,'triangle',.1)}
   else if(k==='no')tone(160,0,.12,'square',.04);
   else if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.12));

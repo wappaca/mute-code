@@ -114,7 +114,7 @@
   function newGame(n, rand = Math.random) {
     const S = { n, pl: deal(n, rand), bag: shuf([...CHIPS.keys()], rand), disc: [], market: [-1, -1, -1, -1, -1],
       phase: 'choose', need: Array(n).fill(false), pick: Array(n).fill(-1), hold: Array(n).fill(-1), lose: Array(n).fill(false),
-      rev: null, jkq: [], jk: null, wins: [], rnd: 0 };
+      rev: null, rl: null, wins: [], rnd: 0 };
     newRound(S, rand);
     return S;
   }
@@ -126,7 +126,7 @@
       if (!S.bag.length) { S.bag = shuf(S.disc, rand); S.disc = []; }
       S.market.push(S.bag.length ? S.bag.pop() : -1);
     }
-    S.rnd++; S.hold.fill(-1); S.lose.fill(false); S.jkq = []; S.jk = null; S.rev = null;
+    S.rnd++; S.hold.fill(-1); S.lose.fill(false); S.rl = null; S.rev = null;
     for (let s = 0; s < S.n; s++) S.need[s] = canChoose(S, s);
     S.pick.fill(-1);
     if (!S.need.some(x => x)) { if (depth < 30) newRound(S, rand, depth + 1); return; }
@@ -141,26 +141,32 @@
     return true;
   }
   function award(S, m, s) { S.hold[s] = S.market[m]; S.market[m] = -1; }
-  /* オープン後の処理（ホストが少し見せてから呼ぶ） */
-  function resolve(S) {
+  /* オープン後の処理（ホストが少し見せてから呼ぶ）。かぶったらルーレット */
+  function resolve(S, rand = Math.random) {
     if (S.phase !== 'reveal') return false;
     const by = {};
     S.pick.forEach((m, s) => { if (m >= 0) (by[m] = by[m] || []).push(s); });
-    S.pick.fill(-1); S.need.fill(false); S.lose.fill(false);
+    S.pick.fill(-1); S.need.fill(false); S.lose.fill(false); S.rev = null;
+    const rl = [];
     for (const m in by) {
       const who = by[m];
       if (who.length === 1) { award(S, +m, who[0]); continue; }
-      const cs = who.map(s => conn(S.pl[s])), lo = Math.min(...cs), top = who.filter((s, i) => cs[i] === lo);
-      who.forEach(s => { if (!top.includes(s)) S.lose[s] = true; });
-      if (top.length === 1) award(S, +m, top[0]);
-      else S.jkq.push({ m: +m, who: top });
+      const win = who[Math.floor(rand() * who.length)];
+      who.forEach(s => { if (s !== win) S.lose[s] = true; });
+      rl.push({ m: +m, who, win });
     }
-    S.rev = null;
+    if (rl.length) { S.rl = rl; S.phase = 'roulette'; return true; }
+    return next(S);
+  }
+  /* ルーレットを見せ終わったら呼ぶ */
+  function rlDone(S) {
+    if (S.phase !== 'roulette') return false;
+    const rl = S.rl; S.rl = null;
+    if (rl[0].m < 0) { S.wins = [rl[0].win]; S.phase = 'over'; return true; }
+    rl.forEach(r => award(S, r.m, r.win));
     return next(S);
   }
   function next(S) {
-    if (S.jkq.length) { const q = S.jkq[0]; S.jk = { m: q.m, who: q.who.slice(), hand: Array(S.n).fill(-1), show: null }; S.phase = 'janken'; return true; }
-    S.jk = null;
     let any = false;
     for (let s = 0; s < S.n; s++) { S.need[s] = S.lose[s] && S.hold[s] < 0 && canChoose(S, s); if (S.need[s]) any = true; }
     S.lose.fill(false);
@@ -168,26 +174,6 @@
     S.phase = 'place';
     tidy(S);
     return true;
-  }
-  /* じゃんけん：0=グー 1=チョキ 2=パー */
-  function hand(S, s, h) {
-    if (S.phase !== 'janken' || !S.jk.who.includes(s) || S.jk.hand[s] >= 0 || ![0, 1, 2].includes(h)) return false;
-    S.jk.hand[s] = h;
-    if (S.jk.who.every(x => S.jk.hand[x] >= 0)) { S.jk.show = S.jk.hand.slice(); S.phase = 'jkshow'; }
-    return true;
-  }
-  function jkResolve(S) {
-    if (S.phase !== 'jkshow') return false;
-    const jk = S.jk, hs = new Set(jk.who.map(s => jk.hand[s]));
-    if (hs.size !== 2) { jk.hand.fill(-1); jk.show = null; S.phase = 'janken'; return true; }
-    const [a, b] = [...hs], w = (a + 1) % 3 === b ? a : b;
-    const win = jk.who.filter(s => jk.hand[s] === w);
-    jk.who.filter(s => jk.hand[s] !== w).forEach(s => S.lose[s] = true);
-    if (win.length > 1) { jk.who = win; jk.hand.fill(-1); jk.show = null; S.phase = 'janken'; return true; }
-    if (jk.m < 0) { S.wins = [win[0]]; S.phase = 'over'; S.jkq = []; return true; }
-    award(S, jk.m, win[0]);
-    S.jkq.shift();
-    return next(S);
   }
   function place(S, s, i, k) {
     if (S.phase !== 'place') return false;
@@ -203,13 +189,13 @@
     if (ws.length) {
       const best = Math.max(...ws.map(s => score(S.pl[s]))), top = ws.filter(s => score(S.pl[s]) === best);
       if (top.length === 1) { S.wins = top; S.phase = 'over'; return; }
-      /* 同じ点数で同時に達成したら、じゃんけんで決める */
-      S.jkq = [{ m: -1, who: top }]; S.jk = { m: -1, who: top.slice(), hand: Array(S.n).fill(-1), show: null }; S.phase = 'janken'; return;
+      /* 同じ点数で同時に達成したら、ルーレットで決める */
+      S.rl = [{ m: -1, who: top, win: top[Math.floor(rand() * top.length)] }]; S.phase = 'roulette'; return;
     }
     newRound(S, rand);
   }
   function rotate(S, s, i) {
-    if (S.phase === 'over' || (S.jk && S.jk.m < 0)) return false;
+    if (S.phase === 'over' || (S.rl && S.rl[0].m < 0)) return false;
     const pl = S.pl[s], r = nextRot(pl, i);
     if (r < 0) return false;
     pl.tiles[i].rot = r;
@@ -279,14 +265,12 @@
   /* 今このプレイヤーがやること（CPUと画面の両方で使う） */
   function todo(S, s) {
     if (S.phase === 'choose' && S.need[s] && S.pick[s] === -1) return 'choose';
-    if (S.phase === 'janken' && S.jk.who.includes(s) && S.jk.hand[s] === -1) return 'hand';
     if (S.phase === 'place' && S.hold[s] >= 0) return 'place';
     return '';
   }
   function cpuStep(S, s) {
     const t = todo(S, s);
     if (t === 'choose') return cpuChoose(S, s);
-    if (t === 'hand') return hand(S, s, Math.floor(Math.random() * 3));
     if (t === 'place') return cpuPlace(S, s);
     return false;
   }
@@ -295,10 +279,9 @@
     const v = JSON.parse(JSON.stringify(S));
     v.bag = v.bag.map(() => 0);
     if (v.phase === 'choose') v.pick = v.pick.map((m, i) => i === s ? m : m >= 0 ? -2 : -1);
-    if (v.jk && v.phase === 'janken') v.jk.hand = v.jk.hand.map((h, i) => i === s ? h : h >= 0 ? -2 : -1);
     return v;
   }
 
-  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, jFilled, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, hand, jkResolve, place, rotate, todo, cpuStep, view, kAt };
+  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, jFilled, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, rlDone, place, rotate, todo, cpuStep, view, kAt };
   if (typeof module !== 'undefined') module.exports = api; else root.GEM = api;
 })(this);
