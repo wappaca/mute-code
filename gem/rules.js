@@ -89,15 +89,18 @@
   }
   function nextRot(pl, i) { for (let s = 1; s < 5; s++) { const r = (pl.tiles[i].rot + s) % 5; if (canRot(pl, i, r)) return r; } return -1; }
 
-  /* ---- ゲームの進行（ホストだけが動かす） ---- */
+  /* ---- ゲームの進行（ホストだけが動かす） ----
+     1. 場に5枚並べる
+     2. 全員いっせいに1枚選ぶ（選んだものはオープンまで秘密）
+     3. かぶったら、つながりが少ない人が取る。同じ数ならじゃんけん
+     4. 負けた人は残りからもう一度いっせいに選ぶ
+     5. 取ったチップを全員が自分のタイルに置く → 残りは捨てて1へ */
   function deal(n, rand = Math.random) {
     const td = shuf([...Array(20).keys()], rand);
     const pl = [];
     for (let s = 0; s < n; s++) {
       const ds = td.splice(0, 5);
-      const cols = new Set(ds.flatMap(d => TILES[d].c));
-      pl.push({ tiles: ds.map(d => ({ d, rot: Math.floor(rand() * 5), g: [-1, -1, -1, -1, -1] })), cond: -1 });
-      pl[s]._cols = cols;
+      pl.push({ tiles: ds.map(d => ({ d, rot: Math.floor(rand() * 5), g: [-1, -1, -1, -1, -1] })), cond: -1, _cols: new Set(ds.flatMap(d => TILES[d].c)) });
     }
     const cd = shuf([...Array(9).keys()], rand);
     for (const p of pl) {
@@ -109,11 +112,13 @@
     return pl;
   }
   function newGame(n, rand = Math.random) {
-    const S = { pl: deal(n, rand), bag: shuf([...CHIPS.keys()], rand), disc: [], market: [-1, -1, -1, -1, -1], order: [], oi: 0, rnd: 0, win: -1, last: null };
+    const S = { n, pl: deal(n, rand), bag: shuf([...CHIPS.keys()], rand), disc: [], market: [-1, -1, -1, -1, -1],
+      phase: 'choose', need: Array(n).fill(false), pick: Array(n).fill(-1), hold: Array(n).fill(-1), lose: Array(n).fill(false),
+      rev: null, jkq: [], jk: null, wins: [], rnd: 0 };
     newRound(S, rand);
     return S;
   }
-  const canAct = (S, s) => S.market.some(id => id >= 0 && spots(S.pl[s], CHIPS[id].c).length > 0);
+  const canChoose = (S, s) => S.market.some(id => id >= 0 && spots(S.pl[s], CHIPS[id].c).length > 0);
   function newRound(S, rand = Math.random, depth = 0) {
     S.market.forEach(id => { if (id >= 0) S.disc.push(id); });
     S.market = [];
@@ -121,42 +126,118 @@
       if (!S.bag.length) { S.bag = shuf(S.disc, rand); S.disc = []; }
       S.market.push(S.bag.length ? S.bag.pop() : -1);
     }
-    S.order = S.pl.map((p, s) => ({ s, c: conn(p), r: rand() })).sort((a, b) => a.c - b.c || a.r - b.r).map(x => x.s);
-    S.oi = 0; S.rnd++;
-    advance(S, rand, depth);
+    S.rnd++; S.hold.fill(-1); S.lose.fill(false); S.jkq = []; S.jk = null; S.rev = null;
+    for (let s = 0; s < S.n; s++) S.need[s] = canChoose(S, s);
+    S.pick.fill(-1);
+    if (!S.need.some(x => x)) { if (depth < 30) newRound(S, rand, depth + 1); return; }
+    S.phase = 'choose';
   }
-  function advance(S, rand = Math.random, depth = 0) {
-    while (S.oi < S.order.length && !canAct(S, S.order[S.oi])) S.oi++;
-    if (S.oi >= S.order.length || S.market.every(x => x < 0)) { if (depth < 30) newRound(S, rand, depth + 1); }
-  }
-  const cur = S => S.order[S.oi];
-  function take(S, s, m, i, k, rand = Math.random) {
-    if (S.win >= 0 || cur(S) !== s) return false;
-    const id = S.market[m]; if (!(id >= 0)) return false;
-    const pl = S.pl[s];
-    if (!spots(pl, CHIPS[id].c).some(x => x.i === i && x.k === k)) return false;
-    pl.tiles[i].g[k] = id; S.market[m] = -1;
-    S.last = { id, s };
-    if (wins(pl)) { S.win = s; return true; }
-    S.oi++; advance(S, rand);
+  function choose(S, s, m) {
+    if (S.phase !== 'choose' || !S.need[s]) return false;
+    const id = S.market[m];
+    if (!(id >= 0) || !spots(S.pl[s], CHIPS[id].c).length) return false;
+    S.pick[s] = m;
+    tidy(S);
     return true;
   }
+  function award(S, m, s) { S.hold[s] = S.market[m]; S.market[m] = -1; }
+  /* オープン後の処理（ホストが少し見せてから呼ぶ） */
+  function resolve(S) {
+    if (S.phase !== 'reveal') return false;
+    const by = {};
+    S.pick.forEach((m, s) => { if (m >= 0) (by[m] = by[m] || []).push(s); });
+    S.pick.fill(-1); S.need.fill(false); S.lose.fill(false);
+    for (const m in by) {
+      const who = by[m];
+      if (who.length === 1) { award(S, +m, who[0]); continue; }
+      const cs = who.map(s => conn(S.pl[s])), lo = Math.min(...cs), top = who.filter((s, i) => cs[i] === lo);
+      who.forEach(s => { if (!top.includes(s)) S.lose[s] = true; });
+      if (top.length === 1) award(S, +m, top[0]);
+      else S.jkq.push({ m: +m, who: top });
+    }
+    S.rev = null;
+    return next(S);
+  }
+  function next(S) {
+    if (S.jkq.length) { const q = S.jkq[0]; S.jk = { m: q.m, who: q.who.slice(), hand: Array(S.n).fill(-1), show: null }; S.phase = 'janken'; return true; }
+    S.jk = null;
+    let any = false;
+    for (let s = 0; s < S.n; s++) { S.need[s] = S.lose[s] && S.hold[s] < 0 && canChoose(S, s); if (S.need[s]) any = true; }
+    S.lose.fill(false);
+    if (any) { S.phase = 'choose'; return true; }
+    S.phase = 'place';
+    tidy(S);
+    return true;
+  }
+  /* じゃんけん：0=グー 1=チョキ 2=パー */
+  function hand(S, s, h) {
+    if (S.phase !== 'janken' || !S.jk.who.includes(s) || S.jk.hand[s] >= 0 || ![0, 1, 2].includes(h)) return false;
+    S.jk.hand[s] = h;
+    if (S.jk.who.every(x => S.jk.hand[x] >= 0)) { S.jk.show = S.jk.hand.slice(); S.phase = 'jkshow'; }
+    return true;
+  }
+  function jkResolve(S) {
+    if (S.phase !== 'jkshow') return false;
+    const jk = S.jk, hs = new Set(jk.who.map(s => jk.hand[s]));
+    if (hs.size !== 2) { jk.hand.fill(-1); jk.show = null; S.phase = 'janken'; return true; }
+    const [a, b] = [...hs], w = (a + 1) % 3 === b ? a : b;
+    const win = jk.who.filter(s => jk.hand[s] === w);
+    jk.who.filter(s => jk.hand[s] !== w).forEach(s => S.lose[s] = true);
+    if (win.length > 1) { jk.who = win; jk.hand.fill(-1); jk.show = null; S.phase = 'janken'; return true; }
+    award(S, jk.m, win[0]);
+    S.jkq.shift();
+    return next(S);
+  }
+  function place(S, s, i, k) {
+    if (S.phase !== 'place') return false;
+    const id = S.hold[s]; if (!(id >= 0)) return false;
+    const pl = S.pl[s];
+    if (!spots(pl, CHIPS[id].c).some(x => x.i === i && x.k === k)) return false;
+    pl.tiles[i].g[k] = id; S.hold[s] = -1;
+    if (S.hold.every(x => x < 0)) endPlace(S);
+    return true;
+  }
+  function endPlace(S, rand = Math.random) {
+    const ws = S.pl.map((p, s) => s).filter(s => wins(S.pl[s]));
+    if (ws.length) { const best = Math.max(...ws.map(s => score(S.pl[s]))); S.wins = ws.filter(s => score(S.pl[s]) === best); S.phase = 'over'; return; }
+    newRound(S, rand);
+  }
   function rotate(S, s, i) {
-    if (S.win >= 0) return false;
+    if (S.phase === 'over') return false;
     const pl = S.pl[s], r = nextRot(pl, i);
     if (r < 0) return false;
     pl.tiles[i].rot = r;
-    if (wins(pl)) S.win = s;
+    if (wins(pl)) { S.wins = [s]; S.phase = 'over'; return true; }
+    tidy(S);
     return true;
   }
 
+  /* 回転などで選べなくなった人を待たないようにする */
+  function tidy(S) {
+    if (S.phase === 'choose') {
+      for (let s = 0; s < S.n; s++) {
+        if (!S.need[s]) continue;
+        const m = S.pick[s];
+        if (m >= 0 && !(S.market[m] >= 0 && spots(S.pl[s], CHIPS[S.market[m]].c).length)) S.pick[s] = -1;
+        if (S.pick[s] < 0 && !canChoose(S, s)) S.need[s] = false;
+      }
+      if (S.need.every((x, i) => !x || S.pick[i] >= 0)) {
+        if (S.pick.some(m => m >= 0)) { S.phase = 'reveal'; S.rev = S.pick.slice(); }
+        else { S.phase = 'place'; }
+      }
+    }
+    if (S.phase === 'place') {
+      for (let s = 0; s < S.n; s++) if (S.hold[s] >= 0 && !spots(S.pl[s], CHIPS[S.hold[s]].c).length) { S.disc.push(S.hold[s]); S.hold[s] = -1; }
+      if (S.hold.every(x => x < 0)) endPlace(S);
+    }
+  }
+
   /* CPU：つなぎ目を埋める→条件の色→点数、の順に欲しがる */
-  function cpuMove(S, s) {
+  function cpuEval(S, s, cands) {
     const pl = S.pl[s];
     let best = null;
     const before = { c: conn(pl), q: reqOK(pl), sc: score(pl) };
-    S.market.forEach((id, m) => {
-      if (id < 0) return;
+    for (const { m, id } of cands) {
       const ch = CHIPS[id];
       pl.tiles.forEach((t, i) => {
         const orig = t.rot;
@@ -165,7 +246,7 @@
           if (d && !canRot(pl, i, r)) continue;
           t.rot = r;
           for (const sp of spots(pl, ch.c)) {
-            if (sp.i !== i && d) continue;
+            if (d && sp.i !== i) continue;
             pl.tiles[sp.i].g[sp.k] = id;
             const v = (wins(pl) ? 1000 : 0) + (conn(pl) - before.c) * 10 + (!before.q && reqOK(pl) ? 6 : 0) + (score(pl) - before.sc) - d * 0.3 + Math.random() * 0.5;
             pl.tiles[sp.i].g[sp.k] = -1;
@@ -174,16 +255,44 @@
           t.rot = orig;
         }
       });
-    });
+    }
     return best;
   }
-  function cpuPlay(S, s, rand = Math.random) {
-    const mv = cpuMove(S, s);
-    if (!mv) { S.oi++; advance(S, rand); return; }
-    if (mv.rotTile >= 0) S.pl[s].tiles[mv.rotTile].rot = mv.rot;
-    take(S, s, mv.m, mv.i, mv.k, rand);
+  function cpuChoose(S, s) {
+    const c = []; S.market.forEach((id, m) => { if (id >= 0) c.push({ m, id }); });
+    const b = cpuEval(S, s, c); if (!b) return false;
+    if (b.rotTile >= 0) S.pl[s].tiles[b.rotTile].rot = b.rot;
+    return choose(S, s, b.m);
+  }
+  function cpuPlace(S, s) {
+    const id = S.hold[s]; if (!(id >= 0)) return false;
+    const b = cpuEval(S, s, [{ m: -1, id }]); if (!b) return false;
+    if (b.rotTile >= 0) S.pl[s].tiles[b.rotTile].rot = b.rot;
+    return place(S, s, b.i, b.k);
+  }
+  /* 今このプレイヤーがやること（CPUと画面の両方で使う） */
+  function todo(S, s) {
+    if (S.phase === 'choose' && S.need[s] && S.pick[s] === -1) return 'choose';
+    if (S.phase === 'janken' && S.jk.who.includes(s) && S.jk.hand[s] === -1) return 'hand';
+    if (S.phase === 'place' && S.hold[s] >= 0) return 'place';
+    return '';
+  }
+  function cpuStep(S, s) {
+    const t = todo(S, s);
+    if (t === 'choose') return cpuChoose(S, s);
+    if (t === 'hand') return hand(S, s, Math.floor(Math.random() * 3));
+    if (t === 'place') return cpuPlace(S, s);
+    return false;
+  }
+  /* 相手に送る前に、まだ秘密のもの（選んだチップ・出した手）を隠す */
+  function view(S, s) {
+    const v = JSON.parse(JSON.stringify(S));
+    v.bag = v.bag.map(() => 0);
+    if (v.phase === 'choose') v.pick = v.pick.map((m, i) => i === s ? m : m >= 0 ? -2 : -1);
+    if (v.jk && v.phase === 'janken') v.jk.hand = v.jk.hand.map((h, i) => i === s ? h : h >= 0 ? -2 : -1);
+    return v;
   }
 
-  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, take, rotate, cur, cpuMove, cpuPlay, kAt };
+  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, hand, jkResolve, place, rotate, todo, cpuStep, view, kAt };
   if (typeof module !== 'undefined') module.exports = api; else root.GEM = api;
 })(this);
