@@ -25,7 +25,7 @@
   }
   /* 条件タイル9枚 */
   const CONDS = [];
-  for (const [t, k] of [[26, 3], [27, 2], [28, 1]]) for (let i = 0; i < 3; i++) CONDS.push({ t, req: shuf([0, 1, 2, 3, 4], sr).slice(0, k).sort() });
+  for (const [t, k] of [[21, 3], [22, 2], [23, 1]]) for (let i = 0; i < 3; i++) CONDS.push({ t, req: shuf([0, 1, 2, 3, 4], sr).slice(0, k).sort() });
 
   /* 盤の形：真ん中の条件タイルの5辺に通常タイル。隣どうしは真ん中の角（つなぎ目）で接する */
   const V = [...Array(5)].map((_, j) => u(90 + 72 * j).map(x => x * R));
@@ -54,9 +54,11 @@
     }));
     return out;
   }
+  /* 点数はつなぎ目の宝石だけ。外側の角は回してつなぎ目に持ってくるための控え */
   function score(pl) {
     let s = 0;
     for (const g of gems(pl)) {
+      if (g.j < 0) continue;
       s += g.n;
       let b = TILES[pl.tiles[g.i].d].b === g.c;
       if (!b && g.j >= 0) for (const [i2] of JM[g.j]) if (i2 !== g.i && TILES[pl.tiles[i2].d].b === g.c) b = true;
@@ -64,7 +66,7 @@
     }
     return s;
   }
-  const have = pl => new Set(gems(pl).map(g => g.c));
+  const have = pl => new Set(gems(pl).filter(g => g.j >= 0).map(g => g.c));
   const reqOK = pl => { const h = have(pl); return CONDS[pl.cond].req.every(c => h.has(c)); };
   const wins = pl => conn(pl) === 5 && reqOK(pl) && score(pl) >= CONDS[pl.cond].t;
 
@@ -114,7 +116,7 @@
   function newGame(n, rand = Math.random) {
     const S = { n, pl: deal(n, rand), bag: shuf([...CHIPS.keys()], rand), disc: [], market: [-1, -1, -1, -1, -1],
       phase: 'choose', need: Array(n).fill(false), pick: Array(n).fill(-1), hold: Array(n).fill(-1), lose: Array(n).fill(false),
-      rev: null, rl: null, wins: [], rnd: 0 };
+      rev: null, rl: null, wins: [], rnd: 0, put: 0, idle: 0 };
     newRound(S, rand);
     return S;
   }
@@ -129,8 +131,15 @@
     S.rnd++; S.hold.fill(-1); S.lose.fill(false); S.rl = null; S.rev = null;
     for (let s = 0; s < S.n; s++) S.need[s] = canChoose(S, s);
     S.pick.fill(-1);
-    if (!S.need.some(x => x)) { if (depth < 30) newRound(S, rand, depth + 1); return; }
+    if (!S.need.some(x => x)) { if (depth < 8) newRound(S, rand, depth + 1); else stall(S, rand); return; }
     S.phase = 'choose';
+  }
+  /* 誰もチップを置けなくなったら、その時点の点数が一番高い人の勝ち（同点はルーレット） */
+  function stall(S, rand = Math.random) {
+    S.stalled = true;
+    const best = Math.max(...S.pl.map(score)), top = S.pl.map((p, s) => s).filter(s => score(S.pl[s]) === best);
+    if (top.length === 1) { S.wins = top; S.phase = 'over'; return; }
+    S.rl = [{ m: -1, who: top, win: top[Math.floor(rand() * top.length)] }]; S.phase = 'roulette';
   }
   function choose(S, s, m) {
     if (S.phase !== 'choose' || !S.need[s]) return false;
@@ -180,11 +189,12 @@
     const id = S.hold[s]; if (!(id >= 0)) return false;
     const pl = S.pl[s];
     if (!spots(pl, CHIPS[id].c).some(x => x.i === i && x.k === k)) return false;
-    pl.tiles[i].g[k] = id; S.hold[s] = -1;
+    pl.tiles[i].g[k] = id; S.hold[s] = -1; S.put++;
     if (S.hold.every(x => x < 0)) endPlace(S);
     return true;
   }
   function endPlace(S, rand = Math.random) {
+    S.idle = S.put ? 0 : S.idle + 1; S.put = 0;
     const ws = S.pl.map((p, s) => s).filter(s => wins(S.pl[s]));
     if (ws.length) {
       const best = Math.max(...ws.map(s => score(S.pl[s]))), top = ws.filter(s => score(S.pl[s]) === best);
@@ -192,6 +202,7 @@
       /* 同じ点数で同時に達成したら、ルーレットで決める */
       S.rl = [{ m: -1, who: top, win: top[Math.floor(rand() * top.length)] }]; S.phase = 'roulette'; return;
     }
+    if (S.idle >= 5) { stall(S, rand); return; }
     newRound(S, rand);
   }
   function rotate(S, s, i) {
@@ -253,14 +264,22 @@
   function cpuChoose(S, s) {
     const c = []; S.market.forEach((id, m) => { if (id >= 0) c.push({ m, id }); });
     const b = cpuEval(S, s, c); if (!b) return false;
-    if (b.rotTile >= 0) S.pl[s].tiles[b.rotTile].rot = b.rot;
-    return choose(S, s, b.m);
+    const t = b.rotTile >= 0 ? S.pl[s].tiles[b.rotTile] : null, o = t ? t.rot : 0;
+    if (t) t.rot = b.rot;
+    if (choose(S, s, b.m)) return true;
+    if (t) t.rot = o;
+    const m = S.market.findIndex(id => id >= 0 && spots(S.pl[s], CHIPS[id].c).length);
+    return m >= 0 ? choose(S, s, m) : false;
   }
   function cpuPlace(S, s) {
     const id = S.hold[s]; if (!(id >= 0)) return false;
     const b = cpuEval(S, s, [{ m: -1, id }]); if (!b) return false;
-    if (b.rotTile >= 0) S.pl[s].tiles[b.rotTile].rot = b.rot;
-    return place(S, s, b.i, b.k);
+    const t = b.rotTile >= 0 ? S.pl[s].tiles[b.rotTile] : null, o = t ? t.rot : 0;
+    if (t) t.rot = b.rot;
+    if (place(S, s, b.i, b.k)) return true;
+    if (t) t.rot = o;
+    const sp = spots(S.pl[s], CHIPS[id].c)[0];
+    return sp ? place(S, s, sp.i, sp.k) : false;
   }
   /* 今このプレイヤーがやること（CPUと画面の両方で使う） */
   function todo(S, s) {
@@ -268,7 +287,16 @@
     if (S.phase === 'place' && S.hold[s] >= 0) return 'place';
     return '';
   }
+  /* CPU：今より良くなる回し方があれば回す */
+  function cpuTune(S, s) {
+    if (S.phase === 'over' || (S.rl && S.rl[0].m < 0)) return;
+    const pl = S.pl[s], val = () => (wins(pl) ? 1000 : 0) + score(pl) + conn(pl) * 3 + (reqOK(pl) ? 5 : 0);
+    let base = val(), best = null;
+    pl.tiles.forEach((t, i) => { const o = t.rot; for (let d = 1; d < 5; d++) { const r = (o + d) % 5; if (!canRot(pl, i, r)) continue; t.rot = r; const v = val(); if (v > base + .5 && (!best || v > best.v)) best = { v, i, r }; t.rot = o; } });
+    if (best) { pl.tiles[best.i].rot = best.r; if (wins(pl)) { S.wins = [s]; S.phase = 'over'; } else tidy(S); }
+  }
   function cpuStep(S, s) {
+    cpuTune(S, s);
     const t = todo(S, s);
     if (t === 'choose') return cpuChoose(S, s);
     if (t === 'place') return cpuPlace(S, s);
@@ -282,6 +310,6 @@
     return v;
   }
 
-  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, jFilled, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, rlDone, place, rotate, todo, cpuStep, view, kAt };
+  const api = { R, A, V, PHI, C, posAng, posPt, JP, JM, CHIPS, TILES, CONDS, rng, shuf, conn, jFilled, gems, score, reqOK, wins, spots, canRot, nextRot, newGame, newRound, choose, resolve, rlDone, place, rotate, todo, cpuStep, cpuTune, cpuEval, view, kAt };
   if (typeof module !== 'undefined') module.exports = api; else root.GEM = api;
 })(this);

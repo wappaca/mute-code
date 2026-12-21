@@ -227,7 +227,7 @@ function render(){
   if(boards.length!==N)buildBoards();
   for(let s=0;s<N;s++){const b=boards[s],pl=S.pl[s];
     pl.tiles.forEach((t,i)=>{const bt=b.tiles[i];let d=(t.rot-bt.rot+5)%5;bt.yaw+=d*72*D;bt.rot=t.rot});
-    const sc=G.score(pl),have=new Set(G.gems(pl).map(x=>x.c)),key=sc+'|'+[...have].join();
+    const sc=G.score(pl),have=new Set(G.gems(pl).filter(x=>x.j>=0).map(x=>x.c)),key=sc+'|'+[...have].join();
     if(key!==b.ckey){b.ckey=key;const c=condCanvas(pl.cond,sc,have),g=b.cc.getContext('2d');g.clearRect(0,0,512,512);g.drawImage(c,0,0);b.cm.material[0].map.needsUpdate=true}}
   syncChips();updSpots();updReveal();updRoulette();
   const over=S.phase==='over';$('end').hidden=!over;
