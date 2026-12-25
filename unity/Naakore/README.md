@@ -79,9 +79,9 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 
 タイトルの「スキン」ボタンで、カード・プレイマット・手の見た目を選べます。選んだものは端末に保存されます。
 
-- カード：いつもの／ガールズ（13枚それぞれに、オリジナルの大人の女性キャラ）
+- カード：いつもの／ガールズ（上にオリジナルの大人の女性キャラ、下に大きい記号・名前・ひとことの効果）
 - プレイマット：いつもの／ガールズ ピンク／ガールズ スカイ
 - 手：いつもの／ネイル／レースの手袋（自分の手だけ変わる）
 
 コードは `Runtime/NaakoreSkin.cs`。増やすときは表に1行足し、`Resources/Naakore/Art3D/skins.png` に小さい絵を足します。
-絵を作るスクリプトは `Blender~/skin/`（キャラは `girl.py`、カードは `cards.py`、マットは `mats.py`、手は `hands.py`）。
+絵を作るスクリプトは `Blender~/skin/`（キャラは `vt.py` と `light.py`、服は `girl.py`、カードは `cards2.py`、マットは `mats.py`、手は `hands.py`）。

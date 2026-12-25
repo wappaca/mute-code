@@ -1,3 +1,4 @@
+import vt
 from cards import *
 U=100 # 1マス=100
 def Xp(x):return (x+9)*U
@@ -17,9 +18,9 @@ def mat(k):
     for c in range(-1,20):
       x=c*104+(r%2)*52;y=r*96+20;o+=heart(x,y,17,m['h'],.2,-14 if(r+c)%2 else 14) if m['mo']=='heart' else f'<path transform="translate({x} {y}) rotate({(r*7+c*13)%40-20}) scale(1.5)" d="M0,-14 L4,-5 14,-4 6.5,2.5 9,13 0,7.5 -9,13 -6.5,2.5 -14,-4 -4,-5Z" fill="{m["h"]}" opacity=".22" stroke="{m["h"]}" stroke-width="3" stroke-linejoin="round"/>'
   o+=f'<circle cx="{cx}" cy="{cy}" r="395" fill="none" stroke="{m["h"]}" stroke-width="5" opacity=".55"/><circle cx="{cx}" cy="{cy}" r="412" fill="none" stroke="{m["h"]}" stroke-width="2.5" stroke-dasharray="3 12" stroke-linecap="round" opacity=".6"/>'
-  f1,d1=lg([(0,'#fff'),(.7,'#fff'),(.97,'#000')]);o+=d1+f'<mask id="mk" maskContentUnits="userSpaceOnUse" x="-100" y="-60" width="620" height="640"><rect x="-100" y="-60" width="620" height="640" fill="url(#{f1})"/></mask>'
-  for g,x,zt,s,r in((2,-6.55,1.9,1.02,0),(3,6.55,1.9,1.02,0),(0,-3.72,5.15,1.0,2),(1,3.72,5.15,1.0,-2)):
-    o+=f'<g transform="translate({Xp(x)-200*s} {Zp(zt)-60*s}) scale({s})"><g mask="url(#mk)"><g filter="url(#sh)">{girl(C[m["girls"][g]],rot=r)}</g></g></g>'
+  f1,d1=lg([(0,'#fff'),(.7,'#fff'),(.97,'#000')]);o+=d1+f'<mask id="mk" maskContentUnits="userSpaceOnUse" x="-60" y="-60" width="720" height="830"><rect x="-60" y="-60" width="720" height="830" fill="url(#{f1})"/></mask>'
+  for g,x,zt,s in((2,-6.55,1.9,.64),(3,6.55,1.9,.64),(0,-3.75,5.2,.62),(1,3.75,5.2,.62)):
+    o+=f'<g transform="translate({Xp(x)-300*s} {Zp(zt)-92*s}) scale({s})" mask="url(#mk)"><image href="file:///home/claude/skin/ch/{m["girls"][g]}.png" width="600" height="800" filter="url(#sh)"/></g>'
   rnd=random.Random(k)
   for n in range(46):
     x,z=rnd.uniform(-8.5,8.5),rnd.uniform(-5.6,7)
