@@ -6,7 +6,7 @@ namespace RCJ.Games.Naakore
 {
  public static class NaakoreSkin
  {
-  public enum Kind { Card, Mat, Hand, Actor }
+  public enum Kind { Card, Mat, Hand, Actor, Rival }
 
   public sealed class Item
   {
@@ -14,17 +14,19 @@ namespace RCJ.Games.Naakore
    public Item(string name, string tex, int thumb, string edge = "142C59") { Name = name; Tex = tex; Thumb = thumb; Edge = NaakoreArt.Hex(edge); }
   }
 
-  public static readonly string[] Titles = { "カード", "プレイマット", "手", "立体キャラ" };
+  public static readonly string[] Titles = { "カード", "プレイマット", "手" };
   static readonly Item[][] All =
   {
-   new[] { new Item("いつもの", "cards", 0), new Item("ガールズ", "cards_girls", 1) },
+   new[] { new Item("いつもの", "cards", 0), new Item("和柄", "cards_wa", 1), new Item("星空", "cards_hoshi", 13), new Item("ポップ", "cards_pop", 14) },
    new[] { new Item("いつもの", "table", 2), new Item("ガールズ ピンク", "table_pink", 3, "4B2468"), new Item("ガールズ スカイ", "table_sky", 4, "1B3A7A") },
    new[] { new Item("いつもの", "fist", 5), new Item("ネイル", "fist_nail", 6), new Item("レースの手袋", "fist_glove", 7) },
-   // 立体キャラ（Chr/chr_名前）。対戦相手は、ほかの人からくじ引き
-   new[] { new Item("ネイビー", "navy", 8), new Item("レッド", "red", 9), new Item("ミント", "green", 10), new Item("バイオレット", "purple", 11), new Item("なし", "", 12) },
+   // 立体キャラ（Chr/chr_名前）。タイトルの「キャラをえらぶ」で選ぶ
+   new[] { new Item("ルリ", "navy", 8, "3D62C8"), new Item("アカネ", "red", 9, "D2343C"), new Item("ワカバ", "green", 10, "2FA878"), new Item("スミレ", "purple", 11, "8A63D8"), new Item("なし", "", 12, "46557F") },
+   // 相手のキャラ（1つ目は、くじ引き）
+   new[] { new Item("おまかせ", "", 15, "46557F"), new Item("ルリ", "navy", 8, "3D62C8"), new Item("アカネ", "red", 9, "D2343C"), new Item("ワカバ", "green", 10, "2FA878"), new Item("スミレ", "purple", 11, "8A63D8") },
   };
 
-  static readonly int[] _now = { -1, -1, -1, -1 };
+  static readonly int[] _now = { -1, -1, -1, -1, -1 };
 
   public static Item[] Items(Kind k) { return All[(int)k]; }
 
@@ -43,10 +45,13 @@ namespace RCJ.Games.Naakore
    PlayerPrefs.SetInt("naakore_skin_" + i, _now[i]); PlayerPrefs.Save();
   }
 
+  /// <summary>キャラの色（セリフの名札など）</summary>
+  public static Color ColorOf(string id) { foreach (var i in All[(int)Kind.Actor]) if (i.Tex == id) return i.Edge; return NaakoreArt.Navy; }
+
   // よく使う名前
   public static string Cards { get { return Now(Kind.Card).Tex; } }
-  public static string CardsNormal { get { return Cards == "cards" ? "cards_n" : Cards + "_n"; } }
-  public static string Fan { get { return Cards == "cards" ? "fan" : "fan_girls"; } }
+  public static string CardsNormal { get { return Cards == "cards" ? "cards_n" : "cards_pat_n"; } }
+  public static string Fan { get { return Cards.Replace("cards", "fan"); } }
   /// <summary>こぶしの絵（UI用）</summary>
   public static string Fist { get { return Now(Kind.Hand).Tex; } }
   /// <summary>こぶしの立体</summary>

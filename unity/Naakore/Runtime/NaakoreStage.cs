@@ -17,6 +17,34 @@ namespace RCJ.Games.Naakore
 
   public bool Ready { get { return _a[0] != null && _a[1] != null; } }
   public bool On { get { return _on; } }
+  public string Id(int s) { return _id[s]; }
+  public void Mouth(int s, float v) { if (_pvOn) { if (s == 0) _pv.Mouth = v; } else if (_a[s] != null) _a[s].Mouth = v; }
+  /// <summary>足もとあたりの場所（UIの単位。ふきだしを出す）</summary>
+  public Vector2 Feet(int s) { return _home[s] / U; }
+
+  // ---------- キャラを選ぶ画面：1人だけ大きく出す ----------
+  NaakoreActor _pv; bool _pvOn; float _pvT;
+  public void Preview(string id)
+  {
+   if (id == "") { if (_pvOn) Hide(); return; }
+   if (!_pvOn) Hide();
+   if (_pv != null && _pv.Id != id) { Destroy(_pv.gameObject); _pv = null; }
+   if (_pv == null) _pv = NaakoreActor.Create(_root, id);
+   _pv.gameObject.SetActive(true); _pv.Play("idle", 0); _pvOn = true; _pvT = 0; _cam.enabled = true;
+   for (int s = 0; s < 2; s++) { _shadow[s].localScale = Vector3.zero; _auraM[s].SetColor("_Color", Color.clear); _shieldM[s].SetColor("_Color", Color.clear); }
+   _starM.SetColor("_Color", Color.clear); _bandM.SetColor("_Color", Color.clear); PreviewStep();
+  }
+  public void Pose(string clip) { if (_pvOn) _pv.Play(clip, .12f); }
+  void PreviewStep()
+  {
+   bool port = Screen.height > Screen.width; float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H);
+   _cam.orthographicSize = Screen.height / k / 2; _cam.transform.localPosition = new Vector3(0, 0, -12); _w = 0; // 次の対戦で、置き場所を計算し直す
+   _pvT += Time.unscaledDeltaTime; float u = Mathf.Clamp01(_pvT / .3f) - 1, pop = 1 + 2.7f * u * u * u + 1.7f * u * u, sc = Mathf.Max(.001f, (port ? 3.6f : 3.55f) * pop);
+   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -1.0f, 0) : new Vector3(-3.6f, -3.0f, 0); t.localScale = Vector3.one * sc;
+   t.localRotation = Quaternion.Euler(-5, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .55f) * 28, 0);
+   _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(1 - _pvT / .3f)); _darkM.SetColor("_Color", new Color(.05f, .09f, .24f, .86f)); _darkK = 0;
+   _shadow[0].localPosition = t.localPosition + new Vector3(0, .03f, 6); _shadow[0].localScale = new Vector3(3.2f, .7f, 1);
+  }
 
   public static NaakoreStage Create(Transform parent)
   {
@@ -80,6 +108,7 @@ namespace RCJ.Games.Naakore
   public void Show()
   {
    if (!Ready) return;
+   if (_pv != null) { Destroy(_pv.gameObject); _pv = null; _pvOn = false; }
    _on = true; _result = false; _winner = -1; _cam.enabled = true;
    for (int s = 0; s < 2; s++) { _show[s] = 0; _dash[s] = 0; _turn[s] = 0; _auraK[s] = _shieldK[s] = 0; _flash[s] = 1; _a[s].gameObject.SetActive(true); _a[s].Play("idle", 0); }
    Update();
@@ -87,7 +116,7 @@ namespace RCJ.Games.Naakore
 
   public void Hide()
   {
-   _on = false; _result = false; if (_cam != null) _cam.enabled = false; StopAllCoroutines();
+   _on = false; _result = false; _pvOn = false; if (_pv != null) _pv.gameObject.SetActive(false); if (_cam != null) _cam.enabled = false; StopAllCoroutines();
    for (int s = 0; s < 2; s++) if (_a[s] != null) _a[s].gameObject.SetActive(false);
   }
 
@@ -146,6 +175,7 @@ namespace RCJ.Games.Naakore
 
   void Update()
   {
+   if (_pvOn) { PreviewStep(); return; }
    if (!_on) return;
    float dt = Time.unscaledDeltaTime; bool port = Screen.height > Screen.width;
    float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H), h = Screen.height / k, w = Screen.width / k;

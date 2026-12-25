@@ -50,6 +50,8 @@ namespace RCJ.Games.Naakore
   public string Id { get; private set; }
   /// <summary>体の光り具合（出てくるとき・なぐられたとき）</summary>
   public Color Flash;
+  /// <summary>しゃべっているときの口の開き（0〜1）</summary>
+  public float Mouth;
 
   public static NaakoreActor Create(Transform parent, string id)
   {
@@ -157,6 +159,7 @@ namespace RCJ.Games.Naakore
    {
     float x = FaceAt(_now, _t, m); if (_old != null) x = Mathf.Lerp(FaceAt(_old, _tOld, m), x, w);
     if (m == 0) x = Mathf.Max(x, FaceAt(_now, _t, 3) > .3f ? 0 : bl); // にっこりのときは、まばたきしない
+    if (m == 5) x = Mathf.Max(x * (Mouth > .02f ? .3f : 1), Mouth * .85f);
     if (_mo[m] >= 0) _r.SetBlendShapeWeight(_mo[m], x * 100);
    }
    Springs(dt);
