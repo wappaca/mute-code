@@ -3,7 +3,7 @@
 Web版（`naakore/index.html`）と同じルールとCPUを、Unity用に移植したものです。
 このフォルダをUnityプロジェクトにコピーすれば動きます。プレハブやシーンは使っていません。
 3Dのテーブル（Let's Play! Oink Games 風の、照明を使わないフラットな見た目）で、カードは手札から場へ飛び、オープンで本当にめくれます。
-カード・テーブル・こぶしは Blender で作り、光と影を焼き込んだ絵と立体を `Resources/Naakore/Art3D` に入れています（照明なしで動くので軽い。もとの .blend は `Blender~`）。BGMと効果音は `Resources/Naakore/Audio`、文字は丸ゴシック（M PLUS Rounded 1c・SIL Open Font License）を `Resources/Naakore/Fonts` に入れています。
+カード・テーブル・こぶしは Blender で作り、光と影を焼き込んだ絵と立体を `Resources/Naakore/Art3D` に入れています（照明なしで動くので軽い。もとの .blend は `Blender~`）。効果音は `Resources/Naakore/Audio`、BGMは `Data~`（使うときに読みこむ）、文字は丸ゴシック（M PLUS Rounded 1c・SIL Open Font License）を `Resources/Naakore/Fonts` に入れています。
 
 > Unity 6.7 LTS（6000.7.0f1）で、エラー0でコンパイルし、タイトル → CPU戦の画面まで動くことを確認済みです。
 > 必要なパッケージは **uGUI（com.unity.ugui）** だけです。入っていないと `Image` や `Text` が見つからないエラーになるので、Package Manager で「Unity UI」を入れてください。
@@ -17,10 +17,15 @@ Naakore/
     NaakoreMatch.cs   1試合の進行（出せるかの判定・オープンの処理・入替・補充・勝敗）
     NaakoreCpu.cs     CPU（弱い／普通／強い／最強／超最強）
   Runtime/  … 画面（uGUI をコードで組み立てる。asmdef: RCJ.Naakore）
-    NaakoreTable.cs    画面全部（タイトル・対戦・カットイン・入替・結果）
+    NaakoreTable.cs    対戦の画面（カットイン・入替・結果）
+    NaakoreHome.cs     ホーム・キャラをえらぶ・きせかえ（NaakoreTable の続き）
+    NaakoreGacha.cs    ガチャの画面と、レア度ごとの演出（NaakoreTable の続き）
+    NaakoreBox.cs      持ち物・コイン・くじ引き
+    NaakoreFx.cs       演出の部品（粒・光の筋・割れる画面・バグる画面）
+    NaakoreData.cs     Data~ の絵とBGMを、使うときだけ読みこむ
     NaakoreModels.cs   Blender で作った立体・絵・材質を読みこむ
     NaakoreArt.cs      カードのマーク・角丸をコードで描く
-    NaakoreSfx.cs      効果音とBGMをコードで合成する
+    NaakoreSfx.cs      効果音とBGM
     NaakoreLauncher.cs 起動用の入口  NaakoreLauncher.Open(onExit)
     NaakoreBoot.cs     空のシーンに置くだけで遊べる確認用コンポーネント
 ```
@@ -75,17 +80,20 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 - 出力フォルダをそのまま GitHub Pages や itch.io（HTML ゲームとして zip でアップロード）に置けば、iPhone・Android のブラウザで遊べる。
 - スマホ向けのページ（画面いっぱい・縦持ち・横持ちのどちらでも遊べる・横向きのとき全画面ボタン）は自動で作られる（Assets/WebGLTemplates/Naakore）。
 
-## スキン（着せかえ）
+## ガチャ・ホーム・きせかえ
 
-タイトルの「スキン」ボタンで、カード・プレイマット・手の見た目を選べます。選んだものは端末に保存されます。
+- **コインはゲームの中だけのもの**（お金は使わない）。はじめに3000、勝つと 弱い100・普通150・強い200・最強300、負けても50、1日1回のボーナス300。1回100・10回1000。
+- 確率：コモン57.5%・レア28%・スーパーレア12%・ウルトラレア2%（キャラ）・シークレット0.5%。10回引きはSR以上が1つ確定、100回以内にUR以上が確定。かぶりはコインに戻る（5・10・30・200・500）。数字は `NaakoreBox.cs` の上のほう。ゲームの「出る確率と中身」にも同じ数字が出る。
+- 中身は全61種：カード20・場13・手2・キャラ5・演出11・ホーム曲4・バトル曲6。増やすときは `NaakoreSkin.cs` の表の**いちばん後ろ**に1行足す。
+- 演出だけ見たいとき：ページのアドレスに `?demo=c` `r` `sr` `ur` `sec` を付けてガチャを引く（コインも持ち物も変わらない）。
+- 「演出：ひかえめ」にすると、光とゆれを弱くする。
 
-- カード：いつもの＋絵柄13種（和柄・星空・ポップ・桜・雪・ネオン・海・炎・ステンド・宝石・大理石・ドット絵・レトロ）
-- プレイマット：いつもの／キャラ ピンク／キャラ スカイ（左に自分、右に相手の、選んだキャラの絵が出る。`mat_chars.png`）
-- 手：いつもの／ネイル／レースの手袋（自分の手だけ変わる）
+### Data~ フォルダ
+きせかえのカード・場の絵と、BGM（mp3）。最初のダウンロードを軽くするため、ゲーム本体には入れず、使うときだけ読みこむ。**ブラウザ版を置くときは、中身を `index.html` と同じ場所の `data/` にコピーする**（Unity のエディタでは、このフォルダから直接読む）。
 
-コードは `Runtime/NaakoreSkin.cs`。増やすときは表に1行足し、`Resources/Naakore/Art3D/skins.png` に小さい絵を足します。
-絵を作るスクリプトは `Blender~/skin/`（カードは `patt.py`・`patt2.py` → `pattcomp.py`・`pack2.py`。絵柄は `Resources/Naakore/Cards` に軽い形で入れ、選んだときだけ広げる、マットは `mats2.py` → `matcomp.py`、手は `hands.py`、イラストの切り抜きは `cut.py`）。
-プレイマットのガールズのイラスト4枚は ChatGPT で生成したものです。
+### BGM（OpenGameArt、すべて CC0）
+ボサノバ＝SpringySpringo「Bossa Shop Theme」／温泉の町＝Kistol「Hot Springs Town」／ローファイ＝HoliznaCC0「Puppy Love」／お琴＝Tozan「Lapsy Koto」／宇宙戦＝MintoDog「Space Battle」／ジャズ＝MintoDog「Jazzy Battle Theme」／スウィング＝G_P「Electro Swing type」／はげしい戦い＝MintoDog「Hard Battle 1」／ロック＝HydroGene「JRPG Epic Rock Battle Theme #1」／ボス琴＝G_P「Boss_Koto」／ガチャ画面＝iamoneabe「Funky Menu Loop」。長い曲は約90秒でくり返すように短くし、音量をそろえた。
+「いつもの」2曲と効果音は、このゲーム用に作ったもの。
 
 ## 立体キャラ
 

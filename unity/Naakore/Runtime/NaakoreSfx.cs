@@ -1,4 +1,4 @@
-// なあ、これ✊やろうぜ：効果音とBGMをコードで合成する（音声ファイルは使わない）
+// なあ、これ✊やろうぜ：効果音とBGM
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -36,27 +36,28 @@ namespace RCJ.Games.Naakore
    src.clip = c; src.Play(); Destroy(src, c.length / Mathf.Max(.1f, pitch) + .1f);
   }
 
-  string _bgmName;
-  /// <summary>BGM（"title" か "battle"）。null で止める</summary>
+  string _bgmName; AudioClip _bgmClip;
+  /// <summary>BGM（Data~/bgm_名前.mp3）。null で止める。読みこめたら、ゆっくり切りかえる</summary>
   public void Bgm(string which)
   {
-   if (which == null) { StopAllCoroutines(); StartCoroutine(FadeBgm(null)); _bgmName = null; return; }
-   if (which == _bgmName && _bgm.isPlaying) return;
-   _bgmName = which;
-   var clip = Resources.Load<AudioClip>("Naakore/Audio/bgm_" + which);
-   if (clip == null) { if (_fallback == null) _fallback = MakeBgm(); clip = _fallback; }
-   StopAllCoroutines(); StartCoroutine(FadeBgm(clip));
+   if (which == _bgmName) return; _bgmName = which;
+   StopAllCoroutines(); StartCoroutine(FadeOut());
+   if (which == null) return;
+   NaakoreData.Clip("bgm_" + which, c =>
+   {
+    if (this == null || c == null) return; if (_bgmName != which) { Destroy(c); return; }
+    StopAllCoroutines(); StartCoroutine(FadeTo(c));
+   });
   }
-  public void Bgm(bool on) { Bgm(on ? "title" : null); }
-  AudioClip _fallback;
+  /// <summary>すぐに黙る（ガチャの大演出）</summary>
+  public void Cut() { _bgmName = null; StopAllCoroutines(); _bgm.Stop(); }
 
-  System.Collections.IEnumerator FadeBgm(AudioClip next)
+  System.Collections.IEnumerator FadeOut() { for (float t = _bgm.volume; t > 0 && _bgm.isPlaying; t -= Time.unscaledDeltaTime * 1.2f) { _bgm.volume = t; yield return null; } _bgm.Stop(); }
+  System.Collections.IEnumerator FadeTo(AudioClip next)
   {
-   const float vol = .32f;
-   for (float t = _bgm.volume; t > 0 && _bgm.isPlaying; t -= Time.unscaledDeltaTime * 1.5f) { _bgm.volume = t; yield return null; }
-   _bgm.Stop();
-   if (next == null) yield break;
-   _bgm.clip = next; _bgm.volume = 0; _bgm.Play();
+   const float vol = .34f; yield return FadeOut();
+   _bgm.clip = next; if (_bgmClip != null && _bgmClip != next) Destroy(_bgmClip); _bgmClip = next; // 前の曲は片付ける（スマホのメモリ節約）
+   _bgm.volume = 0; _bgm.Play();
    for (float t = 0; t < vol; t += Time.unscaledDeltaTime * .6f) { _bgm.volume = t; yield return null; }
    _bgm.volume = vol;
   }
@@ -124,36 +125,6 @@ namespace RCJ.Games.Naakore
     case "round": return Notes(name, new[] { 784f, 1047f }, .09f, .35f);
    }
    return null;
-  }
-
-  /// <summary>のんびりしたループBGM（120BPM・8小節）</summary>
-  static AudioClip MakeBgm()
-  {
-   const int rate = 22050; float beat = .5f; int bars = 8; int n = (int)(rate * beat * 4 * bars);
-   var d = new float[n];
-   int[] roots = { 48, 45, 41, 43, 48, 45, 41, 43 }; // C Am F G
-   int[][] chords = { new[] { 0, 4, 7 }, new[] { 0, 3, 7 }, new[] { 0, 4, 7 }, new[] { 0, 4, 7 } };
-   int[] mel = { 12, -1, 16, 19, 17, 16, 14, -1, 12, -1, 9, 12, 14, -1, 11, 7, 12, 16, 19, 21, 19, 16, 14, 12, 9, 12, 14, 16, 14, 11, 7, -1 };
-   Func<int, double> hz = m => 440.0 * Math.Pow(2, (m - 69) / 12.0);
-   for (int i = 0; i < n; i++)
-   {
-    double t = (double)i / rate; int b8 = (int)(t / (beat / 2)); int bar = (int)(t / (beat * 4)) % bars;
-    double lt8 = t - b8 * (beat / 2);
-    int root = roots[bar]; var ch = chords[bar % 4];
-    // ベース（裏拍で跳ねる）
-    double bass = Tri(t * hz(root - 12 + ((b8 % 2) == 1 ? 12 : 0))) * .5 * Math.Exp(-lt8 / .18);
-    // 和音（2拍ごと）
-    double lt2 = t % (beat * 2), pad = 0;
-    foreach (var c in ch) pad += Math.Sin(t * 2 * Math.PI * hz(root + 12 + c)) * .12;
-    pad *= Math.Exp(-lt2 / .6);
-    // メロディ（8分音符、4小節で一周）
-    int mi = b8 % mel.Length; double lead = 0;
-    if (mel[mi] >= 0) lead = (Sq(t * hz(60 + mel[mi])) * .12 + Tri(t * hz(72 + mel[mi])) * .1) * Math.Exp(-lt8 / .2);
-    // ハイハット
-    double hat = ((b8 % 2) == 1 ? Noise() * .08 * Math.Exp(-lt8 / .02) : 0);
-    d[i] = (float)Math.Max(-1, Math.Min(1, (bass + pad + lead + hat) * .8));
-   }
-   var clip = AudioClip.Create("naakore_bgm", n, 1, rate, false); clip.SetData(d, 0); return clip;
   }
  }
 }

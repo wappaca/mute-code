@@ -108,8 +108,12 @@ namespace RCJ.Games.Naakore
    _r.shadowCastingMode = ShadowCastingMode.Off; _r.receiveShadows = false; _r.updateWhenOffscreen = true; _r.quality = SkinQuality.Bone4;
    BuildSprings(byName);
    Play("idle", 0);
-   Step(0);
+   Step(0); _hipY = HipY;
   }
+
+  float _hipY; float HipY { get { return transform.InverseTransformPoint(_bone[_hips].position).y; } }
+  /// <summary>腰がふだんよりどれだけ上がっているか（ジャンプしたときに、舞台が下げて脚を見せない）</summary>
+  public float Lift { get { return Mathf.Max(0, HipY - _hipY); } }
 
   void OnDestroy() { if (_mats != null) foreach (var m in _mats) Destroy(m); if (_mesh != null) Destroy(_mesh); }
 

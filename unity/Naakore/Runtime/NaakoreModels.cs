@@ -35,17 +35,27 @@ namespace RCJ.Games.Naakore
 
   // Cards/*.bytes（絵柄のカード・体の色・マット）は、使うときだけ広げる。中身は JPG、形（alpha）は別の白黒の絵（カードは全部共通で cards_a）
   static readonly Dictionary<string, Texture2D> Packed = new Dictionary<string, Texture2D>();
+  /// <summary>使うときに読みこむ絵か（着せかえのカード・場）</summary>
+  static bool Far(string n) { return (n.StartsWith("cards_") && n != "cards_n" && n != "cards_pat_n") || n.StartsWith("fan_") || n.StartsWith("mat_") || n.StartsWith("table_"); }
+  /// <summary>もう使えるか。まだなら裏で読みはじめる</summary>
+  public static bool Ready(string n) { return !Far(n) || (NaakoreData.Get(n) != null & (!n.StartsWith("mat_") || NaakoreData.Get(n + "_a") != null)); }
+  /// <summary>name がまだなら other</summary>
+  public static string Or(string name, string other) { return Ready(name) ? name : other; }
+  static byte[] Bytes(string n, bool far) { if (far) return NaakoreData.Get(n); var a = Resources.Load<TextAsset>("Naakore/Cards/" + n); return a != null ? a.bytes : null; }
+
   static Texture2D Unpack(string name)
   {
    Texture2D t; if (Packed.TryGetValue(name, out t) && t != null) return t;
-   var f = Resources.Load<TextAsset>("Naakore/Cards/" + name); if (f == null) return null;
-   var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false); raw.LoadImage(f.bytes);
-   var fa = Resources.Load<TextAsset>("Naakore/Cards/" + (name.StartsWith("cards") ? "cards_a" : name + "_a"));
+   bool far = Far(name); var f = Bytes(name, far); if (f == null) return null;
+   var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false); raw.LoadImage(f);
+   var fa = name.StartsWith("cards") ? Bytes("cards_a", false) : name.StartsWith("fan_") || name.StartsWith("table_") ? null : Bytes(name + "_a", far);
+   if (name.StartsWith("table_")) foreach (var k in new List<string>(Packed.Keys)) if (k.StartsWith("table_")) Forget(k);
+   if (name.StartsWith("fan_")) foreach (var k in new List<string>(Packed.Keys)) if (k.StartsWith("fan_")) Forget(k);
    if (fa != null)
    {
     // 前の柄は片付ける（スマホのメモリ節約）
     if (name.StartsWith("cards")) foreach (var k in new List<string>(Packed.Keys)) if (k.StartsWith("cards")) Forget(k);
-    var a = new Texture2D(2, 2, TextureFormat.RGBA32, false); a.LoadImage(fa.bytes);
+    var a = new Texture2D(2, 2, TextureFormat.RGBA32, false); a.LoadImage(fa);
     var px = raw.GetPixels32(); var pa = a.GetPixels32(); for (int i = 0; i < px.Length; i++) px[i].a = pa[i].r;
     t = new Texture2D(raw.width, raw.height, TextureFormat.RGBA32, true); t.SetPixels32(px); UnityEngine.Object.Destroy(a);
    }
@@ -63,7 +73,7 @@ namespace RCJ.Games.Naakore
 
   public static Texture2D Tex(string name)
   {
-   if ((name.StartsWith("cards_") && name != "cards_n" && name != "cards_pat_n") || name.StartsWith("fan_") || name.StartsWith("body_") || name.StartsWith("mat_") || name.StartsWith("table_")) { var u = Unpack(name); if (u != null) return u; }
+   if (Far(name) || name.StartsWith("body_") || name.StartsWith("pic_")) return Unpack(name);
    var t = Resources.Load<Texture2D>(Dir + name);
    if (t != null) { t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; }
    return t;

@@ -24,10 +24,17 @@ namespace RCJ.Games.Naakore
   public Vector2 Head(int s) { return (_home[s] + new Vector3(0, 1.8f * _scale, 0)) / U; }
 
   // ---------- キャラを選ぶ画面：1人だけ大きく出す ----------
-  NaakoreActor _pv; bool _pvOn; float _pvT;
-  public void Preview(string id)
+  NaakoreActor _pv; bool _pvOn; float _pvT; View _view;
+  /// <summary>どこに、どの大きさで立つか：えらぶ画面・ホーム・ガチャで出てきたとき</summary>
+  public enum View { Pick, Home, Reveal }
+  public Camera Cam { get { return _cam; } }
+  /// <summary>後ろの絵（部屋など）を映すために、キャラがいなくてもカメラを動かす</summary>
+  public bool Back { get { return _back; } set { _back = value; _cam.enabled = value || _on || _pvOn; } }
+  bool _back; /// <summary>画面のゆれ（UIの単位）と、出てきたときの光</summary>
+  public Vector2 Offset; public float Glow;
+  public void Preview(string id, View view = View.Pick)
   {
-   if (id == "") { if (_pvOn) Hide(); return; }
+   _view = view; Glow = 0; if (id == "") { if (_pvOn) Hide(); return; }
    if (!_pvOn) Hide();
    if (_pv != null && _pv.Id != id) { Destroy(_pv.gameObject); _pv = null; }
    if (_pv == null) _pv = NaakoreActor.Create(_root, id);
@@ -42,6 +49,13 @@ namespace RCJ.Games.Naakore
    bool port = Screen.height > Screen.width; float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H);
    _cam.orthographicSize = Screen.height / k / 2; _cam.transform.localPosition = new Vector3(0, 0, -12); _w = 0; // 次の対戦で、置き場所を計算し直す
    _pvT += Time.unscaledDeltaTime; float u = Mathf.Clamp01(_pvT / .3f) - 1, pop = 1 + 2.7f * u * u * u + 1.7f * u * u, sc = Mathf.Max(.001f, (port ? 5.4f : 5.7f) * pop);
+   float half = Screen.height / k / 2;
+   if (_view != View.Pick)
+   {
+    bool hm = _view == View.Home; sc = Mathf.Max(.001f, (hm ? (port ? 8.1f : 7.8f) : (port ? 8.2f : 6.9f)) * (hm ? 1 : pop)); float foot = port ? (hm ? -3.7f : -4.35f) - Waist * sc : -half - Waist * sc + (hm ? 0 : .2f);
+    foot -= _pv.Lift * sc * .9f; var h = _pv.transform; h.localPosition = new Vector3((port ? (hm ? -.35f : 0) : (hm ? -2.7f : 0)) + Offset.x * U, foot + Offset.y * U, 0); h.localScale = Vector3.one * sc; h.localRotation = Quaternion.Euler(-4, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .5f) * (hm ? 9 : 12) + (hm && !port ? -8 : 0), 0);
+    _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(Mathf.Max(1 - _pvT / .3f, Glow))); _darkM.SetColor("_Color", Color.clear); return;
+   }
    var t = _pv.transform; t.localPosition = port ? new Vector3(0, -.95f - Waist * 5.4f, 0) : new Vector3(-3.6f, -Screen.height / k / 2 - Waist * 5.7f, 0); t.localScale = Vector3.one * sc;
    t.localRotation = Quaternion.Euler(-5, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .55f) * 28, 0);
    _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(1 - _pvT / .3f)); _darkM.SetColor("_Color", new Color(.05f, .09f, .24f, .86f)); _darkK = 0;
@@ -120,7 +134,7 @@ namespace RCJ.Games.Naakore
 
   public void Hide()
   {
-   _on = false; _result = false; _pvOn = false; if (_pv != null) _pv.gameObject.SetActive(false); if (_cam != null) _cam.enabled = false; StopAllCoroutines();
+   _on = false; _result = false; _pvOn = false; if (_pv != null) _pv.gameObject.SetActive(false); if (_cam != null) _cam.enabled = _back; StopAllCoroutines();
    for (int s = 0; s < 2; s++) if (_a[s] != null) _a[s].gameObject.SetActive(false);
   }
 
@@ -180,7 +194,7 @@ namespace RCJ.Games.Naakore
   void Update()
   {
    if (_pvOn) { PreviewStep(); return; }
-   if (!_on) return;
+   if (!_on) { if (_back) { float bw = Screen.height > Screen.width ? 8.1f : 14.4f, bh = 22.5f - bw; _cam.orthographicSize = Screen.height / Mathf.Min(Screen.width / bw, Screen.height / bh) / 2; _cam.transform.localPosition = new Vector3(0, 0, -12); _darkM.SetColor("_Color", Color.clear); _bandM.SetColor("_Color", Color.clear); _w = 0; } return; }
    float dt = Time.unscaledDeltaTime; bool port = Screen.height > Screen.width;
    float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H), h = Screen.height / k, w = Screen.width / k;
    if (port != _port || Mathf.Abs(h - _h) > .01f || Mathf.Abs(w - _w) > .01f) Layout(port, w, h);
