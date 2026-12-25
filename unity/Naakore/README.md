@@ -86,3 +86,16 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 コードは `Runtime/NaakoreSkin.cs`。増やすときは表に1行足し、`Resources/Naakore/Art3D/skins.png` に小さい絵を足します。
 絵を作るスクリプトは `Blender~/skin/`（カードは `cards3.py`、マットは `mats.py`、手は `hands.py`、イラストの切り抜きは `cut.py`）。
 ガールズのイラスト4枚は ChatGPT で生成したもの（紺＝基本と青、赤＝赤、緑＝緑、紫＝黄のカード）。
+
+## 立体キャラ
+
+カードがめくられると、2人の立体キャラが出てきて、出したカードのとおりに動きます（溜める・バリアの構え・攻撃・よける・くらう・勝ち・負け・待ち）。
+スキン画面の「立体キャラ」で自分のキャラを選べます（ネイビー・レッド・ミント・バイオレット・なし）。相手は、ほかの3人からくじ引きです。
+
+- `Runtime/NaakoreActor.cs`：キャラ1人（骨・動き・表情・髪とスカートのゆれ）
+- `Runtime/NaakoreStage.cs`：2人を立たせる舞台（専用カメラ・突っ込み・光）
+- `Resources/Naakore/Chr`：体（`chr_名前.bytes`）・色（`chr_名前.png`）・全員共通の動き（`chr_anim.bytes`）・塗り（シェーダー2つ）
+- `Blender~/naakore_characters.blend`：4人の体・骨・8つの動き（アクション）。Blender 5 で開けます
+- `Blender~/chara/`：作ったスクリプト（体 `vb.py`、動き `anim.py`、Unity用の書き出し `export.py`、.blend `toblend.py`）。ゲームのデータは `export.py` で作っているので、.blend を直しただけではゲームは変わりません
+
+体の素材は VRoid のサンプルモデル（モデルの中のライセンス表記が CC0 のもの：Darkness_Shibu・Sendagaya_Shino・Sendagaya_Shibu・Victoria_Rubin）を、体型・服・髪・色を作り変えて使っています。
