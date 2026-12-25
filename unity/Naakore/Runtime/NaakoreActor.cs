@@ -112,8 +112,8 @@ namespace RCJ.Games.Naakore
   }
 
   float _hipY; float HipY { get { return transform.InverseTransformPoint(_bone[_hips].position).y; } }
-  /// <summary>腰がふだんよりどれだけ上がっているか（ジャンプしたときに、舞台が下げて脚を見せない）</summary>
-  public float Lift { get { return Mathf.Max(0, HipY - _hipY); } }
+  /// <summary>腰がふだんよりどれだけ上がっているか（舞台がその分ずらして、ジャンプで脚が見えたり、しゃがんで顔がかくれたりしないようにする）</summary>
+  public float Lift { get { return HipY - _hipY; } }
 
   void OnDestroy() { if (_mats != null) foreach (var m in _mats) Destroy(m); if (_mesh != null) Destroy(_mesh); }
 
@@ -171,36 +171,42 @@ namespace RCJ.Games.Naakore
   }
 
   // ---------- 髪とスカートのゆれ ----------
-  sealed class Spring { public int B, Child; public Vector3 Axis, Tail, Prev; public float Len, Stiff, Drag, Grav; public bool On; }
-  readonly List<Spring> _sp = new List<Spring>();
+  // 頭（スカートは腰）といっしょに動く分を引いてから、残りだけでゆらす。関節ごとに曲がる角度を小さくおさえるので、
+  // 大きく動いても、髪が口に入ったり、くしゃっとつぶれたりしない
+  sealed class Spring { public int B; public Vector3 Axis, Dir, Vel; public float Limit, Follow; public bool Skirt, On; }
+  readonly List<Spring> _sp = new List<Spring>(); int _head; Matrix4x4 _headM, _hipM; bool _spOn;
 
   void BuildSprings(Dictionary<string, int> byName)
   {
+   if (!byName.TryGetValue("J_Bip_C_Head", out _head)) _head = _hips;
    for (int i = 0; i < _bone.Length; i++)
    {
     string n = _bone[i].name; bool hair = n[0] == 'h', skirt = n.Contains("Skirt") && n.EndsWith("1"); if (!hair && !skirt) continue;
-    int ch = Array.IndexOf(_par, i);
-    var d = ch >= 0 ? _off[ch] : _off[i]; if (d.magnitude < .005f) continue; // 先の骨は、親と同じ向きに少し伸ばして考える
-    // 頭に付いた根元は動かさない
-    if (hair && _bone[_par[i]].name[0] != 'h' && ch < 0) continue;
-    _sp.Add(new Spring { B = i, Child = ch, Axis = d.normalized, Len = Mathf.Max(.04f, d.magnitude), Stiff = skirt ? 1.6f : .9f, Drag = skirt ? .35f : .28f, Grav = skirt ? .05f : .12f });
+    int ch = Array.IndexOf(_par, i); var d = ch >= 0 ? _off[ch] : _off[i]; if (d.magnitude < .005f) continue; // 先の骨は、親と同じ向きに少し伸ばして考える
+    if (hair && _bone[_par[i]].name[0] != 'h' && ch < 0) continue; // 頭に付いた根元だけの骨は動かさない
+    int depth = 0; for (int p = _par[i]; p >= 0 && _bone[p].name[0] == 'h'; p = _par[p]) depth++;
+    _sp.Add(new Spring { B = i, Axis = d.normalized, Skirt = skirt, Limit = skirt ? 9 : Mathf.Min(3.5f + depth * 2f, 9f), Follow = Mathf.Max(5, 11 - depth * 1.5f) });
    }
   }
 
   void Springs(float dt)
   {
-   if (dt <= 0) { foreach (var s in _sp) s.On = false; return; }
-   var root = transform; float g = dt * 30;
+   var inv = transform.worldToLocalMatrix; var hm = inv * _bone[_head].localToWorldMatrix; var pm = inv * _bone[_hips].localToWorldMatrix;
+   if (dt <= 0 || !_spOn) { foreach (var s in _sp) s.On = false; _headM = hm; _hipM = pm; _spOn = dt > 0; }
+   // 頭と腰の速さ（向きの変化と、移動）
+   Quaternion dh = hm.rotation * Quaternion.Inverse(_headM.rotation), dp = pm.rotation * Quaternion.Inverse(_hipM.rotation);
+   Vector3 mh = hm.MultiplyPoint3x4(Vector3.zero) - _headM.MultiplyPoint3x4(Vector3.zero), mp = pm.MultiplyPoint3x4(Vector3.zero) - _hipM.MultiplyPoint3x4(Vector3.zero); _headM = hm; _hipM = pm;
+   var root = transform;
    foreach (var s in _sp)
    {
-    var b = _bone[s.B]; b.localRotation = Quaternion.identity;
-    var p = root.InverseTransformPoint(b.position); var rest = root.InverseTransformDirection(b.TransformDirection(s.Axis));
-    if (!s.On) { s.Tail = s.Prev = p + rest * s.Len; s.On = true; continue; }
-    var next = s.Tail + (s.Tail - s.Prev) * Mathf.Pow(1 - s.Drag, g) + rest * (s.Stiff * s.Len * .22f * g) + Vector3.down * (s.Grav * s.Len * .22f * g);
-    var dir = next - p; if (dir.sqrMagnitude < 1e-8f) dir = rest; dir.Normalize();
-    float a = Vector3.Angle(rest, dir); if (a > 38) dir = Vector3.Slerp(rest, dir, 38 / a);
-    s.Prev = s.Tail; s.Tail = p + dir * s.Len;
-    b.rotation = Quaternion.FromToRotation(root.TransformDirection(rest), root.TransformDirection(dir)) * b.rotation;
+    var b = _bone[s.B]; b.localRotation = Quaternion.identity; var rest = root.InverseTransformDirection(b.TransformDirection(s.Axis));
+    if (!s.On || dt <= 0) { s.Dir = rest; s.Vel = Vector3.zero; s.On = dt > 0; continue; }
+    // 頭が動いた向きと反対に、少しおくれてなびく
+    s.Dir = Quaternion.Slerp(Quaternion.identity, s.Skirt ? dp : dh, .8f) * s.Dir - Vector3.ClampMagnitude((s.Skirt ? mp : mh) * 1.6f, .06f);
+    float w = s.Follow, h = dt / 2; for (int k = 0; k < 2; k++) { s.Vel += ((rest + Vector3.down * .02f - s.Dir) * w * w - s.Vel * 1.5f * w) * h; s.Dir += s.Vel * h; }
+    if (s.Dir.sqrMagnitude < 1e-6f) s.Dir = rest; s.Dir.Normalize(); float a = Vector3.Angle(rest, s.Dir);
+    if (a > s.Limit) { s.Dir = Vector3.Slerp(rest, s.Dir, s.Limit / a); s.Vel *= .5f; }
+    b.rotation = Quaternion.FromToRotation(root.TransformDirection(rest), root.TransformDirection(s.Dir)) * b.rotation;
    }
   }
  }

@@ -84,7 +84,8 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 
 - **コインはゲームの中だけのもの**（お金は使わない）。はじめに3000、勝つと 弱い100・普通150・強い200・最強300、負けても50、1日1回のボーナス300。1回100・10回1000。
 - 確率：コモン57.5%・レア28%・スーパーレア12%・ウルトラレア2%（キャラ）・シークレット0.5%。10回引きはSR以上が1つ確定、100回以内にUR以上が確定。かぶりはコインに戻る（5・10・30・200・500）。数字は `NaakoreBox.cs` の上のほう。ゲームの「出る確率と中身」にも同じ数字が出る。
-- 中身は全61種：カード20・場13・手2・キャラ5・演出11・ホーム曲4・バトル曲6。増やすときは `NaakoreSkin.cs` の表の**いちばん後ろ**に1行足す。
+- 中身は全73種：カード20・場16・手2・キャラ5・演出11・ホーム曲8・バトル曲11。増やすときは `NaakoreSkin.cs` の表の**いちばん後ろ**に1行足す。
+- 流れ：夜空から流れ星が降り（10回なら10個）、割れて中身が出る。星の色がレア度（白・青・金・虹）。虹色はウルトラレア以上が確定。
 - 演出だけ見たいとき：ページのアドレスに `?demo=c` `r` `sr` `ur` `sec` を付けてガチャを引く（コインも持ち物も変わらない）。
 - 「演出：ひかえめ」にすると、光とゆれを弱くする。
 
@@ -92,7 +93,7 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 きせかえのカード・場の絵と、BGM（mp3）。最初のダウンロードを軽くするため、ゲーム本体には入れず、使うときだけ読みこむ。**ブラウザ版を置くときは、中身を `index.html` と同じ場所の `data/` にコピーする**（Unity のエディタでは、このフォルダから直接読む）。
 
 ### BGM（OpenGameArt、すべて CC0）
-ボサノバ＝SpringySpringo「Bossa Shop Theme」／温泉の町＝Kistol「Hot Springs Town」／ローファイ＝HoliznaCC0「Puppy Love」／お琴＝Tozan「Lapsy Koto」／宇宙戦＝MintoDog「Space Battle」／ジャズ＝MintoDog「Jazzy Battle Theme」／スウィング＝G_P「Electro Swing type」／はげしい戦い＝MintoDog「Hard Battle 1」／ロック＝HydroGene「JRPG Epic Rock Battle Theme #1」／ボス琴＝G_P「Boss_Koto」／ガチャ画面＝iamoneabe「Funky Menu Loop」。長い曲は約90秒でくり返すように短くし、音量をそろえた。
+ボサノバ＝SpringySpringo「Bossa Shop Theme」／温泉の町＝Kistol「Hot Springs Town」／ローファイ＝HoliznaCC0「Puppy Love」／お琴＝Tozan「Lapsy Koto」／宇宙戦＝MintoDog「Space Battle」／ジャズ＝MintoDog「Jazzy Battle Theme」／スウィング＝G_P「Electro Swing type」／はげしい戦い＝MintoDog「Hard Battle 1」／ロック＝HydroGene「JRPG Epic Rock Battle Theme #1」／ボス琴＝G_P「Boss_Koto」／夜のバー＝iamoneabe「Mister Blues」／ジャズの街＝Jolt Eagle「Jolt Eagle Soundtracks」の jazz-city1／カフェバー＝OatCog「Coffee House Bump」／ナイトクラブ＝tricksntraps「Night Club Chill」／メロディックEDM＝Fupi「Espelhar」／ヘビーEDM＝LowSociety「Heavy edm」／ツイストEDM＝LowSociety「Twisted edm」／エレクトロスウィング＝G_P「Electon't swing」／ファンキーハウス＝Of Far Different Nature「Funky House」／ガチャ画面＝MintoDog「Sky Trance」。NCS の曲は、動画・配信では無料でも、ゲームに入れるには別の契約が要るので使っていない（https://ncs.io/usage-policy）。長い曲は約90秒でくり返すように短くし、音量をそろえた。
 「いつもの」2曲と効果音は、このゲーム用に作ったもの。
 
 ## 立体キャラ

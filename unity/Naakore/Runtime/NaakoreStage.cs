@@ -56,7 +56,7 @@ namespace RCJ.Games.Naakore
     foot -= _pv.Lift * sc * .9f; var h = _pv.transform; h.localPosition = new Vector3((port ? (hm ? -.35f : 0) : (hm ? -2.7f : 0)) + Offset.x * U, foot + Offset.y * U, 0); h.localScale = Vector3.one * sc; h.localRotation = Quaternion.Euler(-4, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .5f) * (hm ? 9 : 12) + (hm && !port ? -8 : 0), 0);
     _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(Mathf.Max(1 - _pvT / .3f, Glow))); _darkM.SetColor("_Color", Color.clear); return;
    }
-   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -.95f - Waist * 5.4f, 0) : new Vector3(-3.6f, -Screen.height / k / 2 - Waist * 5.7f, 0); t.localScale = Vector3.one * sc;
+   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -.95f - Waist * 5.4f - _pv.Lift * 4.6f, 0) : new Vector3(-3.6f, -Screen.height / k / 2 - Waist * 5.7f - _pv.Lift * 4.8f, 0); t.localScale = Vector3.one * sc;
    t.localRotation = Quaternion.Euler(-5, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .55f) * 28, 0);
    _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(1 - _pvT / .3f)); _darkM.SetColor("_Color", new Color(.05f, .09f, .24f, .86f)); _darkK = 0;
    _shadow[0].localPosition = t.localPosition + new Vector3(0, .03f, 6); _shadow[0].localScale = Vector3.zero;

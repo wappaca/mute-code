@@ -21,9 +21,9 @@ cell(14,'<circle r="62" fill="url(#r)"/>')
 cell(15,'<rect x="-34" y="-46" width="68" height="92" rx="6" fill="#fff"/>')
 open('fxdots.html','w').write(f'<style>body{{margin:0;background:transparent}}</style><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512" style="display:block"><defs>{d}</defs>{"".join(p)}</svg>')
 # レコード12枚と「いつもの」演出
-R=[('#3b6bc4','♪'),('#e88a3c','♪'),('#e0603c','♨'),('#7a5be0','♪'),('#c8324a','♪'),('#23305e','✊'),('#2b4bd8','★'),('#b0842c','♪'),('#d84a9a','♪'),('#d82838','！'),('#1b1b22','♫'),('#8a1c3a','♪')]
+R=[('#3b6bc4','♪'),('#e88a3c','♪'),('#e0603c','♨'),('#7a5be0','♪'),('#c8324a','♪'),('#23305e','✊'),('#2b4bd8','★'),('#b0842c','♪'),('#d84a9a','♪'),('#d82838','！'),('#1b1b22','♫'),('#8a1c3a','♪'),('#1e3f7a',''),('#b5542a',''),('#7a4a22',''),('#c22a9a',''),('#ff3d7f',''),('#5a10b8',''),('#c9962a',''),('#1f9c8a',''),('#e0561a','')]
 FT="@font-face{font-family:MR;src:url('file:///home/claude/wappaca/mute-code/unity/Naakore/Resources/Naakore/Fonts/MPLUSRounded1c-ExtraBold.ttf')}"
 o=''
 for n,(c,g) in enumerate(R):
   o+=f'<g transform="translate({n*192+96} 96)"><circle r="88" fill="#000" opacity=".3" cy="4"/><circle r="86" fill="#15161d"/>'+''.join(f'<circle r="{q}" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="1.5"/>' for q in range(42,84,5))+f'<path d="M0,0L-60,-60A85,85 0 0 1 -20,-82Z M0,0L60,60A85,85 0 0 1 20,82Z" fill="#fff" opacity=".13"/><circle r="36" fill="{c}"/><circle r="36" fill="none" stroke="#fff" stroke-width="2.5"/><circle r="5" fill="#fff" cy="0"/><g transform="translate(0 -17) scale(.17)"><path d="M-14,36 A19,14 -20 1 1 -18,24 V-46 L38,-56 V22 A19,14 -20 1 1 30,14 V-30 L-10,-22 V30Z" fill="#fff"/></g><rect x="-14" y="15" width="28" height="4" rx="2" fill="#fff" opacity=".8"/></g>'
-open('rec.html','w').write(f'<style>{FT}body{{margin:0;background:transparent}}</style><svg xmlns="http://www.w3.org/2000/svg" width="{192*12}" height="192" style="display:block">{o}</svg>')
+open('rec.html','w').write(f'<style>{FT}body{{margin:0;background:transparent}}</style><svg xmlns="http://www.w3.org/2000/svg" width="{192*21}" height="192" style="display:block">{o}</svg>')

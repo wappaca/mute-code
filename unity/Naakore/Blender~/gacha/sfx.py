@@ -49,3 +49,7 @@ save('g_ur',fan(6,[(60,64,67,72),(60,64,67,72),(60,65,69,72),(62,67,71,74),(48,6
 save('g_sec',fan(7.5,[(57,60,64,69),(57,60,64,69),(53,57,60,65),(55,59,62,67),(56,59,64,68),(45,57,61,64,69,73,76,81)],[0,.32,.5,.95,1.4,1.95],1.2))
 save('g_stamp',boom(.9,210,45)*1.0,.95)
 b=np.zeros(int(S*.6));put(b,bell(1318,.4),0,.6);put(b,bell(1760,.5),.08,.7);save('coin',b,.6)
+# ---- 流れ星のガチャ
+t=T(1.0);u=t/1.0;x=nz(1.0,900,11000)*np.sin(np.pi*u)**2*(1-u*.4)*.6+np.sin(ph(3200*np.exp(-u*1.7)+300))*np.sin(np.pi*u)**2*.25;save('g_fall',rev(x,.8,.3),.7)
+b=np.zeros(int(S*1.1));put(b,boom(.5,160,60),0,.5);[put(b,bell(f,.8),i*.035,.5) for i,f in enumerate((1568,2093,3136))];save('g_land',rev(b,.9,.3),.7)
+b=np.zeros(int(S*1.3));put(b,nz(.5,2400,15000)*np.exp(-T(.5)*13),0,1);put(b,boom(.4,240,70),0,.45);[put(b,bell(rg.uniform(2200,7800),.45,.5),rg.uniform(0,.5),rg.uniform(.2,.7)) for _ in range(26)];save('g_break',rev(b,.9,.25),.8)

@@ -121,7 +121,7 @@ namespace RCJ.Games.Naakore
    var fp = Img(play, "Fist", NaakoreModels.Pic(NaakoreSkin.Fist), Color.white, V(new Vector2(185, 12), new Vector2(246, 12)), Vector2.one * V(250, 214)); StartCoroutine(Bob(fp.rectTransform, 5, 2.2f));
    // ガチャ
    var gc = Banner(_title, "ガチャ", "キャラ・きせかえ 全" + NaakoreBox.Total + "種", Pink, PinkD, V(P(1105, 438), P(405, 1296)), V(new Vector2(600, 160), new Vector2(750, 142)), V(66, 62), () => { _sfx.Play("decide"); ShowGacha(); });
-   for (int i = 0; i < 4; i++) { var cp = Img(gc, "Cap", Capsule(i + 1 == 4 ? 4 : i + 1, 0), Color.white, V(new Vector2(40 + i * 72, i % 2 * 16 - 8), new Vector2(92 + i * 78, i % 2 * 16 - 8)), Vector2.one * V(112, 116)); cp.transform.localRotation = Quaternion.Euler(0, 0, -14 + i * 9); StartCoroutine(Bob(cp.rectTransform, 4, 1.7f + i * .23f)); }
+   for (int i = 0; i < 4; i++) { var cp = Img(gc, "Star", StarPic(i + 1), Color.white, V(new Vector2(40 + i * 72, i % 2 * 16 - 8), new Vector2(92 + i * 78, i % 2 * 16 - 8)), Vector2.one * V(112, 116)); cp.transform.localRotation = Quaternion.Euler(0, 0, -14 + i * 9); StartCoroutine(Bob(cp.rectTransform, 4, 1.7f + i * .23f)); }
    StartCoroutine(Pop((RectTransform)play.parent, .15f)); StartCoroutine(Pop((RectTransform)gc.parent, .23f));
    // 小さいボタン
    var ch = NaakoreSkin.Now(Kind.Actor); float ts = V(124f, 116f); Action openHow = null; int no = 0;
@@ -240,7 +240,7 @@ namespace RCJ.Games.Naakore
     });
    }
    Mark(fr, NaakoreSkin.Index(tab));
-   if (tab == Kind.Home || tab == Kind.Battle) Label(_title, "おすと流れるよ。曲：" + string.Join("・", items.Where(x => x.By != "").Select(x => x.By).Distinct().ToArray()) + "（OpenGameArt・CC0）", V(17, 18), NaakoreArt.Hex("B8C6EA"), V(P(720, 780), P(405, 1400)), new Vector2(V(1300, 790), 50));
+   if (tab == Kind.Home || tab == Kind.Battle) Label(_title, "おすと流れるよ。曲：" + string.Join("・", items.Where(x => x.By != "").Select(x => x.By).Distinct().ToArray()) + "（OpenGameArt・CC0）", V(17, 18), NaakoreArt.Hex("B8C6EA"), V(P(720, 772), P(405, 1390)), new Vector2(V(1380, 790), 78));
    if (tab == Kind.Fx) Label(_title, "攻撃が当たったとき・ガードしたときに 飛びちるよ。おすと見られる", V(18, 20), NaakoreArt.Hex("B8C6EA"), V(P(720, 780), P(405, 1400)), new Vector2(V(1300, 790), 40));
   }
 

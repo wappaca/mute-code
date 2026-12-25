@@ -91,20 +91,65 @@ namespace RCJ.Games.Naakore
   }
  }
 
+ /// <summary>流れ星のしっぽ。頭（Head）から、来た方向（Dir）へのびて消える</summary>
+ public sealed class NaakoreTrail : NaakoreFxGraphic
+ {
+  public Vector2 Head, Dir; public float Len, Wide, Power = 1; public Color C = Color.white; public bool Hue;
+  public static NaakoreTrail On(Transform parent, Color c, float wide, bool hue = false) { var s = Make<NaakoreTrail>(parent, true); s.C = c; s.Wide = wide; s.Hue = hue; return s; }
+  void Update() { SetVerticesDirty(); }
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+   vh.Clear(); if (Len < 1 || Power <= 0) return; var n = new Vector2(-Dir.y, Dir.x); const int K = 14;
+   for (int pass = 0; pass < 3; pass++)
+   {
+    float w = Wide * (pass == 0 ? 1 : pass == 1 ? .45f : .16f), a = pass == 0 ? .28f : pass == 1 ? .55f : .95f; int b = vh.currentVertCount;
+    for (int k = 0; k <= K; k++)
+    {
+     float u = k / (float)K; var c = pass == 2 ? Color.white : Hue ? Color.HSVToRGB(Mathf.Repeat(u * 1.1f - Time.unscaledTime * .6f, 1), .8f, 1) : C; c.a = a * Power * Mathf.Pow(1 - u, 1.5f); var e = c; e.a = 0; var p = Head + Dir * (Len * u); float h = w * (1 - u * .85f) * Mathf.Min(1, .35f + u * 6);
+     vh.AddVert(p - n * h, e, Vector2.zero); vh.AddVert(p, c, Vector2.zero); vh.AddVert(p + n * h, e, Vector2.zero);
+     if (k > 0) { int q = b + k * 3; vh.AddTriangle(q - 3, q - 2, q + 1); vh.AddTriangle(q - 3, q + 1, q); vh.AddTriangle(q - 2, q - 1, q + 2); vh.AddTriangle(q - 2, q + 2, q + 1); }
+    }
+   }
+  }
+ }
+
+ /// <summary>オーロラ。Hue：虹色（ウルトラレア以上が確定したとき）</summary>
+ public sealed class NaakoreAurora : NaakoreFxGraphic
+ {
+  public float Power, Width = 2000, Height = 900; public bool Hue; public Color C = Color.white; float _t;
+  public static NaakoreAurora On(Transform parent, Color c, bool hue) { var s = Make<NaakoreAurora>(parent, true); s.C = c; s.Hue = hue; return s; }
+  void Update() { _t += Time.unscaledDeltaTime; if (Power > 0) SetVerticesDirty(); }
+  protected override void OnPopulateMesh(VertexHelper vh)
+  {
+   vh.Clear(); if (Power <= .003f) return; const int K = 56;
+   for (int l = 0; l < 3; l++)
+   {
+    int b = vh.currentVertCount;
+    for (int k = 0; k <= K; k++)
+    {
+     float u = k / (float)K, x = (u - .5f) * Width, y = l * 150 - 190 + Mathf.Sin(u * 7 + _t * (.5f + l * .2f) + l * 2) * 95 + Mathf.Sin(u * 17 - _t * .8f + l) * 30, a = (.30f + .22f * Mathf.Sin(u * 31 + _t * 1.7f + l * 4)) * Power * (1 - l * .18f);
+     var c = Hue ? Color.HSVToRGB(Mathf.Repeat(u * 1.4f + l * .22f + _t * .09f, 1), .78f, 1) : C; var top = Hue ? Color.HSVToRGB(Mathf.Repeat(u * 1.4f + l * .22f + _t * .09f + .22f, 1), .7f, 1) : C; var z = c; z.a = 0; c.a = a; top.a = 0;
+     vh.AddVert(new Vector3(x, y - 60), z, Vector2.zero); vh.AddVert(new Vector3(x, y), c, Vector2.zero); vh.AddVert(new Vector3(x + 40, y + Height * (.6f + .25f * Mathf.Sin(u * 11 + l))), top, Vector2.zero);
+     if (k > 0) { int q = b + k * 3; vh.AddTriangle(q - 3, q - 2, q + 1); vh.AddTriangle(q - 3, q + 1, q); vh.AddTriangle(q - 2, q - 1, q + 2); vh.AddTriangle(q - 2, q + 2, q + 1); }
+    }
+   }
+  }
+ }
+
  /// <summary>写した画面が、ガラスのように割れて飛びちる</summary>
  public sealed class NaakoreShards : NaakoreFxGraphic
  {
   struct S { public Vector2 A, B, C, O, V; public Vector3 Axis; public float W, Delay; }
-  S[] _s; Vector2 _size, _hit; float _far;
+  S[] _s; Vector2 _size, _hit; float _far; Rect _uv = new Rect(0, 0, 1, 1); int _fine;
   /// <summary>ひびの広がり（0〜1）と、割れてからの秒数（マイナスはまだ）</summary>
   public float Crack, T = -1;
-  public static NaakoreShards On(Transform parent, Texture tex, Vector2 size, Vector2 hit)
+  public static NaakoreShards On(Transform parent, Texture tex, Vector2 size, Vector2 hit, Rect? uv = null, int fine = 0)
   {
-   var s = Make<NaakoreShards>(parent, false); s.Tex = tex; s._size = size; s._hit = hit; s.Build(); return s;
+   var s = Make<NaakoreShards>(parent, false); s.Tex = tex; s._size = size; s._hit = hit; s._uv = uv ?? s._uv; s._fine = fine; s.Build(); return s;
   }
   void Build()
   {
-   int nx = _size.x > _size.y ? 15 : 9, ny = _size.x > _size.y ? 9 : 15; var g = new Vector2[nx + 1, ny + 1]; _far = _size.magnitude * .62f;
+   int nx = _fine > 0 ? _fine : _size.x > _size.y ? 15 : 9, ny = _fine > 0 ? _fine : _size.x > _size.y ? 9 : 15; var g = new Vector2[nx + 1, ny + 1]; _far = _size.magnitude * .62f;
    for (int y = 0; y <= ny; y++) for (int x = 0; x <= nx; x++) g[x, y] = new Vector2((x / (float)nx - .5f) * _size.x + (x > 0 && x < nx ? Random.Range(-.36f, .36f) * _size.x / nx : 0), (y / (float)ny - .5f) * _size.y + (y > 0 && y < ny ? Random.Range(-.36f, .36f) * _size.y / ny : 0));
    _s = new S[nx * ny * 2]; int k = 0;
    for (int y = 0; y < ny; y++) for (int x = 0; x < nx; x++)
@@ -114,7 +159,7 @@ namespace RCJ.Games.Naakore
   }
   S One(Vector2 a, Vector2 b, Vector2 c)
   {
-   var o = (a + b + c) / 3; var d = o - _hit; float r = d.magnitude; return new S { A = a, B = b, C = c, O = o, V = d.normalized * Random.Range(250, 900) * Mathf.Clamp(1.3f - r / _far, .35f, 1.3f) + Random.insideUnitCircle * 160 + Vector2.up * 220, Axis = Random.onUnitSphere, W = Random.Range(140f, 620f), Delay = r / _far * .32f };
+   var o = (a + b + c) / 3; var d = o - _hit; float r = d.magnitude; return new S { A = a, B = b, C = c, O = o, V = d.normalized * Random.Range(250, 900) * Mathf.Clamp(1.3f - r / _far, .35f, 1.3f) + Random.insideUnitCircle * 160 + Vector2.up * 220, Axis = Random.onUnitSphere, W = Random.Range(140f, 620f), Delay = _fine > 0 ? 0 : r / _far * .32f };
   }
   void Update() { SetVerticesDirty(); }
   Vector3 Place(Vector2 p, S s, float t, Quaternion q) { Vector3 v = q * (p - s.O); float z = 1 / Mathf.Max(.25f, 1 - v.z * .0009f - t * t * .10f * (s.W / 620f)); var o = s.O + s.V * t + Vector2.down * 1500 * t * t; return new Vector3(o.x + v.x * z, o.y + v.y * z, 0); }
@@ -128,7 +173,7 @@ namespace RCJ.Games.Naakore
     vh.AddVert(a, c, Uv(s.A)); vh.AddVert(b, c, Uv(s.B)); vh.AddVert(d, c, Uv(s.C)); vh.AddTriangle(n, n + 1, n + 2);
    }
   }
-  Vector2 Uv(Vector2 p) { return new Vector2(p.x / _size.x + .5f, p.y / _size.y + .5f); }
+  Vector2 Uv(Vector2 p) { return new Vector2(_uv.x + (p.x / _size.x + .5f) * _uv.width, _uv.y + (p.y / _size.y + .5f) * _uv.height); }
 
   /// <summary>白いひびの線（上に重ねる）</summary>
   public sealed class Lines : NaakoreFxGraphic

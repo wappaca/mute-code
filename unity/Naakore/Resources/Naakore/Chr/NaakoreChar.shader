@@ -29,12 +29,14 @@ Shader "Naakore/Char"
    {
     v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv;
     float3 n = mul((float3x3)UNITY_MATRIX_V, UnityObjectToWorldNormal(v.normal)); float2 d = n.xy / max(length(n.xy), 1e-3);
-    d.x *= _ScreenParams.y / _ScreenParams.x; o.pos.xy += d * _Outline * v.color.g * o.pos.w; return o;
+    d.x *= _ScreenParams.y / _ScreenParams.x; o.pos.xy += d * _Outline * v.color.g * o.pos.w;
+    // ふち線を少し奥へ：髪の束どうしの間など、内側には線を出さない
+    float3 w = mul(unity_ObjectToWorld, v.vertex).xyz + normalize(UNITY_MATRIX_V[2].xyz) * -.16; float4 q = mul(UNITY_MATRIX_VP, float4(w, 1)); o.pos.z = q.z / q.w * o.pos.w; return o;
    }
    fixed4 frag (v2f i) : SV_Target
    {
     fixed4 t = tex2D(_MainTex, i.uv); clip(t.a - .5);
-    return fixed4(lerp(t.rgb * t.rgb * Work(float3(.45, .34, .5)), _Flash.rgb, _Flash.a), 1);
+    return fixed4(lerp(t.rgb * t.rgb * Work(float3(.62, .5, .66)), _Flash.rgb, _Flash.a), 1);
    }
    ENDCG
   }

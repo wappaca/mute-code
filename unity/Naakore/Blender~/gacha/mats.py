@@ -254,6 +254,85 @@ elif NAME=='kinbyobu':
     for P,m,z in(([(0,.15),(1.7,.75),(.35,-.3)],wh,.28),([(0,.15),(-1.7,.75),(-.35,-.3)],wh,.28),([(-.22,0),(0,1.3),(.22,0),(0,-.4)],wh,.33),([(-.1,1.15),(0,1.62),(.1,1.15)],re,.36),([(-.3,-.2),(0,-1.1),(.3,-.2)],bk,.3)):flat(P,m,z,.04,x,y,a,s)
   for x,y in spots(20,1.3):flower(x,y,.12,R.uniform(.6,1),R.choice([re,wh,re]),cl)
   sun=(3.4,(1,.9,.75),(.6,-.45));world=(.9,.75,.5);wst=.8
+elif NAME=='bar':
+  # ジャズバー：つやのある暗い木、しんちゅう、ウイスキー、カクテル、レコード、鍵盤
+  for i in range(9):
+    m=mat((.12,.035,.015),.16);c=R.choice([(.13,.04,.017),(.10,.028,.012),(.16,.05,.02)]);noisecol(m,2.4,[(.3,tuple(v*.35 for v in c)),(.52,c),(.74,tuple(v*1.8 for v in c))],.12,9,(.3,8,1),dist=1.1);cube(0,-6+i*1.7,0,19,1.69,.2,m,.012)
+  br=mat((.95,.6,.2),.16,1);bk=mat((.012,.012,.016),.18);iv=mat((.93,.88,.76),.25);gl=mat((.9,.95,1),.02,0,0,.92);le=mat((.10,.018,.02),.45)
+  for y in(-5.5,7.05):cube(0,y,.14,19,.07,.06,br,.02)
+  # 鍵盤（左下から右下まで）
+  cube(0,-5.05,.12,19,1.5,.12,bk,.03)
+  for i in range(44):cube(-9.25+i*.43,-4.98,.24,.405,1.28,.16,iv,.03)
+  for i in range(44):
+    if i%7 in(0,1,3,4,5):cube(-9.03+i*.43,-4.66,.36,.24,.76,.16,bk,.03)
+  def tumbler(x,y,lq,r=.62):
+    cyl(x,y,.13,r*1.75,.05,le,v=48);tor(x,y,.155,r*1.6,.02,br);cyl(x,y,.62,r,.95,gl,v=48,r2=r*1.12);cyl(x,y,.48,r*.92,.6,mat(lq,.05,0,.18),v=48,r2=r*.98)
+    for q in range(3):a=q*2.1+x;cube(x+.24*math.cos(a),y+.24*math.sin(a),.82,.36,.36,.3,mat((.85,.92,1),.05,0,.08,.6),.05,a)
+  tumbler(-7.1,4.9,(.85,.33,.04));tumbler(-7.4,-1.9,(.7,.22,.03),.5);tumbler(-3.75,3.15,(.85,.33,.04),.52)
+  # カクテル（赤・青）
+  for x,y,c in((7.0,4.7,(.9,.04,.12)),(5.4,5.9,(.02,.35,.9)),(7.6,-1.7,(.1,.75,.4)),(3.75,3.0,(.9,.04,.12))):
+    cyl(x,y,.15,.62,.05,gl);cyl(x,y,.55,.05,.8,gl);cyl(x,y,1.25,.12,.75,gl,r2=1.0);cyl(x,y,1.3,.12,.6,mat(c,.05,0,.5),r2=.9);tor(x,y,1.62,1.0,.025,mat((1,1,1),.1,0,.3));sph(x+.3,y-.2,1.62,.15,mat((.75,.02,.03),.15));cyl(x+.15,y+.1,1.68,.02,1.5,br,(0,math.pi/2,.7),12)
+  # レコード
+  for x,y,c in((-5.0,6.0,(.75,.05,.08)),(6.6,1.6,(.95,.6,.1))):
+    cyl(x,y,.14,1.35,.04,bk,v=96)
+    for q in range(12):tor(x,y,.165,.55+q*.065,.008,mat((.12,.12,.14),.15))
+    cyl(x,y,.17,.45,.02,mat(c,.4),v=48);cyl(x,y,.19,.05,.03,br)
+  # トランプ・葉巻・ろうそく
+  for i in range(4):cube(-7.0+i*.42,1.9+.06*i,.13+i*.012,.72,1.02,.012,mat((.95,.93,.88),.4) if i%2 else mat((.45,.02,.04),.4),.01,.45-i*.2)
+  for x,y in((-8.6,6.4),(8.7,6.5),(-8.7,-3.3),(8.8,-3.4),(-3.9,6.6),(3.4,6.7)):
+    cyl(x,y,.25,.3,.4,mat((.9,.25,.08),.2,0,1.2,.3));sph(x,y,.55,.08,mat((1,.6,.2),.5,0,25),(1,1,1.6));bpy.ops.object.light_add(type='POINT',location=(x*.97,y*.97,1.5));l=bpy.context.object.data;l.energy=120;l.color=(1,.5,.18);l.shadow_soft_size=.2
+  sun=(.7,(1,.75,.5),(.6,-.4));world=(.35,.18,.12);wst=.6
+elif NAME=='casino':
+  g=mat((.01,.16,.07),.95);noisecol(g,60,[(.3,(.006,.11,.045)),(.7,(.015,.2,.085))],.15,3);ground(g);br=mat((.95,.6,.2),.2,1);wd=mat((.14,.035,.015),.2);noisecol(wd,3,[(.3,(.05,.012,.006)),(.7,(.25,.07,.03))],.1,8,(6,.4,1));wh=mat((.92,.9,.85),.4)
+  for y in(-5.9,7.4):cube(0,y,.2,19,1.0,.5,wd,.15);cube(0,y+(.55 if y<0 else -.55),.3,19,.06,.1,br,.02)
+  for q in(0,.18):tor(0,0,.02,4.95+q,.025,br).scale=(1.05,1.0,.3)
+  # ルーレット
+  X,Y=-6.75,4.35;cyl(X,Y,.18,1.95,.3,wd,v=96);tor(X,Y,.34,1.78,.07,br);n=37
+  for i in range(n):
+    a0,a1=i*math.tau/n,(i+1)*math.tau/n;flat([(.95*math.cos(a0),.95*math.sin(a0)),(1.62*math.cos(a0),1.62*math.sin(a0)),(1.62*math.cos(a1),1.62*math.sin(a1)),(.95*math.cos(a1),.95*math.sin(a1))],mat((.01,.4,.1),.3) if i==0 else mat((.6,.01,.02),.3) if i%2 else mat((.012,.012,.015),.3),.34,.05,X,Y)
+  cyl(X,Y,.45,.9,.2,wd,v=64,r2=.35);tor(X,Y,.42,.93,.03,br);cyl(X,Y,.75,.09,.5,br);[cyl(X,Y,.8,.04,1.1,br,(0,math.pi/2,a),12) for a in(0,math.pi/2)];sph(X+1.2,Y+.5,.47,.09,wh)
+  # チップの山
+  C=[(.7,.02,.03),(.02,.08,.5),(.015,.015,.02),(.03,.4,.12),(.55,.12,.6)]
+  def chips(x,y,k,c):
+    for j in range(k):
+      dx,dy=R.uniform(-.03,.03),R.uniform(-.03,.03);cyl(x+dx,y+dy,.06+j*.09,.42,.08,mat(c,.35),v=40)
+    z=.105+(k-1)*.09
+    for a in range(8):cube(x+dx+.36*math.cos(a*math.tau/8),y+dy+.36*math.sin(a*math.tau/8),z,.12,.09,.012,wh,.003,a*math.tau/8)
+    tor(x+dx,y+dy,z,.24,.014,wh)
+  for x,y in((6.0,5.2),(6.95,5.4),(7.9,5.0),(6.5,4.4),(7.45,4.3),(8.3,4.0),(-7.9,-2.6),(-7.0,-2.9),(-7.5,-1.8),(7.6,-3.9)):chips(x,y,R.randint(3,9),R.choice(C))
+  for x,y in spots(16,1.1):
+    if y<4 and abs(x)>4.6:chips(x,y,R.randint(1,2),R.choice(C))
+  for x,y,k,c in((-3.6,3.3,7,0),(-4.4,3.0,4,1),(-3.95,2.45,2,2),(3.55,3.2,5,3),(4.35,3.3,8,0),(4.0,2.5,3,4)):chips(x,y,k,C[c])
+  # さいころ・カード
+  for x,y,a in((6.3,-1.9,.4),(7.2,-2.4,1.1)):
+    cube(x,y,.42,.75,.75,.75,mat((.7,.01,.03),.08,0,0,.25),.1,a)
+    for dx,dy in((-.2,-.2),(.2,.2),(0,0),(-.2,.2),(.2,-.2))[:5 if a<1 else 3]:c,s_=math.cos(a),math.sin(a);cyl(x+dx*c-dy*s_,y+dx*s_+dy*c,.8,.075,.012,wh)
+  H=[(0,-.5),(.5,.05),(.45,.35),(.2,.45),(0,.25),(-.2,.45),(-.45,.35),(-.5,.05)];SP=[(0,.5),(.45,-.02),(.4,-.28),(.12,-.24),(.16,-.5),(-.16,-.5),(-.12,-.24),(-.4,-.28),(-.45,-.02)]
+  for i in range(5):
+    a=.5-i*.25;x,y=6.4+i*.5,1.3+.12*math.sin(i*.8);cube(x,y,.05+i*.014,1.0,1.42,.012,wh,.03,a);flat(H if i%2 else SP,mat((.75,.01,.03),.4) if i%2 else mat((.01,.01,.015),.4),.06+i*.014,.004,x,y,a,.55)
+  bpy.ops.object.light_add(type='AREA',location=(0,.5,9));l=bpy.context.object.data;l.energy=900;l.size=5;l.color=(1,.85,.62)
+  sun=(1.1,(1,.85,.65),(.6,-.45));world=(.3,.22,.15);wst=.5
+elif NAME=='club':
+  # クラブ：光るダンスフロアとターンテーブル
+  import colorsys
+  fl=mat((.01,.01,.015),.1);ground(fl)
+  for i in range(16):
+    for j in range(12):
+      x,y=-9+i*1.2,-5.6+j*1.2;d=math.hypot(x,y-.5);h=max(.52,.93-d*.042);k=R.random();e=.05+.5*(k**2.6);cube(x,y,.02,1.1,1.1,.05,mat(colorsys.hsv_to_rgb(h,.88,1),.12,0,e),.03)
+  bk=mat((.012,.012,.017),.25);gy=mat((.12,.12,.14),.25,.6);si=mat((.75,.76,.8),.2,1)
+  for X,Y,c in((-6.6,4.9,(1,.05,.5)),(6.6,4.9,(0,.75,1))):
+    cube(X,Y,.25,3.9,3.3,.4,bk,.12);cyl(X-.35,Y,.5,1.4,.1,gy,v=96);cyl(X-.35,Y,.57,1.32,.03,bk,v=96)
+    for q in range(12):tor(X-.35,Y,.59,.55+q*.062,.007,gy)
+    cyl(X-.35,Y,.6,.44,.02,mat(c,.4,0,1.4),v=48);cyl(X-.35,Y,.62,.04,.06,si);cyl(X+1.5,Y+1.15,.55,.24,.2,si);cyl(X+1.18,Y+.25,.72,.045,1.9,si,(math.pi/2,0,-.33),16);cube(X+.75,Y-.7,.72,.22,.34,.1,si,.03,-.33)
+    cube(X+1.55,Y-.7,.48,.34,1.3,.04,gy,.02);cube(X+1.55,Y-.6,.54,.3,.16,.12,si,.03);tor(X-.35,Y,.5,1.47,.03,mat(c,.4,0,3))
+  # スピーカー
+  for X in(-7.5,7.5):
+    cube(X,-3.6,.4,2.4,3.4,.7,bk,.12)
+    for y,r in((-4.2,.92),(-2.75,.5)):tor(X,y,.78,r,.07,si);cyl(X,y,.74,r,.05,gy,v=64,r2=r*.6);sph(X,y,.74,r*.4,bk,(1,1,.4));tor(X,y,.8,r*1.1,.025,mat((1,.05,.5) if X<0 else (0,.75,1),.4,0,4))
+  for i in range(26):
+    x=-3.4+i*.272;h=.3+1.3*abs(math.sin(i*.9)*math.cos(i*.37))
+    for q in range(int(h/.16)):cube(x,5.6+q*.17,.1,.2,.11,.06,mat(colorsys.hsv_to_rgb(.33-.33*min(1,q/8),.9,1),.4,0,1.8),.02)
+  sun=(.35,(.7,.7,1),(.4,-.3));world=(.05,.04,.12);wst=.6
 sc.world=bpy.data.worlds.new('W');sc.world.use_nodes=True;q=sc.world.node_tree.nodes['Background'];q.inputs[0].default_value=(*world,1);q.inputs[1].default_value=wst
 bpy.ops.object.light_add(type='SUN',rotation=(sun[2][0],sun[2][1],0));l=bpy.context.object.data;l.energy=sun[0];l.color=sun[1];l.angle=.09
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);sc.collection.objects.link(co);sc.camera=co;co.location=(0,.75,20);cam.type='ORTHO';cam.ortho_scale=18
