@@ -31,6 +31,8 @@ namespace RCJ.Games.Naakore.EditorTools
    PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
    PlayerSettings.WebGL.decompressionFallback = true;
    PlayerSettings.WebGL.dataCaching = true;
+   // 中身が変わるとファイル名も変わる。更新したとき、スマホに残った古いファイルと混ざって動かなくなるのを防ぐ
+   PlayerSettings.WebGL.nameFilesAsHashes = true;
    PlayerSettings.runInBackground = false;
    // コードの中だけで使う部品（当たり判定など）が削られないように
    PlayerSettings.stripEngineCode = false;
@@ -81,13 +83,27 @@ namespace RCJ.Games.Naakore.EditorTools
  #fill{height:100%;width:0;background:#FFC83D;border-radius:6px;transition:width .2s}
  #fs{position:fixed;right:10px;bottom:10px;z-index:5;display:none;padding:8px 12px;border:0;border-radius:10px;background:rgba(10,23,56,.7);color:#fff;font:700 13px system-ui,sans-serif}
  @media (orientation:portrait){#fs{display:none !important}}
+ #err{display:none;position:fixed;inset:0;z-index:9;box-sizing:border-box;padding:24px;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#163061;color:#fff;font:700 17px/1.7 system-ui,sans-serif;text-align:center}
+ #err button{padding:14px 30px;border:0;border-radius:14px;background:#FFC83D;color:#22305f;font:700 19px system-ui,sans-serif;touch-action:manipulation}
+ #errmsg{max-width:90vw;max-height:5.2em;overflow:hidden;color:#9fb0d6;font:12px/1.3 monospace;word-break:break-all}
 </style>
 </head>
 <body>
 <canvas id=""unity-canvas"" tabindex=""-1""></canvas>
 <div id=""loading""><div>{{{ PRODUCT_NAME }}}</div><div id=""bar""><div id=""fill""></div></div><div id=""pct"">読み込み中…</div></div>
 <button id=""fs"">全画面</button>
+<div id=""err""><div>読み込めませんでした。<br>もう一度ためしてください。</div><button id=""retry"">もう一度読み込む</button><div id=""errmsg""></div></div>
 <script>
+ // 失敗したら、1回だけ自動で新しく読み直す。それでもだめなら、短い説明とボタンを出す
+ var failed = false;
+ function reloadFresh(){ location.replace(location.pathname + ""?r="" + Date.now()); }
+ function fail(m){
+  if (failed) return; failed = true;
+  if (location.search.indexOf(""r="") < 0) { reloadFresh(); return; }
+  document.getElementById(""errmsg"").textContent = String(m && m.message || m).slice(0, 220);
+  document.getElementById(""err"").style.display = ""flex"";
+  document.getElementById(""retry"").onclick = reloadFresh;
+ }
  var buildUrl = ""Build"";
  var config = {
   dataUrl: buildUrl + ""/{{{ DATA_FILENAME }}}"",
@@ -121,8 +137,9 @@ namespace RCJ.Games.Naakore.EditorTools
     fs.onclick = function(){ u.SetFullscreen(1); };
     document.addEventListener(""fullscreenchange"", function(){ fs.style.display = document.fullscreenElement ? ""none"" : ""block""; });
    }
-  }).catch(function(m){ document.getElementById(""pct"").textContent = ""読み込めませんでした: "" + m; });
+  }).catch(fail);
  };
+ s.onerror = function(){ fail(""loader""); };
  document.body.appendChild(s);
 </script>
 </body>
