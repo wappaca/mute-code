@@ -38,9 +38,9 @@
  }
  var buildUrl = "Build";
  var config = {
-  dataUrl: buildUrl + "/379a9e70e73d1a909beff14e07894d20.data.unityweb",
+  dataUrl: buildUrl + "/d225c1e1a7507859c72a11a2193892db.data.unityweb",
   frameworkUrl: buildUrl + "/21a2b69f6941f4274b8ff4d19c62c9d1.framework.js.unityweb",
-  codeUrl: buildUrl + "/ebeec4436277ecda720d15c553e71d1f.wasm.unityweb",
+  codeUrl: buildUrl + "/e1cc3779e4b2989211e4fbce3bc1fcc5.wasm.unityweb",
   streamingAssetsUrl: "StreamingAssets",
   companyName: "Right Click Jumpers",
   productName: "なあ、これ✊やろうぜ",
@@ -50,7 +50,7 @@
  var canvas = document.getElementById("unity-canvas");
  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
  var s = document.createElement("script");
- s.src = buildUrl + "/1909680c05b227ab68822d258f27e4cb.loader.js";
+ s.src = buildUrl + "/ff44fbf61252017aac0e9699a817939c.loader.js";
  s.onload = function(){
   createUnityInstance(canvas, config, function(p){
    document.getElementById("fill").style.width = (p * 100) + "%";

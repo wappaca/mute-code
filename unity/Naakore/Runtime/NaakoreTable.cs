@@ -1358,7 +1358,7 @@ namespace RCJ.Games.Naakore
       if (!fx) { _sfx.Play("hit", 1, e.N >= 2 ? .85f : 1); Shake(e.N >= 2 ? 1f : .7f); Flash(NaakoreArt.Red, .28f); }
       var atk = _slot[e.A, 0];
       if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
-      _st.Impact(e.D, new Color(1, .75f, .3f));
+      if (!fx) _st.Impact(e.D, new Color(1, .75f, .3f));
       if (!fx && !_st.On) StartCoroutine(PunchCo(e.A, SlotPos(e.D, 0)));
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .45f, .15f), 40 + e.N * 20, 5.5f, .35f, .7f, .8f);
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .9f, .5f), 20, 3, .55f, .35f);
@@ -1371,7 +1371,7 @@ namespace RCJ.Games.Naakore
       if (!fx) _sfx.Play("block"); Shake(.35f);
       var atk = _slot[e.A, 0]; if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
       StartCoroutine(DomeCo(SlotPos(e.D, 0)));
-      _st.ShieldHit(e.D); _st.Impact(e.D, new Color(.5f, .85f, 1f), false);
+      if (!fx) { _st.ShieldHit(e.D); _st.Impact(e.D, new Color(.5f, .85f, 1f), false); }
       if (!fx && !_st.On) StartCoroutine(PunchCo(e.A, SlotPos(e.D, 0), 1.15f));
       yield return new WaitForSecondsRealtime(.12f);
       Burst(SlotPos(e.D, 0) + Vector3.up * .15f, new Color(.4f, .75f, 1f), 46, 4, .32f, .6f, 0, true);
@@ -1379,7 +1379,7 @@ namespace RCJ.Games.Naakore
      }
     case EventKind.Dodge:
      {
-      _sfx.Play("dodge"); _st.Do(e.D, "dodge");
+      _sfx.Play("dodge"); if (!fx) _st.Do(e.D, "dodge");
       var d = _slot[e.D, 0];
       if (d != null) StartCoroutine(DodgeCo(d.transform));
       var atk = _slot[e.A, 0]; if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
@@ -1512,6 +1512,14 @@ namespace RCJ.Games.Naakore
 
   NaakoreCard3D SlotCard(int seat, int k) { return _slot[seat, k]; }
 
+  /// <summary>必殺技を受けた側の立体キャラ：くらう／バリアで受ける／よける</summary>
+  void FxReact(int d, bool hit, Color c)
+  {
+   if (hit) _st.Impact(d, c);
+   else if (_R.Plays[d].Basic == "barrier") { _st.ShieldHit(d); _st.Impact(d, new Color(.5f, .85f, 1f), false); }
+   else _st.Do(d, "dodge");
+  }
+
   /// <summary>貫通：カードが狙いを定めて、光の槍が相手を突き抜ける</summary>
   IEnumerator PierceFx(int a, int d, bool hit)
   {
@@ -1529,16 +1537,17 @@ namespace RCJ.Games.Naakore
    }
    if (sp != null) MoveTo(sp, SlotPos(a, 1) + Vector3.up * .6f, Up(0, 0), .3f, 0, 0, 1.05f);
    _sfx.Play("charge", .6f, 1.4f);
+   StartCoroutine(_st.Attack(a)); // 立体キャラは、発射に合わせてなぐる
    for (int i = 0; i < 6; i++) { Burst(from + Vector3.up * 1.2f + new Vector3(UnityEngine.Random.Range(-1.5f, 1.5f), 0, UnityEngine.Random.Range(-1f, 1f)), col, 6, .6f, .25f, .3f); yield return new WaitForSecondsRealtime(.06f); }
    _camPosTo = Vector3.Lerp(_camPosTo, (from + target) / 2 + new Vector3(0, 6.5f, -4.4f) * V(1f, 1.7f), .7f);
    yield return new WaitForSecondsRealtime(.15f);
    // 発射
-   StartCoroutine(_st.Attack(a));
    _sfx.Play("pierce"); Flash(Color.white, .8f); Shake(1.6f); _roll = a == Me ? -6 : 6;
    var start = from + Vector3.up * .9f; var end = target + dir * 4.5f + Vector3.up * .3f;
    if (!hit) end = target + dir * 4.5f + Vector3.Cross(Vector3.up, dir) * 1.2f + Vector3.up * .3f;
    StartCoroutine(BeamCo(start, end, col, .9f, .7f));
    if (atk != null) MoveTo(atk, target + dir * .4f + Vector3.up * .5f, Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(80, 0, 0), .12f, 0, 0, 1.15f);
+   FxReact(d, hit, col);
    for (int i = 0; i < 8; i++) Burst(Vector3.Lerp(start, end, i / 8f), i % 2 == 0 ? col : NaakoreArt.Yellow, 10, 3.5f, .35f, .5f);
    yield return new WaitForSecondsRealtime(.08f);
    if (hit)
@@ -1570,11 +1579,13 @@ namespace RCJ.Games.Naakore
     Burst(p + new Vector3(Mathf.Cos(i) * 1.8f, -.5f, Mathf.Sin(i) * 1.2f), i % 2 == 0 ? col : NaakoreArt.Yellow, 6, .8f, .35f, .35f);
     if (i % 3 == 0) Shockwave(from, new Color(col.r, col.g, col.b, .6f), 2.5f + i * .2f, .35f);
     Shake(.15f + i * .03f);
+    if (i == 5) StartCoroutine(_st.Attack(a));
     yield return new WaitForSecondsRealtime(.07f);
    }
    // 叩きつける
    if (atk != null) MoveTo(atk, target + Vector3.up * .35f, Up(0, 0), .16f, 0, 0, 1.6f);
    yield return new WaitForSecondsRealtime(.15f);
+   FxReact(d, hit, col);
    _sfx.Play(hit ? "hit" : "block", 1, .8f); Flash(hit ? col : new Color(.5f, .8f, 1), .75f); Shake(2f); _roll = UnityEngine.Random.value < .5f ? 7 : -7;
    var c2 = hit ? col : new Color(.45f, .8f, 1f);
    Shockwave(target, c2, 8f, .7f); Shockwave(target, Color.white, 4.5f, .45f);
