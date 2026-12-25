@@ -1922,7 +1922,7 @@ namespace RCJ.Games.Naakore
    _sfx.Bgm((string)null);
    int w = _m.Winner;
    yield return new WaitForSecondsRealtime(.4f);
-   _st.Finish(w, Me); bool act = _st.On; float oy = act && _port ? 215 : 0; // たて画面は、下半分にキャラが立つ
+   _st.Finish(w, Me); bool act = _st.On; if (act && !_port) _hud.gameObject.SetActive(false); /* よこ画面は、左右のキャラが隠れないように */ float oy = act && _port ? 215 : 0; // たて画面は、下半分にキャラが立つ
    _layer = MakeScreen("Result");
    var dim = Img(_layer, "Dim", null, new Color(.04f, .05f, .12f, act ? 0 : .55f), Vector2.zero, new Vector2(3000, 3000)); dim.raycastTarget = true;
    string msg = w == 2 ? "引き分け" : (w == Me ? "勝ち！" : "負け…");
