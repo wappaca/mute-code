@@ -71,11 +71,13 @@ namespace RCJ.Games.Naakore
   /// <summary>カードの面（表は sign=1、裏は -1）</summary>
   public static Material CardMat(float sign)
   {
-   var m = Solid(Tex("cards"));
-   m.SetTexture("_NrmTex", Tex("cards_n")); m.SetFloat("_UseN", 1); m.SetFloat("_NSign", sign);
+   var m = Solid(); SkinCard(m); m.SetFloat("_UseN", 1); m.SetFloat("_NSign", sign);
    m.SetFloat("_Lit", .8f); m.SetFloat("_Spec", .07f); m.SetFloat("_Gloss", 60);
    return m;
   }
+
+  /// <summary>いま選んでいるスキンの絵にする</summary>
+  public static void SkinCard(Material m) { m.SetTexture("_MainTex", Tex(NaakoreSkin.Cards)); m.SetTexture("_NrmTex", Tex(NaakoreSkin.CardsNormal)); }
 
   public static void SetCard(Material m, string id)
   {

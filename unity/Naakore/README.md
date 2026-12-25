@@ -74,3 +74,14 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 - メニュー「Tools > Naakore > ブラウザ版をビルド」で WebGL 版を作れる（WebGL のモジュールが必要）。
 - 出力フォルダをそのまま GitHub Pages や itch.io（HTML ゲームとして zip でアップロード）に置けば、iPhone・Android のブラウザで遊べる。
 - スマホ向けのページ（画面いっぱい・縦持ち・横持ちのどちらでも遊べる・横向きのとき全画面ボタン）は自動で作られる（Assets/WebGLTemplates/Naakore）。
+
+## スキン（着せかえ）
+
+タイトルの「スキン」ボタンで、カード・プレイマット・手の見た目を選べます。選んだものは端末に保存されます。
+
+- カード：いつもの／ガールズ（13枚それぞれに、オリジナルの大人の女性キャラ）
+- プレイマット：いつもの／ガールズ ピンク／ガールズ スカイ
+- 手：いつもの／ネイル／レースの手袋（自分の手だけ変わる）
+
+コードは `Runtime/NaakoreSkin.cs`。増やすときは表に1行足し、`Resources/Naakore/Art3D/skins.png` に小さい絵を足します。
+絵を作るスクリプトは `Blender~/skin/`（キャラは `girl.py`、カードは `cards.py`、マットは `mats.py`、手は `hands.py`）。

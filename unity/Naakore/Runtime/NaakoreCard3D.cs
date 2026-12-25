@@ -91,6 +91,9 @@ namespace RCJ.Games.Naakore
    Destroy(_faceM); Destroy(_backM); Destroy(_edgeM); Destroy(_glowM); Destroy(_shadowM);
   }
 
+  /// <summary>スキンを変えたあとに絵を入れかえる</summary>
+  public void Reskin() { NaakoreModels.SkinCard(_faceM); NaakoreModels.SkinCard(_backM); }
+
   static string BackId(bool special) { return special ? "back_s" : "back_b"; }
 
   /// <summary>表の絵を変える（null なら裏と同じ絵＝まだ分からないカード）</summary>
