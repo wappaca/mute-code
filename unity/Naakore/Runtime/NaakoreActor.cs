@@ -100,7 +100,7 @@ namespace RCJ.Games.Naakore
    m.RecalculateBounds();
    _mo = new int[Morphs.Length]; for (int i = 0; i < _mo.Length; i++) _mo[i] = m.GetBlendShapeIndex(Morphs[i]);
 
-   var tex = Resources.Load<Texture2D>(Dir + "chr_" + Id); tex.wrapMode = TextureWrapMode.Clamp; tex.filterMode = FilterMode.Trilinear;
+   var tex = NaakoreModels.Tex("body_" + Id);
    _mats = new[] { new Material(Resources.Load<Shader>(Dir + "NaakoreChar")), new Material(Resources.Load<Shader>(Dir + "NaakoreCharFace")) };
    foreach (var x in _mats) x.SetTexture("_MainTex", tex);
    var body = new GameObject("Mesh"); body.transform.SetParent(transform, false);

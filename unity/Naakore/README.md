@@ -79,33 +79,30 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 
 タイトルの「スキン」ボタンで、カード・プレイマット・手の見た目を選べます。選んだものは端末に保存されます。
 
-- カード：いつもの／和柄／星空／ポップ（キャラなしの絵柄。大きい記号・名前・ひとことの効果つき。色ごとに柄がちがう）
-- プレイマット：いつもの／ガールズ ピンク／ガールズ スカイ
+- カード：いつもの＋絵柄13種（和柄・星空・ポップ・桜・雪・ネオン・海・炎・ステンド・宝石・大理石・ドット絵・レトロ）
+- プレイマット：いつもの／キャラ ピンク／キャラ スカイ（左に自分、右に相手の、選んだキャラの絵が出る。`mat_chars.png`）
 - 手：いつもの／ネイル／レースの手袋（自分の手だけ変わる）
 
 コードは `Runtime/NaakoreSkin.cs`。増やすときは表に1行足し、`Resources/Naakore/Art3D/skins.png` に小さい絵を足します。
-絵を作るスクリプトは `Blender~/skin/`（カードは `patt.py` → `pattcomp.py`、マットは `mats.py`、手は `hands.py`、イラストの切り抜きは `cut.py`）。
+絵を作るスクリプトは `Blender~/skin/`（カードは `patt.py`・`patt2.py` → `pattcomp.py`・`pack2.py`。絵柄は `Resources/Naakore/Cards` に軽い形で入れ、選んだときだけ広げる、マットは `mats2.py` → `matcomp.py`、手は `hands.py`、イラストの切り抜きは `cut.py`）。
 プレイマットのガールズのイラスト4枚は ChatGPT で生成したものです。
 
 ## 立体キャラ
 
 カードがめくられると、2人の立体キャラが出てきて、出したカードのとおりに動きます（溜める・バリアの構え・攻撃・よける・くらう・勝ち・負け・待ち）。
-タイトルの「キャラをえらぶ」で、自分と相手のキャラを選べます（ルリ・アカネ・ワカバ・スミレ。相手は「おまかせ」もできる。自分を「なし」にすると立体キャラは出ません）。
+タイトルの「キャラをえらぶ」で、自分と相手のキャラを選べます（ルリ・アカネ・ワカバ・スミレ・ミズキ・コハク。相手は「おまかせ」もできる。自分を「なし」にすると立体キャラは出ません）。
 
 - `Runtime/NaakoreActor.cs`：キャラ1人（骨・動き・表情・髪とスカートのゆれ）
 - `Runtime/NaakoreStage.cs`：2人を立たせる舞台（専用カメラ・突っ込み・光）
-- `Resources/Naakore/Chr`：体（`chr_名前.bytes`）・色（`chr_名前.png`）・全員共通の動き（`chr_anim.bytes`）・塗り（シェーダー2つ）
+- `Resources/Naakore/Chr`：体（`chr_名前.bytes`）・全員共通の動き（`chr_anim.bytes`）・塗り（シェーダー2つ）
 - `Blender~/naakore_characters.blend`：4人の体・骨・8つの動き（アクション）。Blender 5 で開けます
 - `Blender~/chara/`：作ったスクリプト（体 `vb.py`、動き `anim.py`、Unity用の書き出し `export.py`、.blend `toblend.py`）。ゲームのデータは `export.py` で作っているので、.blend を直しただけではゲームは変わりません
 
-体の素材は VRoid のサンプルモデル（モデルの中のライセンス表記が CC0 のもの：Darkness_Shibu・Sendagaya_Shino・Sendagaya_Shibu・Victoria_Rubin）を、体型・服・髪・色を作り変えて使っています。
+体の素材は VRoid のサンプルモデル（モデルの中のライセンス表記が CC0 のもの：Darkness_Shibu・Sendagaya_Shino・Sendagaya_Shibu・Victoria_Rubin・Vita）を、体型・服・髪・色を作り変えて使っています。
 
-### セリフと声
+### セリフ
 
-試合の始まり・カードを出したとき・当たったとき・決着などに、キャラが声つきでしゃべり、口も動きます。声だけ消すときは「キャラをえらぶ」画面の「声 ON」を押します。
+試合の始まり・カードを出したとき・当たったとき・決着などに、キャラがふきだしでしゃべり、口も動きます（声は出ません）。
 
-- `Runtime/NaakoreLines.cs`：セリフの表（`Blender~/voice/make.py` が作る）
-- `Runtime/NaakoreVoice.cs`：声を鳴らす・口の開きを調べる
-- `Resources/Naakore/Voice`：声（1人17こ）と、口の動きの表（`voice.bytes`）
-
-声は音声合成 Kokoro-82M（Apache License 2.0）で作った合成音声です。実在の声優の声ではありません。
+- `Runtime/NaakoreLines.cs`：セリフの表
+- `Runtime/NaakoreVoice.cs`・`Resources/Naakore/Voice/voice.bytes`：口の動き

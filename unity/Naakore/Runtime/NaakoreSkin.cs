@@ -1,5 +1,5 @@
 // なあ、これ✊やろうぜ：スキン（カード・プレイマット・手の見た目）。選んだものは端末に保存する
-// 絵は Resources/Naakore/Art3D。増やすときは、下の表に1行足して、skins.png（256pxずつ4×4の一覧）に小さい絵を足す
+// 絵は Resources/Naakore/Art3D。増やすときは、下の表に1行足して、skins.png（カードは skins_cards.png、256pxずつ4×4の一覧。番号は100から）に小さい絵を足す
 using UnityEngine;
 
 namespace RCJ.Games.Naakore
@@ -17,13 +17,13 @@ namespace RCJ.Games.Naakore
   public static readonly string[] Titles = { "カード", "プレイマット", "手" };
   static readonly Item[][] All =
   {
-   new[] { new Item("いつもの", "cards", 0), new Item("和柄", "cards_wa", 1), new Item("星空", "cards_hoshi", 13), new Item("ポップ", "cards_pop", 14) },
-   new[] { new Item("いつもの", "table", 2), new Item("ガールズ ピンク", "table_pink", 3, "4B2468"), new Item("ガールズ スカイ", "table_sky", 4, "1B3A7A") },
+   new[] { new Item("いつもの", "cards", 100), new Item("和柄", "cards_wa", 101), new Item("星空", "cards_hoshi", 102), new Item("ポップ", "cards_pop", 103), new Item("桜", "cards_sakura", 104), new Item("雪", "cards_yuki", 105), new Item("ネオン", "cards_neon", 106), new Item("海", "cards_umi", 107), new Item("炎", "cards_honoo", 108), new Item("ステンド", "cards_glass", 109), new Item("宝石", "cards_gem", 110), new Item("大理石", "cards_marble", 111), new Item("ドット絵", "cards_pixel", 112), new Item("レトロ", "cards_retro", 113) },
+   new[] { new Item("いつもの", "table", 2), new Item("キャラ ピンク", "table_pink", 3, "4B2468"), new Item("キャラ スカイ", "table_sky", 4, "1B3A7A") },
    new[] { new Item("いつもの", "fist", 5), new Item("ネイル", "fist_nail", 6), new Item("レースの手袋", "fist_glove", 7) },
    // 立体キャラ（Chr/chr_名前）。タイトルの「キャラをえらぶ」で選ぶ
-   new[] { new Item("ルリ", "navy", 8, "3D62C8"), new Item("アカネ", "red", 9, "D2343C"), new Item("ワカバ", "green", 10, "2FA878"), new Item("スミレ", "purple", 11, "8A63D8"), new Item("なし", "", 12, "46557F") },
+   new[] { new Item("ルリ", "navy", 8, "3D62C8"), new Item("アカネ", "red", 9, "D2343C"), new Item("ワカバ", "green", 10, "2FA878"), new Item("スミレ", "purple", 11, "8A63D8"), new Item("ミズキ", "sky", 1, "3FA0E0"), new Item("コハク", "gold", 13, "C8922A"), new Item("なし", "", 12, "46557F") },
    // 相手のキャラ（1つ目は、くじ引き）
-   new[] { new Item("おまかせ", "", 15, "46557F"), new Item("ルリ", "navy", 8, "3D62C8"), new Item("アカネ", "red", 9, "D2343C"), new Item("ワカバ", "green", 10, "2FA878"), new Item("スミレ", "purple", 11, "8A63D8") },
+   new[] { new Item("おまかせ", "", 15, "46557F"), new Item("ルリ", "navy", 8, "3D62C8"), new Item("アカネ", "red", 9, "D2343C"), new Item("ワカバ", "green", 10, "2FA878"), new Item("スミレ", "purple", 11, "8A63D8"), new Item("ミズキ", "sky", 1, "3FA0E0"), new Item("コハク", "gold", 13, "C8922A") },
   };
 
   static readonly int[] _now = { -1, -1, -1, -1, -1 };
@@ -46,6 +46,7 @@ namespace RCJ.Games.Naakore
   }
 
   /// <summary>キャラの色（セリフの名札など）</summary>
+  public static Item ActorOf(string id) { foreach (var i in All[(int)Kind.Actor]) if (i.Tex == id) return i; return All[(int)Kind.Actor][0]; }
   public static Color ColorOf(string id) { foreach (var i in All[(int)Kind.Actor]) if (i.Tex == id) return i.Edge; return NaakoreArt.Navy; }
 
   // よく使う名前
@@ -57,6 +58,6 @@ namespace RCJ.Games.Naakore
   /// <summary>こぶしの立体</summary>
   public static string FistMesh { get { return Fist == "fist" ? "fist_me" : Fist; } }
 
-  public static Sprite Thumb(Item it) { return NaakoreModels.Pic("skins", new Rect(it.Thumb % 4 / 4f, .75f - it.Thumb / 4 * .25f, .25f, .25f)); }
+  public static Sprite Thumb(Item it) { int n = it.Thumb % 100; return NaakoreModels.Pic(it.Thumb >= 100 ? "skins_cards" : "skins", new Rect(n % 4 / 4f, .75f - n / 4 * .25f, .25f, .25f)); }
  }
 }

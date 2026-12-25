@@ -1,7 +1,7 @@
 import pickle,struct,numpy as np,cv2,anim,shutil
 R='/home/claude/wappaca/mute-code/unity/Naakore/Resources/Naakore/Chr/'
 S=lambda s:struct.pack('<B',len(s.encode()))+s.encode()
-for c in('navy','red','green','purple'):
+for c in('navy','red','green','purple','sky','gold'):
   m=pickle.load(open(f'/home/claude/vr/{c}.pkl','rb'));nv=len(m['P']);assert nv<65536
   b=struct.pack('<5i',len(m['bones']),nv,len(m['t0'])*3,len(m['t1'])*3,len(m['T']))
   for n,p,x in zip(m['bones'],m['par'],m['BP']):b+=S(n if n[0]=='J' or n=='Root' else 'h'+str(m['bones'].index(n)))+struct.pack('<i3f',int(p),*x)

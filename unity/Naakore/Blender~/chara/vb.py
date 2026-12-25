@@ -64,7 +64,9 @@ CH=dict(
  navy=dict(hair='Sendagaya_Shino',hc=('0a0c1c','1a2146','4c62ae'),tip=('142468','2748b0','7fa6ff'),eye=('2c2f86','8fa0ff'),dress=lambda V,D,I:dressV(V,('10183e','22306c','4a60b0'),('16204e','2a3b86','6f8ae0')),shoe=('0c1024','232d5c','6a7cc0'),tights=('15151f','23232f','44445a'),lip=0),
  red=dict(hair='Sendagaya_Shibu',hc=('4a0a14','a81c2c','ff8a80'),tip=None,eye=('a04a10','ffd24a'),dress=lambda V,D,I:dressD(D,('2a0610','8f1626','d8404a'),'ffc95a'),shoe=('180608','5c1018','c8404a'),tights=('161214','241c20','4c4046'),lip=1),
  green=dict(hair='Victoria_Rubin',hc=('4aa58c','8fe0c4','f0fff4'),tip=None,eye=('0f7a58','a8ffd0'),dress=lambda V,D,I:I,shoe=('3a2a20','7a5638','c89a6c'),tights=('d8d2d8','f2eef4','ffffff'),lip=0),
- purple=dict(hair='Sendagaya_Shino',hc=('4f3a86','9a7ad8','efe0ff'),tip=('6a4ab0','b894f0','fff0ff'),eye=('5a2fa8','d8a8ff'),dress=lambda V,D,I:dressV(V,('4a2f8a','7a55c8','b89af0'),('5a3a9c','9a78dc','e0ccff')),shoe=('3a2470','7a55c8','d0b8ff'),tights=('d4cee4','ece8f6','ffffff'),lip=1))
+ purple=dict(hair='Sendagaya_Shino',hc=('4f3a86','9a7ad8','efe0ff'),tip=('6a4ab0','b894f0','fff0ff'),eye=('5a2fa8','d8a8ff'),dress=lambda V,D,I:dressV(V,('4a2f8a','7a55c8','b89af0'),('5a3a9c','9a78dc','e0ccff')),shoe=('3a2470','7a55c8','d0b8ff'),tights=('d4cee4','ece8f6','ffffff'),lip=1),
+ sky=dict(hair='Victoria_Rubin',hc=('4a86b8','9fd4f4','f4fcff'),tip=('2a62b0','5aa4ea','d0f0ff'),eye=('1f5fb8','9fe8ff'),dress=lambda V,D,I:dressD(D,('2c5c9c','86bcec','eef8ff'),'fdfdff'),shoe=('1c3a68','4a7cc0','c8e4ff'),tights=('20283c','2f3a54','56658a'),lip=1),
+ gold=dict(hair='Vita',hc=('8a5a1c','e0ac4c','fff2c0'),tip=None,eye=('a03a2a','ffb05a'),dress=lambda V,D,I:dressV(V,('0e0c12','24202c','5a5266'),('5a3a10','c08a2c','ffe08a')),shoe=('120e10','2c262e','c89a4a'),tights=('121014','1e1a20','463e48'),lip=1))
 SIZE=dict(Tops_01=(512,512),Face_00_SKIN=(384,384),Body_00_SKIN=(320,320),HairBack=(192,192),Shoes_01=(128,128),EyeWhite=(128,64),EyeIris=(256,112),EyeHighlight=(160,64),FaceEyeline=(256,64),FaceEyelash=(256,64),FaceBrow=(192,48),FaceMouth=(128,128))
 A=2048;K=2
 ALPHA=['FaceEyeline','FaceEyelash','FaceBrow','EyeHighlight','EyeIris']
@@ -75,7 +77,7 @@ def pack(items):# 高さ順に棚へ
     if x+w>A:x=0;y+=h;h=0
     pos[k]=(x,y,w,hh);x+=w;h=max(h,hh)
   assert y+h<=A,(y+h);return pos
-V={n:Vrm(n) for n in('Darkness_Shibu','Sendagaya_Shino','Victoria_Rubin','Vivi','Sendagaya_Shibu')};D=V['Darkness_Shibu']
+V={n:Vrm(n) for n in('Darkness_Shibu','Sendagaya_Shino','Victoria_Rubin','Vivi','Sendagaya_Shibu','Vita')};D=V['Darkness_Shibu']
 name=lambda v,i:v.N[i]['name'];node=lambda v,n:next(i for i,x in enumerate(v.N) if x['name']==n)
 hipY=D.W[node(D,'J_Bip_L_UpperLeg')][1];neck=D.W[node(D,'J_Bip_C_Neck')];headP=D.W[node(D,'J_Bip_C_Head')]
 LEG,TOR,HEADS=1.15,1.05,np.array([.90,.93,.90])
@@ -85,6 +87,8 @@ def adult(P,hw):# 脚を伸ばし、胴を少し伸ばし、頭を小さく。hw
 def build(c):
   C=CH[c];hv=V[C['hair']];pr=D.prims(FACE+BODY);hp=hv.prims(['_Hair_00_HAIR'])
   off=headP-hv.W[node(hv,'J_Bip_C_Head')]
+  if c=='gold':# 頭の飾り（耳）は使わない
+    k1=max(p['src'] for p in hp);hp=[p for p in hp if p['src']!=k1]
   for p in hp:p['P']=p['P']+off
   # ---- 絵
   tex={}
@@ -105,8 +109,10 @@ def build(c):
   hk=sorted({p['src'] for p in hp});size=dict(SIZE)
   for n,k in enumerate(hk):
     im=hv.img(k);tex[f'H{k}']=hairtex(im,C['hc'],C['tip'] if n==0 else None) if n==0 or c in('navy','purple') and False else (tint(im,('b07a20','ffcf5a','fff4c8')) if n>0 else im);size[f'H{k}']=(128,256) if n==0 else (64,128)
-  if c=='green':
-    for n,k in enumerate(hk):tex[f'H{k}']=hairtex(hv.img(k),C['hc']) if n<2 else tint(hv.img(k),('9a78d0','d8c0f4','ffffff'))
+  if c=='gold':
+    for k in hk:tex[f'H{k}']=hairtex(hv.img(k),C['hc'])
+  if c in('green','sky'):
+    for n,k in enumerate(hk):tex[f'H{k}']=hairtex(hv.img(k),C['hc']) if n<2 else tint(hv.img(k),('9a78d0','d8c0f4','ffffff') if c=='green' else ('8a94a8','dfe6f2','ffffff'))
   for p in hp:p['key']=f"H{p['src']}"
   allp=pr+hp;pos=pack(size);atlas=np.zeros((A,A,4),np.uint8)
   # UVの使っている範囲だけ切り出す
@@ -151,5 +157,6 @@ def build(c):
   return dict(P=P2*F,N=np.vstack(Nn)*F,UV=np.vstack(Un),J=J,W=W,T={k:x*F for k,x in TT.items()},t0=t0,t1=t1,bones=[b_[0] for b_ in bones],par=np.array([b_[1] for b_ in bones]),BP=BP*F,atlas=atlas,grp=np.array(grp),soft=np.array([1. if k in FACE else 0. for k in grp]))
 if __name__=='__main__':
   import pickle
-  for c in CH:
+  import sys
+  for c in sys.argv[1:] or CH:
     m=build(c);cv2.imwrite(f'/home/claude/vr/{c}_atlas.png',m['atlas']);pickle.dump(m,open(f'/home/claude/vr/{c}.pkl','wb'));print(c,len(m['P']),len(m['t0']),len(m['t1']),'bones',len(m['bones']),'h',m['P'][:,1].max().round(2),{b:m['BP'][m['bones'].index(b)].round(2).tolist() for b in('J_Bip_L_Hand','J_Bip_C_Head','J_Bip_L_Foot')})

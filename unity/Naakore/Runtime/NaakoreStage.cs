@@ -8,6 +8,7 @@ namespace RCJ.Games.Naakore
 {
  public sealed class NaakoreStage : MonoBehaviour
  {
+  const float Waist = .93f; // 腰の高さ（背の高さ1.8のうち）
   const float U = .01f; // 画面の1（UIの単位）＝ 0.01
   Transform _root; Camera _cam; readonly NaakoreActor[] _a = new NaakoreActor[2]; readonly string[] _id = new string[2];
   readonly Transform[] _shadow = new Transform[2], _aura = new Transform[2], _shield = new Transform[2]; readonly Material[] _auraM = new Material[2], _shieldM = new Material[2], _shadowM = new Material[2];
@@ -19,8 +20,8 @@ namespace RCJ.Games.Naakore
   public bool On { get { return _on; } }
   public string Id(int s) { return _id[s]; }
   public void Mouth(int s, float v) { if (_pvOn) { if (s == 0) _pv.Mouth = v; } else if (_a[s] != null) _a[s].Mouth = v; }
-  /// <summary>足もとあたりの場所（UIの単位。ふきだしを出す）</summary>
-  public Vector2 Feet(int s) { return _home[s] / U; }
+  /// <summary>頭のすぐ上の場所（UIの単位。ふきだしを出す）</summary>
+  public Vector2 Head(int s) { return (_home[s] + new Vector3(0, 1.8f * _scale, 0)) / U; }
 
   // ---------- キャラを選ぶ画面：1人だけ大きく出す ----------
   NaakoreActor _pv; bool _pvOn; float _pvT;
@@ -30,6 +31,7 @@ namespace RCJ.Games.Naakore
    if (!_pvOn) Hide();
    if (_pv != null && _pv.Id != id) { Destroy(_pv.gameObject); _pv = null; }
    if (_pv == null) _pv = NaakoreActor.Create(_root, id);
+   Trim();
    _pv.gameObject.SetActive(true); _pv.Play("idle", 0); _pvOn = true; _pvT = 0; _cam.enabled = true;
    for (int s = 0; s < 2; s++) { _shadow[s].localScale = Vector3.zero; _auraM[s].SetColor("_Color", Color.clear); _shieldM[s].SetColor("_Color", Color.clear); }
    _starM.SetColor("_Color", Color.clear); _bandM.SetColor("_Color", Color.clear); PreviewStep();
@@ -39,11 +41,11 @@ namespace RCJ.Games.Naakore
   {
    bool port = Screen.height > Screen.width; float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H);
    _cam.orthographicSize = Screen.height / k / 2; _cam.transform.localPosition = new Vector3(0, 0, -12); _w = 0; // 次の対戦で、置き場所を計算し直す
-   _pvT += Time.unscaledDeltaTime; float u = Mathf.Clamp01(_pvT / .3f) - 1, pop = 1 + 2.7f * u * u * u + 1.7f * u * u, sc = Mathf.Max(.001f, (port ? 3.6f : 3.55f) * pop);
-   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -1.0f, 0) : new Vector3(-3.6f, -3.0f, 0); t.localScale = Vector3.one * sc;
+   _pvT += Time.unscaledDeltaTime; float u = Mathf.Clamp01(_pvT / .3f) - 1, pop = 1 + 2.7f * u * u * u + 1.7f * u * u, sc = Mathf.Max(.001f, (port ? 5.4f : 5.7f) * pop);
+   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -.95f - Waist * 5.4f, 0) : new Vector3(-3.6f, -Screen.height / k / 2 - Waist * 5.7f, 0); t.localScale = Vector3.one * sc;
    t.localRotation = Quaternion.Euler(-5, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .55f) * 28, 0);
    _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(1 - _pvT / .3f)); _darkM.SetColor("_Color", new Color(.05f, .09f, .24f, .86f)); _darkK = 0;
-   _shadow[0].localPosition = t.localPosition + new Vector3(0, .03f, 6); _shadow[0].localScale = new Vector3(3.2f, .7f, 1);
+   _shadow[0].localPosition = t.localPosition + new Vector3(0, .03f, 6); _shadow[0].localScale = Vector3.zero;
   }
 
   public static NaakoreStage Create(Transform parent)
@@ -87,7 +89,8 @@ namespace RCJ.Games.Naakore
    }
    Hide(); if (changed) StartCoroutine(Tidy());
   }
-  static IEnumerator Tidy() { yield return null; Resources.UnloadUnusedAssets(); } // もう使わない絵を片付ける（スマホのメモリ節約）
+  void Trim() { NaakoreModels.TrimBodies(_id[0], _id[1], _pv != null ? _pv.Id : null); }
+  IEnumerator Tidy() { yield return null; Trim(); Resources.UnloadUnusedAssets(); } // もう使わない絵を片付ける（スマホのメモリ節約）
 
   public void Clear() { for (int s = 0; s < 2; s++) { if (_a[s] != null) Destroy(_a[s].gameObject); _a[s] = null; _id[s] = null; } Hide(); }
 
@@ -98,11 +101,12 @@ namespace RCJ.Games.Naakore
    if (_result)
    {
     int l = 1 - _me;
-    if (port) { _scale = 3.1f; _home[_me] = new Vector3(0, -6.85f, 0); _home[l] = new Vector3(20, 0, 0); }
-    else { _scale = 3.2f; _home[_me] = new Vector3(-4.4f, -3.2f, 0); _home[l] = new Vector3(4.4f, -3.2f, 0); }
+    if (port) { _scale = 5.5f; _home[_me] = new Vector3(0, -h / 2 - Waist * _scale, 0); _home[l] = new Vector3(30, 0, 0); }
+    else { _scale = 5.7f; _home[_me] = new Vector3(-4.7f, -h / 2 - Waist * _scale, 0); _home[l] = new Vector3(4.7f, -h / 2 - Waist * _scale, 0); }
    }
-   else if (port) { _scale = 3.05f; _home[0] = new Vector3(-2.3f, -6.35f, 0); _home[1] = new Vector3(2.3f, -6.35f, 0); }
-   else { _scale = 2.75f; _home[0] = new Vector3(-2.55f, -3.2f, 0); _home[1] = new Vector3(3.0f, -3.2f, 0); }
+   // 腰から上だけを大きく写す（足もとは画面の下に隠れる）
+   else if (port) { _scale = 5.7f + Mathf.Clamp(h - 14.4f, 0, 3.4f) * .2f; _home[0] = new Vector3(-2.5f, -h / 2 - Waist * _scale, 0); _home[1] = new Vector3(2.5f, -h / 2 - Waist * _scale, 0); }
+   else { _scale = 5.5f; _home[0] = new Vector3(-2.95f, -h / 2 - Waist * _scale, 0); _home[1] = new Vector3(3.35f, -h / 2 - Waist * _scale, 0); }
   }
 
   public void Show()
@@ -154,13 +158,13 @@ namespace RCJ.Games.Naakore
   public void Impact(int s, Color c, bool hurt = true)
   {
    if (!_on) return; _shake = hurt ? .5f : .25f; if (hurt) { _flash[s] = .8f; _a[s].Play("hit", .04f); }
-   StartCoroutine(StarCo(_home[s] + new Vector3((s == 0 ? .45f : -.45f), 1.38f * _scale, 0), c));
+   StartCoroutine(StarCo(_home[s] + new Vector3((s == 0 ? .1f : -.1f) * _scale, 1.42f * _scale, 0), c));
   }
   /// <summary>2人の真ん中で光る（あいこ）</summary>
   public void Clash(Color c) { if (_on) StartCoroutine(StarCo((_home[0] + _home[1]) / 2 + Vector3.up * 1.4f * _scale, c)); }
   IEnumerator StarCo(Vector3 p, Color c)
   {
-   for (float t = 0; t < .28f; t += Time.unscaledDeltaTime) { float u = t / .28f; _star.localPosition = new Vector3(p.x, p.y, -6); _star.localScale = new Vector3(4.6f, 4.6f, 1) * (.35f + .65f * u); c.a = (1 - u) * .95f; _starM.SetColor("_Color", c); yield return null; }
+   for (float t = 0; t < .28f; t += Time.unscaledDeltaTime) { float u = t / .28f; _star.localPosition = new Vector3(p.x, p.y, -6); _star.localScale = new Vector3(6.5f, 6.5f, 1) * (.35f + .65f * u); c.a = (1 - u) * .95f; _starM.SetColor("_Color", c); yield return null; }
    _starM.SetColor("_Color", Color.clear);
   }
 
@@ -181,21 +185,21 @@ namespace RCJ.Games.Naakore
    float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H), h = Screen.height / k, w = Screen.width / k;
    if (port != _port || Mathf.Abs(h - _h) > .01f || Mathf.Abs(w - _w) > .01f) Layout(port, w, h);
    _darkK = Mathf.MoveTowards(_darkK, _result ? .72f : 0, dt * 2); _darkM.SetColor("_Color", new Color(.03f, .04f, .12f, _darkK));
-   _band.localPosition = new Vector3(0, _home[0].y + 2.4f, 10); _band.localScale = _port ? new Vector3(26, 13, 1) : new Vector3(17, 9, 1);
-   _bandM.SetColor("_Color", new Color(.03f, .05f, .16f, _result ? 0 : _show[0] * (_port ? .95f : .4f)));
+   _band.localPosition = new Vector3(0, -_h / 2 + 1.5f, 10); _band.localScale = _port ? new Vector3(26, 17, 1) : new Vector3(26, 11, 1);
+   _bandM.SetColor("_Color", new Color(.03f, .05f, .16f, _result ? 0 : _show[0] * (_port ? .95f : .6f)));
    _shake = Mathf.MoveTowards(_shake, 0, dt * 1.2f); _cam.transform.localPosition = new Vector3((Mathf.PerlinNoise(Time.unscaledTime * 31, 0) - .5f) * _shake, (Mathf.PerlinNoise(0, Time.unscaledTime * 29) - .5f) * _shake, -12);
    for (int s = 0; s < 2; s++)
    {
     _show[s] = Mathf.MoveTowards(_show[s], 1, dt / .28f); _flash[s] = Mathf.MoveTowards(_flash[s], 0, dt * 3.2f); _shieldK[s] = _shieldK[s] > 1 ? Mathf.MoveTowards(_shieldK[s], 1, dt * 3) : _shieldK[s];
     float sg = s == 0 ? 1 : -1, pop = _show[s] < 1 ? 1 + 2.7f * Mathf.Pow(_show[s] - 1, 3) + 1.7f * Mathf.Pow(_show[s] - 1, 2) : 1, size = Mathf.Max(.001f, _scale * pop);
-    float gap = Mathf.Abs(_home[1].x - _home[0].x) - .95f * _scale; var p = _home[s] + new Vector3(sg * gap * _dash[s], 0, 0);
+    float gap = Mathf.Max(.9f, Mathf.Abs(_home[1].x - _home[0].x) - .62f * _scale); var p = _home[s] + new Vector3(sg * gap * _dash[s], 0, -2.5f * _dash[s]); // なぐる人を手前に
     var t = _a[s].transform; t.localPosition = p; t.localScale = new Vector3(size * (2 - pop), size, size);
     float yaw = _result ? 180 - sg * (_port ? 0 : 16) : 180 - sg * Mathf.Lerp(48, 78, _turn[s]);
     t.localRotation = Quaternion.Euler(-7, 0, 0) * Quaternion.Euler(0, yaw, 0); // 少し上から見る
     _a[s].Flash = new Color(1, 1, 1, _flash[s]);
-    _shadow[s].localPosition = new Vector3(p.x, p.y + .03f, 6); _shadow[s].localScale = new Vector3(2.3f, .55f, 1) * _scale / 2.75f * _show[s];
-    var ac = _auraC[s]; ac.a = _auraK[s] * .75f; _auraM[s].SetColor("_Color", ac); _aura[s].localPosition = new Vector3(p.x, p.y + .85f * _scale, 7); _aura[s].localScale = new Vector3(5.2f, 7.2f, 1) * (.9f + .1f * _auraK[s]);
-    float sk = _shieldK[s]; _shieldM[s].SetColor("_Color", new Color(.45f, .82f, 1, Mathf.Clamp01(sk * .75f))); _shield[s].localPosition = new Vector3(p.x + sg * .75f, p.y + .82f * _scale, -5); _shield[s].localScale = new Vector3(2.0f, 4.9f, 1) * (.8f + .2f * sk) * (1 + .02f * Mathf.Sin(Time.unscaledTime * 9));
+    _shadow[s].localPosition = new Vector3(p.x, p.y + .03f, 6); _shadow[s].localScale = Vector3.zero;
+    var ac = _auraC[s]; ac.a = _auraK[s] * .75f; _auraM[s].SetColor("_Color", ac); _aura[s].localPosition = new Vector3(p.x, p.y + 1.35f * _scale, 7); _aura[s].localScale = new Vector3(7.4f, 9.5f, 1) * (.9f + .1f * _auraK[s]);
+    float sk = _shieldK[s]; _shieldM[s].SetColor("_Color", new Color(.45f, .82f, 1, Mathf.Clamp01(sk * .75f))); _shield[s].localPosition = new Vector3(p.x + sg * .25f * _scale, p.y + 1.36f * _scale, -5); _shield[s].localScale = new Vector3(2.5f, 6.2f, 1) * (.8f + .2f * sk) * (1 + .02f * Mathf.Sin(Time.unscaledTime * 9));
    }
   }
 

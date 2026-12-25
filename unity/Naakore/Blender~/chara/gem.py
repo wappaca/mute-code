@@ -1,6 +1,7 @@
 # すその飾り玉を、きれいな金色のひし形に塗り直す（vb.py のあとに1回）
 import cv2,numpy as np
-for c in('navy','purple'):
+import sys
+for c in sys.argv[1:] or('navy','purple'):
   im=cv2.imread(c+'_atlas.png',-1)
   for cx in(348,677):
     y,x=np.mgrid[960:1010,cx-20:cx+20];d=np.abs(x-cx)/15+np.abs(y-984)/21
