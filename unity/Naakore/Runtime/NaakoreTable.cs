@@ -717,6 +717,7 @@ namespace RCJ.Games.Naakore
    MuteButton(_title, V(P(1380, 36), P(745, 36)));
    System.Action openSkin = null;
    Btn(_title, "スキン", NaakoreArt.Hex("F06AA8"), Color.white, NaakoreArt.Hex("A8386F"), V(P(1255, 36), P(610, 36)), new Vector2(130, 44), 20, () => { if (openSkin == null) openSkin = Popup(SkinPanel(), _title); openSkin(); });
+   Label(_title, NaakoreLines.Credit, V(13, 16), new Color(1, 1, 1, .6f), V(P(720, 801), P(405, 1425)), new Vector2(V(900, 790), 22)); // 音源の利用規約で必要な表記
    if (AutoPlay) StartCoroutine(Later(3f, () => StartMatch(CpuLevel.Normal)));
   }
 
@@ -731,6 +732,10 @@ namespace RCJ.Games.Naakore
    var hd = Label(_chara, "キャラをえらぶ", V(36, 42), NaakoreArt.Yellow, V(P(1060, 62), P(405, 62)), new Vector2(500, 60)); hd.font = _fontHeavy;
    _chName = Label(_chara, "", V(50, 54), Color.white, V(P(1060, 140), P(405, 872)), new Vector2(660, 70)); _chName.font = _fontHeavy;
    _chNote = Label(_chara, "", V(20, 24), NaakoreArt.Hex("C8D4F0"), V(P(1060, 188), P(405, 922)), new Vector2(700, 40));
+   Btn(_chara, NaakoreVoice.Enabled ? "声 ON" : "声 OFF", new Color(.1f, .13f, .25f, .85f), NaakoreArt.Cream, new Color(0, 0, 0, .35f), V(P(80, 40), P(80, 62)), new Vector2(116, 48), 19, () =>
+   {
+    NaakoreVoice.Enabled = !NaakoreVoice.Enabled; _sfx.Play("tap"); foreach (var t in _chara.GetComponentsInChildren<Text>()) if (t.text.StartsWith("声 ")) t.text = NaakoreVoice.Enabled ? "声 ON" : "声 OFF";
+   });
    for (int r = 0; r < 2; r++)
    {
     var kind = r == 0 ? NaakoreSkin.Kind.Actor : NaakoreSkin.Kind.Rival; var items = NaakoreSkin.Items(kind); var fr = new Image[items.Length];
@@ -751,11 +756,11 @@ namespace RCJ.Games.Naakore
    PreviewChara(NaakoreSkin.Now(NaakoreSkin.Kind.Actor).Tex, true);
   }
 
-  static readonly Dictionary<string, string> CharaNote = new Dictionary<string, string> { { "navy", "いつも冷静。ていねいな話し方" }, { "red", "負けずぎらい。まっすぐ攻める" }, { "green", "のんびり明るい。遊ぶのが大好き" }, { "purple", "余裕たっぷり。読み合いの達人" }, { "sky", "すずしい顔の努力家。静かに勝ちにくる" }, { "gold", "気さくな姉御肌。勝負ごとが大好き" } };
+  static readonly Dictionary<string, string> CharaNote = new Dictionary<string, string> { { "navy", "いつも冷静。口数は少ない" }, { "red", "負けずぎらい。まっすぐ攻める" }, { "green", "のんびり明るい。遊ぶのが大好き" }, { "purple", "余裕たっぷり。読み合いの達人" }, { "sky", "まじめな努力家。絶対に負けたくない" }, { "gold", "ノリのいい姉御肌。勝負が大好き" } };
   void PreviewChara(string id, bool talk)
   {
    HideTalk(); _st.Preview(id); _chVeil.enabled = id == ""; _chName.text = NaakoreLines.NameOf(id); _chName.color = Color.white;
-   string note; _chNote.text = CharaNote.TryGetValue(id, out note) ? note : ""; if (id == "") return;
+   string note; _chNote.text = CharaNote.TryGetValue(id, out note) ? note + "　<color=#8FA2CC>声：" + NaakoreLines.CastOf(id) + "</color>" : ""; if (id == "") return;
    if (talk) { _st.Pose(new[] { "win", "charge", "barrier", "attack" }[UnityEngine.Random.Range(0, 4)]); Talk(0, id, "hello"); }
   }
 
@@ -773,7 +778,7 @@ namespace RCJ.Games.Naakore
   float Talk(int seat, string id, string key)
   {
    key = NaakoreLines.Pick(key); string s = NaakoreLines.Of(id, key); if (s == "") return 0;
-   float len = Mathf.Max(.7f, _voice.Say(seat, id, key, s));
+   _voice.Muted = _sfx.Muted; float len = Mathf.Max(.7f, _voice.Say(seat, id, NaakoreLines.ClipOf(id, key), s));
    if (_talk[seat] != null) Destroy(_talk[seat].gameObject);
    int fs = V(21, 25); float w = Mathf.Clamp(s.Length * fs + 44, 150, V(300f, 372f)); int rows = Mathf.CeilToInt(s.Length * fs / (w - 40)); float h = rows * fs * 1.45f + 30;
    Vector2 p; bool up = true; // しっぽの向き（上に顔があるか、下に顔があるか）
@@ -793,6 +798,7 @@ namespace RCJ.Games.Naakore
 
   void TalkStep()
   {
+   _voice.Muted = _sfx.Muted;
    for (int s = 0; s < 2; s++)
    {
     _st.Mouth(s, _voice.Mouth(s));

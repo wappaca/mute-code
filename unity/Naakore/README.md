@@ -100,9 +100,16 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 
 体の素材は VRoid のサンプルモデル（モデルの中のライセンス表記が CC0 のもの：Darkness_Shibu・Sendagaya_Shino・Sendagaya_Shibu・Victoria_Rubin・Vita）を、体型・服・髪・色を作り変えて使っています。
 
-### セリフ
+### セリフと声
 
-試合の始まり・カードを出したとき・当たったとき・決着などに、キャラがふきだしでしゃべり、口も動きます（声は出ません）。
+試合の始まり・カードを出したとき・当たったとき・決着などに、キャラが声つきでしゃべり、口も動きます。声だけ消すときは「キャラをえらぶ」画面の「声 ON」を押します。
 
-- `Runtime/NaakoreLines.cs`：セリフの表
-- `Runtime/NaakoreVoice.cs`・`Resources/Naakore/Voice/voice.bytes`：口の動き
+声は、声優さんたちがゲーム用に配布している戦闘ボイスです。タイトル画面の表記は利用規約で必要なので、消さないでください。
+
+- 【提供】勇者は声を手に入れた！
+- 【リンク】https://taiyakimh.wixsite.com/taiyakiya/bravevoice-top
+- 【アクター】紫月むら（ルリ）・zero@（アカネ）・とまと（ワカバ）・密（スミレ）・天音直央（ミズキ）・伊菜（コハク）
+
+**音声ファイルは再配布が禁止なので、このソースには入っていません。** 無くてもゲームは動きます（文字だけになります）。使うときは、上のリンクから各アクターの音源をダウンロードし、`Blender~/voice/make.py` で `Resources/Naakore/Voice/v_*.wav` を作ってください。
+
+- `Runtime/NaakoreLines.cs`：セリフの表　- `Runtime/NaakoreVoice.cs`：声を鳴らす・口の動き
