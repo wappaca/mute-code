@@ -34,6 +34,7 @@ namespace RCJ.Games.Naakore.EditorTools
    PlayerSettings.runInBackground = false;
    // コードの中だけで使う部品（当たり判定など）が削られないように
    PlayerSettings.stripEngineCode = false;
+   QualitySettings.antiAliasing = 4; // 立体の枠やこぶしのふちをなめらかに
 
    var opt = new BuildPlayerOptions
    {
@@ -62,7 +63,7 @@ namespace RCJ.Games.Naakore.EditorTools
    AssetDatabase.Refresh();
   }
 
-  // スマホ向け：画面いっぱい・拡大やスクロールなし・縦向きなら「横にしてね」・全画面ボタン
+  // スマホ向け：画面いっぱい・拡大やスクロールなし・縦でも横でも遊べる・全画面ボタン（横向きのとき）
   const string Html = @"<!DOCTYPE html>
 <html lang=""ja"">
 <head>
@@ -78,17 +79,13 @@ namespace RCJ.Games.Naakore.EditorTools
  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 18px system-ui,sans-serif;gap:16px}
  #bar{width:min(60vw,360px);height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
  #fill{height:100%;width:0;background:#FFC83D;border-radius:6px;transition:width .2s}
- #rotate{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#163061;color:#fff;font:700 20px system-ui,sans-serif;text-align:center;z-index:10}
- #rotate .ph{width:54px;height:90px;border:5px solid #FFC83D;border-radius:12px;animation:rot 1.6s ease-in-out infinite}
- @keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
- @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
  #fs{position:fixed;right:10px;bottom:10px;z-index:5;display:none;padding:8px 12px;border:0;border-radius:10px;background:rgba(10,23,56,.7);color:#fff;font:700 13px system-ui,sans-serif}
+ @media (orientation:portrait){#fs{display:none !important}}
 </style>
 </head>
 <body>
 <canvas id=""unity-canvas"" tabindex=""-1""></canvas>
 <div id=""loading""><div>{{{ PRODUCT_NAME }}}</div><div id=""bar""><div id=""fill""></div></div><div id=""pct"">読み込み中…</div></div>
-<div id=""rotate""><div class=""ph""></div><div>スマホを横向きにしてね</div></div>
 <button id=""fs"">全画面</button>
 <script>
  var buildUrl = ""Build"";

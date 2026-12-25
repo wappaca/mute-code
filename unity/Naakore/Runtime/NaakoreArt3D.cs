@@ -7,7 +7,6 @@ namespace RCJ.Games.Naakore
 {
  public static class NaakoreArt3D
  {
-  public const int CardW = 256, CardH = 358;
   static readonly Dictionary<string, Texture2D> Tex = new Dictionary<string, Texture2D>();
   static Material _litBase, _litCutBase, _unlitBase;
 
@@ -92,21 +91,6 @@ namespace RCJ.Games.Naakore
    var m = new Material(_colorBase); m.SetColor("_Color", c); return m;
   }
 
-  /// <summary>暗くしたカードの表（出せない・消えたとき）</summary>
-  public static Texture2D FaceDim(string id)
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("dim_" + id, out t) && t != null) return t;
-   var src = Face(id).GetPixels32();
-   var px = new Color32[src.Length];
-   for (int i = 0; i < src.Length; i++)
-   {
-    var c = src[i]; float g = (c.r * .3f + c.g * .5f + c.b * .2f);
-    px[i] = new Color32((byte)(g * .42f + 22), (byte)(g * .45f + 28), (byte)(g * .5f + 44), c.a);
-   }
-   return Make("dim_" + id, CardW, CardH, px);
-  }
-
   /// <summary>照明なし（光る線・パーティクル・印など）</summary>
   public static Material Unlit(Color c, Texture t = null)
   {
@@ -136,81 +120,6 @@ namespace RCJ.Games.Naakore
 
   static float Hash(int x, int y) { unchecked { int n = x * 374761393 + y * 668265263; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) & 0xffff) / 65535f; } }
 
-  /// <summary>カードの表（角丸・縁・マーク）。名前は3Dの文字で別に出す</summary>
-  public static Texture2D Face(string id)
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("face_" + id, out t) && t != null) return t;
-   var d = NaakoreCards.All[id];
-   return Card("face_" + id, NaakoreArt.Bg(d.Color), NaakoreArt.Fg(d.Color), d.Shapes, .56f, .40f);
-  }
-
-  /// <summary>カードの裏（基本＝紺に黄の手、特殊＝黄に紺の手）</summary>
-  public static Texture2D Back(bool special)
-  {
-   Texture2D t; string key = special ? "back_s" : "back_b";
-   if (Tex.TryGetValue(key, out t) && t != null) return t;
-   return Card(key, special ? NaakoreArt.Yellow : NaakoreArt.Navy, special ? NaakoreArt.Navy : NaakoreArt.Yellow, NaakoreCards.Hands, 1.7f, .5f);
-  }
-
-  /// <param name="iconCenter">マークの中心の高さ（上から何割か）</param>
-  static Texture2D Card(string key, Color bg, Color fg, Shape[] shapes, float iconScale, float iconCenter)
-  {
-   int W = CardW, H = CardH; var px = new Color32[W * H];
-   float iconPx = W * iconScale, unit = iconPx / 48f, ix0 = (W - iconPx) / 2, iTop = H * iconCenter - iconPx / 2;
-   for (int y = 0; y < H; y++)
-    for (int x = 0; x < W; x++)
-    {
-     float fx = x + .5f, fy = H - 1 - y + .5f; // 上が0
-     float dEdge = RoundRectAlpha(fx, fy, W, H, 26);
-     float a = Mathf.Clamp01(.5f - dEdge);
-     // マーク
-     float gx = (fx - ix0) / unit, gy = (fy - iTop) / unit;
-     float ic = 0;
-     if (gx > -2 && gx < 50 && gy > -2 && gy < 50) ic = ShapeCoverage(shapes, gx, gy, unit);
-     // 内側の細い縁（少し明るく）
-     float rim = Mathf.Clamp01(1 - Mathf.Abs(dEdge + 13) / 1.6f) * .18f;
-     // 紙っぽいざらつきと上から下への明暗
-     float grain = (Hash(x, y) - .5f) * .025f, shade = 1.03f - fy / H * .06f;
-     Color c = Color.Lerp(bg, fg, ic);
-     c = Color.Lerp(c, Color.white, rim * (1 - ic));
-     // いちばん外側はクリーム色の縁（背景の青から浮かせる）
-     float border = Mathf.Clamp01(.5f - (dEdge + 7f)); // 1=内側
-     c = Color.Lerp(new Color(.96f, .94f, .89f), c, border);
-     c.r = Mathf.Clamp01(c.r * shade + grain); c.g = Mathf.Clamp01(c.g * shade + grain); c.b = Mathf.Clamp01(c.b * shade + grain);
-     c.a = a;
-     px[y * W + x] = c;
-    }
-   return Make(key, W, H, px);
-  }
-
-  static float ShapeCoverage(Shape[] shapes, float gx, float gy, float unit)
-  {
-   float a = 0;
-   for (int k = 0; k < shapes.Length; k++)
-   {
-    var s = shapes[k]; float d;
-    if (s.IsCircle) d = Mathf.Sqrt((gx - s.X) * (gx - s.X) + (gy - s.Y) * (gy - s.Y)) - s.R;
-    else
-    {
-     float x = gx, y = gy;
-     if (s.Rot != 0)
-     {
-      float rad = -s.Rot * Mathf.Deg2Rad, cs = Mathf.Cos(rad), sn = Mathf.Sin(rad), dx = x - s.PX, dy = y - s.PY;
-      x = s.PX + dx * cs - dy * sn; y = s.PY + dx * sn + dy * cs;
-     }
-     float hw = s.W / 2, hh = s.H / 2, r = Mathf.Min(s.R, Mathf.Min(hw, hh));
-     float qx = Mathf.Abs(x - (s.X + hw)) - (hw - r), qy = Mathf.Abs(y - (s.Y + hh)) - (hh - r);
-     float ox = Mathf.Max(qx, 0), oy = Mathf.Max(qy, 0);
-     d = Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
-    }
-    float cov = Mathf.Clamp01(.5f - d * unit);
-    if (cov <= 0) continue;
-    a = s.Cut ? a * (1 - cov) : a + cov * (1 - a);
-   }
-   return a;
-  }
-
   /// <summary>ぼかした角丸（カードの影）</summary>
   public static Texture2D ShadowTex()
   {
@@ -225,23 +134,6 @@ namespace RCJ.Games.Naakore
      px[y * W + x] = new Color(0, 0, 0, a);
     }
    return Make("shadow", W, H, px);
-  }
-
-  /// <summary>テーブルの面（真ん中が明るい青のグラデーション）</summary>
-  public static Texture2D TableTex()
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("table", out t) && t != null) return t;
-   int n = 256; var px = new Color32[n * n];
-   Color c0 = NaakoreArt.Hex("2C5394"), c1 = NaakoreArt.Hex("163061");
-   for (int y = 0; y < n; y++)
-    for (int x = 0; x < n; x++)
-    {
-     float dx = (x + .5f) / n - .5f, dy = (y + .5f) / n - .52f; float d = Mathf.Sqrt(dx * dx * 1.1f + dy * dy * 1.6f) * 2;
-     Color c = Color.Lerp(c0, c1, Mathf.SmoothStep(0, 1, d)); c += new Color(1, 1, 1) * (Hash(x, y) - .5f) * .012f; c.a = 1;
-     px[y * n + x] = c;
-    }
-   var tex = Make("table", n, n, px); return tex;
   }
 
   /// <summary>衝撃波の輪</summary>
@@ -333,76 +225,6 @@ namespace RCJ.Games.Naakore
      px[y * n + x] = new Color(1, 1, 1, a);
     }
    return Make("soft", n, n, px);
-  }
-
-  /// <summary>場の枠（点線っぽい角丸の線）</summary>
-  public static Texture2D SlotFrame()
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("slot", out t) && t != null) return t;
-   int W = 128, H = 178; var px = new Color32[W * H];
-   for (int y = 0; y < H; y++)
-    for (int x = 0; x < W; x++)
-    {
-     float d = RoundRectAlpha(x + .5f, y + .5f, W, H, 14);
-     float line = Mathf.Clamp01(1 - Mathf.Abs(d + 4) / 1.6f);
-     float fill = d < 0 ? .10f : 0;
-     px[y * W + x] = new Color(1, 1, 1, Mathf.Max(line * .9f, fill));
-    }
-   return Make("slot", W, H, px);
-  }
-
-  /// <summary>フェルト（細かい毛羽）</summary>
-  public static Texture2D Felt()
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("felt", out t) && t != null) return t;
-   int n = 256; var px = new Color32[n * n];
-   for (int y = 0; y < n; y++)
-    for (int x = 0; x < n; x++)
-    {
-     float v = .9f + (Hash(x, y) - .5f) * .12f + (Mathf.PerlinNoise(x * .05f, y * .05f) - .5f) * .1f;
-     px[y * n + x] = new Color(v, v, v, 1);
-    }
-   var tex = Make("felt", n, n, px); tex.wrapMode = TextureWrapMode.Repeat; return tex;
-  }
-
-  /// <summary>木目</summary>
-  public static Texture2D Wood()
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("wood", out t) && t != null) return t;
-   int n = 256; var px = new Color32[n * n];
-   Color a = NaakoreArt.Hex("7A4A2A"), b = NaakoreArt.Hex("A8693B");
-   for (int y = 0; y < n; y++)
-    for (int x = 0; x < n; x++)
-    {
-     float w = Mathf.PerlinNoise(x * .015f, y * .2f) * 6 + x * .04f;
-     float f = Mathf.Abs(Mathf.Sin(w * 3.1f)); f = Mathf.Pow(f, .6f);
-     Color c = Color.Lerp(a, b, f) * (.92f + Hash(x, y) * .08f); c.a = 1;
-     px[y * n + x] = c;
-    }
-   var tex = Make("wood", n, n, px); tex.wrapMode = TextureWrapMode.Repeat; return tex;
-  }
-
-  /// <summary>チップの上面（縁に白い模様）</summary>
-  public static Texture2D ChipTop()
-  {
-   Texture2D t;
-   if (Tex.TryGetValue("chip", out t) && t != null) return t;
-   int n = 128; var px = new Color32[n * n];
-   for (int y = 0; y < n; y++)
-    for (int x = 0; x < n; x++)
-    {
-     float dx = x + .5f - n / 2f, dy = y + .5f - n / 2f, r = Mathf.Sqrt(dx * dx + dy * dy) / (n / 2f);
-     float ang = Mathf.Atan2(dy, dx) / (Mathf.PI * 2) * 8;
-     bool stripe = r > .72f && r < .96f && (Mathf.Repeat(ang, 1) < .35f);
-     bool ring = Mathf.Abs(r - .62f) < .025f;
-     float v = stripe || ring ? 1 : .0f;
-     px[y * n + x] = Color.Lerp(new Color(.8f, .8f, .8f, 1), Color.white, v);
-     if (!(stripe || ring)) px[y * n + x] = new Color(.85f, .85f, .85f, 1);
-    }
-   return Make("chip", n, n, px);
   }
  }
 }

@@ -25,7 +25,12 @@ namespace RCJ.Games.Naakore
   /// <summary>動作確認用：毎ラウンド自分に貫通・増幅・革命を順に持たせる</summary>
   public static bool DebugFx;
 
-  const float W = 1440, H = 810;
+  // 画面の向き：横長なら 1440×810、たて長（スマホのたて持ち）なら 810×1440 を基準に並べる
+  static bool _port;
+  static float W { get { return _port ? 810 : 1440; } }
+  static float H { get { return _port ? 1440 : 810; } }
+  /// <summary>横画面のときの値と、たて画面のときの値を選ぶ</summary>
+  static T V<T>(T land, T port) { return _port ? port : land; }
   const int Me = 0, Op = 1;
   const float CW = NaakoreCard3D.W, CH = NaakoreCard3D.H;
   enum Phase { Title, Choose, Open, Swap, Result }
@@ -61,6 +66,7 @@ namespace RCJ.Games.Naakore
 
   // ================= UI =================
   RectTransform _stage, _hud, _title, _layer;
+  CanvasScaler _scaler;
   Text _todo, _round, _timerText, _opStatus, _desc, _big;
   Image _timerFill, _flash;
   Button _decide;
@@ -74,6 +80,7 @@ namespace RCJ.Games.Naakore
    _fontHeavy = FontOverride != null ? FontOverride : Resources.Load<Font>("Naakore/Fonts/MPLUSRounded1c-ExtraBold");
    if (_fontHeavy == null) _fontHeavy = _font;
    _sfx = gameObject.AddComponent<NaakoreSfx>();
+   _port = Screen.height > Screen.width;
    BuildWorld();
    BuildCanvas();
    ShowTitle();
@@ -124,44 +131,53 @@ namespace RCJ.Games.Naakore
    var cg = new GameObject("NaakoreCamera");
    cg.transform.SetParent(_world, false);
    _cam = cg.AddComponent<Camera>();
-   _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = NaakoreArt.Hex("163061");
+   _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = NaakoreArt.Hex("142C59");
    _cam.fieldOfView = 36; _cam.nearClipPlane = 1.5f; _cam.farClipPlane = 40; _cam.depth = 80; // スマホは奥行きの精度が低いので、範囲をせまくしてチラつき（Zファイト）を防ぐ
    cg.AddComponent<PhysicsRaycaster>();
    if (FindAnyObjectByType<AudioListener>() == null) cg.AddComponent<AudioListener>();
 
-   // テーブル：照明を使わない、まっすぐな青のグラデーション（Let's Play! Oink Games 風）
-   var table = Prim(PrimitiveType.Quad, "Table");
-   table.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-   table.localScale = new Vector3(34, 24, 1); table.localPosition = new Vector3(0, 0, .8f);
-   table.GetComponent<MeshRenderer>().sharedMaterial = NaakoreArt3D.UnlitCutout(NaakoreArt3D.TableTex());
-
-   // 場の枠と文字
-   for (int s = 0; s < 2; s++)
-    for (int k = 0; k < 2; k++)
-    {
-     var q = Prim(PrimitiveType.Quad, "Slot");
-     q.localPosition = SlotPos(s, k) + Vector3.up * .006f;
-     q.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-     q.localScale = new Vector3(CW * 1.14f, CH * 1.11f, 1);
-     q.GetComponent<MeshRenderer>().sharedMaterial = NaakoreArt3D.Unlit(new Color(1, 1, 1, .22f), NaakoreArt3D.SlotFrame());
-     _slotLabel[s, k] = FeltText(k == 0 ? "基本" : "特殊", SlotPos(s, k) + new Vector3(0, .004f, 0), .85f, new Color(1, 1, 1, .22f));
-    }
-   FeltText("山札", DeckPos + new Vector3(0, 0, CH * .5f + .32f), .65f, new Color(1, 1, 1, .45f));
-   FeltText("すて札", DiscardPos + new Vector3(0, 0, -CH * .5f - .32f), .65f, new Color(1, 1, 1, .35f));
+   // テーブル：Blender で作った盤（枠は立体、光と影は焼き込み）。外側は同じ色の板で続ける
+   var outer = Prim(PrimitiveType.Quad, "TableOuter");
+   outer.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+   outer.localScale = new Vector3(60, 50, 1); outer.localPosition = new Vector3(0, -.05f, 6);
+   outer.GetComponent<MeshRenderer>().sharedMaterial = NaakoreArt3D.UnlitColor(NaakoreArt.Hex("142C59"));
+   NaakoreModels.Make("table", _world, NaakoreModels.Solid(NaakoreModels.Tex("table")), "Table");
+   BuildFists();
 
    // 山札
    _deckStack = new GameObject("Deck").transform; _deckStack.SetParent(_world, false); _deckStack.localPosition = DeckPos;
    var dt = new GameObject("DeckCount"); dt.transform.SetParent(_world, false);
-   dt.transform.localPosition = DeckPos + new Vector3(0, .01f, -CH * .5f - .32f);
+   dt.transform.localPosition = DeckPos + new Vector3(0, .02f, -CH * .5f - .4f);
    dt.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
    _deckCount = dt.AddComponent<TextMesh>(); SetupText(_deckCount, .65f, new Color(1, 1, 1, .7f));
 
-   _camPos = _camPosTo = CamGamePos; _camLook = _camLookTo = CamGameLook;
+   _camPos = _camPosTo = CamGamePos; _camLook = _camLookTo = CamGameLook; FitLens();
   }
 
-  readonly TextMesh[,] _slotLabel = new TextMesh[2, 2];
+  static Vector3 CamGamePos { get { return V(new Vector3(0, 12.5f, -7.2f), new Vector3(0, 16, -9.2f)); } }
+  static Vector3 CamGameLook { get { return V(new Vector3(0, 0, -.6f), new Vector3(0, 0, -2.15f)); } }
+  static Vector3 CamClosePos { get { return V(new Vector3(0, 9.2f, -5.4f), new Vector3(0, 12.6f, -6.6f)); } }
+  static Vector3 CamCloseLook { get { return V(new Vector3(0, 0, -.25f), new Vector3(0, 0, -.35f)); } }
 
-  static readonly Vector3 CamGamePos = new Vector3(0, 12.5f, -7.2f), CamGameLook = new Vector3(0, 0, -.6f);
+  /// <summary>たて画面では横幅に合わせて画角を決める（細長いスマホでも左右が切れない）</summary>
+  void FitLens() { _cam.fieldOfView = _port ? 2 * Mathf.Atan(.232f / Mathf.Max(.3f, _cam.aspect)) * Mathf.Rad2Deg : 36; }
+
+  // ---------- 画面の向きが変わったとき ----------
+  void CheckOrientation()
+  {
+   bool p = Screen.height > Screen.width;
+   if (p == _port) return;
+   _port = p;
+   _scaler.referenceResolution = new Vector2(W, H); _stage.sizeDelta = new Vector2(W, H);
+   if (_phase == Phase.Title) { ShowTitle(); return; }
+   if (_hud == null) return;
+   string todo = _todo.text, op = _opStatus.text, round = _round.text, time = _timerText.text; float fill = _timerFill.fillAmount;
+   Destroy(_hud.gameObject); BuildHud(); _hud.SetSiblingIndex(0);
+   _todo.text = todo; _opStatus.text = op; _round.text = round; _timerText.text = time; _timerFill.fillAmount = fill;
+   if (_basics[2] != null) RefreshHud();
+   LayoutOpHand(.2f);
+   if (_phase == Phase.Open) CamClose(); else if (_phase != Phase.Result) CamGame();
+  }
 
   Transform Prim(PrimitiveType t, string name)
   {
@@ -192,18 +208,9 @@ namespace RCJ.Games.Naakore
   }
   static readonly Dictionary<Font, Material> _textMats = new Dictionary<Font, Material>();
 
-  TextMesh FeltText(string s, Vector3 pos, float size, Color c)
-  {
-   var g = new GameObject("FeltText"); g.transform.SetParent(_world, false);
-   g.transform.localPosition = pos + Vector3.up * .01f;
-   g.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-   var tm = g.AddComponent<TextMesh>(); SetupText(tm, size, c); tm.text = s;
-   return tm;
-  }
-
   NaakoreCard3D NewCard(string id, bool specialBack)
   {
-   var c = NaakoreCard3D.Create(_world, id, specialBack, _font);
+   var c = NaakoreCard3D.Create(_world, id, specialBack);
    foreach (var r in c.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
    return c;
   }
@@ -220,14 +227,104 @@ namespace RCJ.Games.Naakore
    for (int s = 0; s < 2; s++) for (int k = 0; k < 2; k++) { if (_slot[s, k] != null) Destroy(_slot[s, k].gameObject); _slot[s, k] = null; }
    for (int s = 0; s < 2; s++) { _shownLife[s] = 0; _shownCharge[s] = 0; }
    _tweens.Clear();
+   HideFists();
+  }
+
+  // ---------- こぶし（Blender のモデル） ----------
+  static readonly Rect FistHead = new Rect(.1f, .22f, .78f, .78f);
+  readonly Transform[] _fist = new Transform[2], _fistShadow = new Transform[2];
+  Transform _dome; Material _domeM;
+
+  void BuildFists()
+  {
+   var clay = NaakoreModels.Clay();
+   for (int s = 0; s < 2; s++)
+   {
+    _fist[s] = NaakoreModels.Make(s == Me ? "fist_me" : "fist_op", _world, clay, "Fist").transform;
+    // 腕は手前（相手は奥）からのびる。にぎった指が上に見える向き
+    var dir = (FistDir(s) + Vector3.down * .34f).normalized; // ひじ側を上げて、手札の上を通す
+    _fist[s].localRotation = Quaternion.LookRotation(Vector3.down - dir * Vector3.Dot(Vector3.down, dir), dir) * Quaternion.Euler(0, s == Me ? -16 : 16, 0);
+    var sh = Prim(PrimitiveType.Quad, "FistShadow");
+    sh.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward); sh.localScale = new Vector3(2.5f, 2.9f, 1);
+    var m = NaakoreArt3D.Unlit(new Color(0, .02f, .1f, .42f), NaakoreArt3D.Soft()); m.renderQueue = 2950;
+    sh.GetComponent<MeshRenderer>().sharedMaterial = m; _fistShadow[s] = sh;
+   }
+   _domeM = NaakoreModels.Dome();
+   _dome = NaakoreModels.Make("dome", _world, _domeM, "Dome").transform;
+   HideFists();
+  }
+
+  static Vector3 FistDir(int seat) { return seat == Me ? Vector3.forward : Vector3.back; }
+
+  void HideFists()
+  {
+   for (int s = 0; s < 2; s++) { if (_fist[s] != null) ShowFist(s, false); }
+   if (_dome != null) _dome.gameObject.SetActive(false);
+  }
+
+  void ShowFist(int s, bool on) { _fist[s].gameObject.SetActive(on); _fistShadow[s].gameObject.SetActive(on); }
+
+  void PutFist(int s, Vector3 p, float scale)
+  {
+   _fist[s].localPosition = p; _fist[s].localScale = Vector3.one * scale;
+   _fistShadow[s].localPosition = new Vector3(p.x + .18f, .09f, p.z - .22f);
+  }
+
+  /// <summary>お互いのこぶしが真ん中でぶつかる（オープンとあいこ）</summary>
+  IEnumerator BumpCo(float delay)
+  {
+   if (delay > 0) yield return new WaitForSecondsRealtime(delay);
+   const float sc = .95f; ShowFist(Me, true); ShowFist(Op, true);
+   for (float e = 0; e < .55f; e += Time.unscaledDeltaTime)
+   {
+    // 0〜.16 突っこむ → .27 まで押し合う → もどる
+    float back = e < .16f ? Mathf.Pow(1 - e / .16f, 1.5f) * 6.5f : e < .27f ? Mathf.Sin((e - .16f) / .11f * Mathf.PI) * .12f : Mathf.Pow((e - .27f) / .28f, 2) * 7f;
+    for (int s = 0; s < 2; s++) PutFist(s, new Vector3(0, 1.05f, .05f) - FistDir(s) * (.8f * sc + back), sc);
+    if (e < .16f && e + Time.unscaledDeltaTime >= .16f)
+    {
+     _sfx.Play("hit", .5f, 1.25f); Shake(.55f);
+     Shockwave(new Vector3(0, .1f, 0), new Color(1, .85f, .4f, .9f), 4.5f, .45f);
+     Burst(new Vector3(0, 1.1f, 0), new Color(1, .85f, .4f), 22, 5, .28f, .4f, .3f);
+    }
+    yield return null;
+   }
+   ShowFist(Me, false); ShowFist(Op, false);
+  }
+
+  /// <summary>攻撃した側のこぶしが、相手のカードをなぐる</summary>
+  IEnumerator PunchCo(int seat, Vector3 target, float stop = .35f, float delay = 0)
+  {
+   if (delay > 0) yield return new WaitForSecondsRealtime(delay);
+   ShowFist(seat, true);
+   var hit = new Vector3(target.x + .1f, .85f, target.z) - FistDir(seat) * stop;
+   for (float e = 0; e < .5f; e += Time.unscaledDeltaTime)
+   {
+    float back = e < .1f ? (1 - e / .1f) * 6 : e < .22f ? 0 : Mathf.Pow((e - .22f) / .28f, 2) * 8f;
+    PutFist(seat, hit - FistDir(seat) * back, e < .22f ? 1.05f : 1);
+    yield return null;
+   }
+   ShowFist(seat, false);
+  }
+
+  /// <summary>バリアのドームがカードを包む</summary>
+  IEnumerator DomeCo(Vector3 at)
+  {
+   _dome.gameObject.SetActive(true); _dome.localPosition = new Vector3(at.x, .02f, at.z);
+   for (float e = 0; e < .75f; e += Time.unscaledDeltaTime)
+   {
+    float u = Mathf.Clamp01(e / .16f), k = EaseOutBack(u), wob = 1 + Mathf.Sin(e * 45) * .05f * Mathf.Clamp01(1 - e / .4f);
+    _dome.localScale = new Vector3(1.2f * k * wob, 1.05f * k / wob, 1.2f * k * wob);
+    _domeM.SetColor("_Color", new Color(.35f, .72f, 1, 1 - Mathf.Clamp01((e - .45f) / .3f)));
+    yield return null;
+   }
+   _dome.gameObject.SetActive(false);
   }
 
   // ---------- カメラ ----------
   void LateUpdate()
   {
    if (_cam == null) return;
-   // 場にカードがあるときは「基本」「特殊」の文字を消す（文字はカードの上に描かれてしまうため）
-   for (int si = 0; si < 2; si++) for (int ki = 0; ki < 2; ki++) if (_slotLabel[si, ki] != null) _slotLabel[si, ki].gameObject.SetActive(_slot[si, ki] == null && _phase != Phase.Title);
+   CheckOrientation(); FitLens();
    float dt = Time.unscaledDeltaTime;
    if (_orbit >= 0)
    {
@@ -248,7 +345,7 @@ namespace RCJ.Games.Naakore
   }
 
   void CamGame() { _orbit = -1; _camSpeed = 2.5f; _camPosTo = CamGamePos; _camLookTo = CamGameLook; }
-  void CamClose() { _camSpeed = 3.2f; _camPosTo = new Vector3(0, 9.2f, -5.4f); _camLookTo = new Vector3(0, 0, -.25f); }
+  void CamClose() { _camSpeed = 3.2f; _camPosTo = CamClosePos; _camLookTo = CamCloseLook; }
   void Shake(float a) { _shake = Mathf.Max(_shake, a); }
   float _roll;
 
@@ -280,6 +377,7 @@ namespace RCJ.Games.Naakore
   }
 
   // ---------- ライフとチャージ（画面の左に、横に並んだ印と数字で出す） ----------
+  static readonly Color EmptyIcon = new Color(.12f, .17f, .32f, .7f);
   readonly Image[][] _lifeIcons = new Image[2][], _chargeIcons = new Image[2][];
   readonly Text[] _lifeNum = new Text[2], _chargeNum = new Text[2];
   readonly RectTransform[] _panel = new RectTransform[2];
@@ -294,7 +392,7 @@ namespace RCJ.Games.Naakore
    for (int i = 0; i < 3; i++)
    {
     bool on = i < n;
-    icons[i].color = on ? (life ? NaakoreArt.Hex("FF5A4A") : NaakoreArt.Yellow) : new Color(1, 1, 1, .14f);
+    icons[i].color = on ? Color.white : EmptyIcon;
     if (anim && ((i >= old && i < n) || (i >= n && i < old))) StartCoroutine(PopIcon(icons[i].rectTransform, i < n));
    }
    var num = life ? _lifeNum[seat] : _chargeNum[seat];
@@ -437,7 +535,7 @@ namespace RCJ.Games.Naakore
    var cgo = new GameObject("NaakoreCanvas", typeof(RectTransform));
    cgo.transform.SetParent(transform, false);
    var cv = cgo.AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 500;
-   var sc = cgo.AddComponent<CanvasScaler>();
+   var sc = _scaler = cgo.AddComponent<CanvasScaler>();
    sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(W, H);
    sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
    cgo.AddComponent<GraphicRaycaster>();
@@ -503,41 +601,40 @@ namespace RCJ.Games.Naakore
 
    _title = MakeScreen("Title");
    // 青の背景を少し暗く
-   var veil = Img(_title, "Veil", null, new Color(.05f, .1f, .25f, .62f), Vector2.zero, new Vector2(W * 2, H * 2));
-   // ロゴ：黄色の丸に手のマーク＋太い丸ゴシック
-   var badge = Img(_title, "Badge", NaakoreArt.Circle(), NaakoreArt.Yellow, P(720, 190), new Vector2(190, 190));
-   Img(badge.transform, "BadgeShadow", NaakoreArt.Circle(), new Color(0, 0, 0, .18f), new Vector2(0, -8), new Vector2(190, 190)).transform.SetAsFirstSibling();
-   var hands = Img(badge.transform, "Hands", NaakoreArt.Hands(), NaakoreArt.Navy, new Vector2(0, 4), new Vector2(150, 150));
-   StartCoroutine(Bob(hands.rectTransform, 5f, 1.4f));
-   StartCoroutine(Pop(badge.rectTransform, .05f));
-   var logo = Label(_title, "なあ、これ やろうぜ", 78, Color.white, P(720, 345), new Vector2(1100, 110));
+   var veil = Img(_title, "Veil", null, new Color(.05f, .1f, .25f, V(.5f, .68f)), Vector2.zero, new Vector2(3000, 3000));
+   // Blender で作ったこぶしと、特殊カード10枚の扇
+   var fan = Img(_title, "Fan", NaakoreModels.Pic("fan"), Color.white, V(P(720, 212), P(405, 330)), V(new Vector2(800, 400), new Vector2(790, 395)));
+   StartCoroutine(FanOpen(fan.rectTransform));
+   var hero = Img(_title, "Hero", NaakoreModels.Pic("fist"), Color.white, V(P(720, 236), P(405, 385)), V(312f, 370f) * Vector2.one);
+   StartCoroutine(FistRise(hero.rectTransform));
+   var logo = Label(_title, "なあ、これ やろうぜ", V(78, 66), Color.white, V(P(720, 420), P(405, 620)), new Vector2(1100, 110));
    logo.font = _fontHeavy;
    // ✊は絵文字なので、ブラウザ版やスマホでも出るように、文字ではなく絵（手のマーク）で置く
    logo.text = "なあ、これ　やろうぜ";
-   var fist = Box(logo.transform, "Fist", NaakoreArt.Yellow, new Vector2(39, -2), new Vector2(68, 68), 16);
-   Img(fist.transform, "Hands", NaakoreArt.Hands(), NaakoreArt.Navy, new Vector2(0, 1), new Vector2(58, 58));
+   var fist = Box(logo.transform, "Fist", NaakoreArt.Yellow, new Vector2(V(39, 33), -2), V(68f, 58f) * Vector2.one, 16);
+   Img(fist.transform, "Hands", NaakoreArt.Hands(), NaakoreArt.Navy, new Vector2(0, 1), V(58f, 49f) * Vector2.one);
    var lsh = logo.gameObject.AddComponent<Shadow>(); lsh.effectColor = new Color(0, .05f, .2f, .5f); lsh.effectDistance = new Vector2(0, -6);
    StartCoroutine(Pop(logo.rectTransform, .2f));
-   var sub = Label(_title, "バリア・溜める・攻撃を同時に出す、2人の読み合いカードゲーム", 22, NaakoreArt.Hex("C8D4F0"), P(720, 420), new Vector2(900, 36));
+   var sub = Label(_title, V("バリア・溜める・攻撃を同時に出す、2人の読み合いカードゲーム", "バリア・溜める・攻撃を同時に出す\n2人の読み合いカードゲーム"), 22, NaakoreArt.Hex("C8D4F0"), V(P(720, 484), P(405, 700)), V(new Vector2(900, 36), new Vector2(560, 70)));
    StartCoroutine(Pop(sub.rectTransform, .3f));
 
-   Label(_title, "CPU のつよさをえらんでスタート", 19, NaakoreArt.Hex("9FB0D6"), P(720, 488), new Vector2(600, 30));
+   Label(_title, "CPU のつよさをえらんでスタート", V(19, 24), NaakoreArt.Hex("9FB0D6"), V(P(720, 530), P(405, 785)), new Vector2(600, 30));
    var lvs = new[] { CpuLevel.Weak, CpuLevel.Normal, CpuLevel.Strong, CpuLevel.Max };
    for (int k = 0; k < lvs.Length; k++)
    {
     var lv = lvs[k]; bool max = lv == CpuLevel.Max;
     var b = Btn(_title, NaakoreCpu.LevelName(lv), max ? NaakoreArt.Yellow : Color.white, NaakoreArt.Navy,
-     max ? NaakoreArt.Shadow : NaakoreArt.Hex("8EA2CC"), P(465 + k * 170, 555), new Vector2(150, 64), 25, () => { _sfx.Play("decide"); StartMatch(lv); });
+     max ? NaakoreArt.Shadow : NaakoreArt.Hex("8EA2CC"), V(P(465 + k * 170, 588), P(225 + k % 2 * 360, 865 + k / 2 * 125)), V(new Vector2(150, 64), new Vector2(330, 100)), V(25, 38), () => { _sfx.Play("decide"); StartMatch(lv); });
     StartCoroutine(Pop((RectTransform)b.transform.parent, .45f + k * .07f));
    }
-   var how = Box(_title, "How", new Color(.04f, .09f, .22f, .55f), P(720, 700), new Vector2(900, 104), 22);
+   var how = Box(_title, "How", new Color(.04f, .09f, .22f, .55f), V(P(720, 714), P(405, 1210)), V(new Vector2(900, 104), new Vector2(740, 290)), 22);
    Label(how.transform,
     "<color=#F5A623>あそびかた</color>　毎ラウンド、基本カード（バリア・溜める・攻撃）1枚と、特殊カードを1枚まで同時に伏せて出す。\n" +
     "攻撃はチャージを1つ使う。溜めている最中に攻撃されるとライフ-1。バリアは2回続けて出せない。\n" +
-    "ライフ3を先に0にした方の勝ち。特殊カードの効果は、ゲーム中の右の「効果シート」に。",
-    15, NaakoreArt.Hex("DCE4F7"), Vector2.zero, new Vector2(860, 96));
+    "ライフ3を先に0にした方の勝ち。特殊カードの効果は、" + V("ゲーム中の右の", "画面の上の") + "「効果シート」に。",
+    V(15, 21), NaakoreArt.Hex("DCE4F7"), Vector2.zero, V(new Vector2(860, 96), new Vector2(690, 270)));
    if (OnExit != null) Btn(_title, "もどる", new Color(1, 1, 1, .16f), Color.white, new Color(0, 0, 0, .2f), P(80, 36), new Vector2(120, 46), 18, () => { _sfx.Play("tap"); Close(); });
-   MuteButton(_title, P(1380, 36));
+   MuteButton(_title, V(P(1380, 36), P(745, 36)));
    if (AutoPlay) StartCoroutine(Later(3f, () => StartMatch(CpuLevel.Normal)));
   }
 
@@ -551,6 +648,7 @@ namespace RCJ.Games.Naakore
    _m.P[Op].IsCpu = true; _m.P[Op].Level = lv;
    _sfx.Bgm("battle");
    CamGame();
+   _log.Clear();
    BuildHud();
    StartCoroutine(Deal());
   }
@@ -567,7 +665,7 @@ namespace RCJ.Games.Naakore
     c.transform.localPosition = new Vector3(-7, 2, -6); c.transform.localRotation = Up(-50);
     c.Clicked = x => ClickBasic(kk); c.Entered = x => { if (Choosing) _sfx.Play("hover", .45f); HoverCard(); }; c.Exited = x => HoverCard();
     _basics[k] = c;
-    MoveTo(c, BasicHandPos(k), Up(-25), .5f, .6f, k * .08f);
+    MoveTo(c, BasicHandPos(k), Up(-25), .5f, .6f, k * .08f, HandScale);
     StartCoroutine(Later(k * .08f, () => _sfx.Play("whoosh", .5f)));
    }
    yield return new WaitForSecondsRealtime(.3f);
@@ -575,9 +673,11 @@ namespace RCJ.Games.Naakore
    NextRound();
   }
 
-  static Vector3 BasicHandPos(int k) { return new Vector3(-3.2f + k * 1.32f, .9f, -3.9f); }
-  static Vector3 HandPos(int i) { return new Vector3(1.15f + i * 1.32f, .9f, -3.9f); }
-  static Vector3 OpHandPos(int i, int n) { return new Vector3((i - (n - 1) / 2f) * 1.0f, .35f, 3.55f); }
+  static Vector3 BasicHandPos(int k) { return V(new Vector3(-3.2f + k * 1.32f, .9f, -3.9f), new Vector3((k - 1) * 1.72f, .9f, -4.55f)); }
+  static Vector3 HandPos(int i) { return V(new Vector3(1.15f + i * 1.32f, .9f, -3.9f), new Vector3((i - 1) * 1.72f, .9f, -7f)); }
+  static Vector3 OpHandPos(int i, int n) { return new Vector3((i - (n - 1) / 2f) * 1.0f, .35f, V(3.55f, 3.35f)); }
+  /// <summary>手札の大きさ（たて画面では大きくして、指で押しやすく）</summary>
+  static float HandScale { get { return V(1f, 1.32f); } }
 
   void RefreshDeck(int n)
   {
@@ -636,14 +736,14 @@ namespace RCJ.Games.Naakore
    {
     var c = _hand[i]; bool sel = choosing && _selSp == i; bool hov = choosing && c.Hover;
     var p = HandPos(i) + Lift(sel ? .55f : hov ? .25f : 0);
-    MoveTo(c, p, Up(-25), dur, 0, 0, sel || hov ? 1.06f : 1);
+    MoveTo(c, p, Up(-25), dur, 0, 0, HandScale * (sel || hov ? 1.06f : 1));
     c.SetGlow(sel, new Color(1, .82f, .25f, .95f));
    }
   }
 
   void LayoutOpHand(float dur)
   {
-   for (int i = 0; i < _opHand.Count; i++) MoveTo(_opHand[i], OpHandPos(i, _opHand.Count), Down(18, (i - .5f) * -6), dur, .4f);
+   for (int i = 0; i < _opHand.Count; i++) MoveTo(_opHand[i], OpHandPos(i, _opHand.Count), Down(18, (i - .5f) * -6), dur, .4f, 0, V(1f, .85f));
   }
 
   static Vector3 Lift(float a) { return new Vector3(0, .6f, .8f) * a; } // 手札の傾きに合わせて持ち上げる
@@ -665,7 +765,7 @@ namespace RCJ.Games.Naakore
     bool sel = choosing && _selBasic == b; bool hov = choosing && c.Hover && ok;
     c.SetDim(ok || !choosing ? 0 : .8f);
     c.SetGlow(sel, new Color(1, .82f, .25f, .95f));
-    MoveTo(c, BasicHandPos(k) + Lift(sel ? .55f : hov ? .25f : ok ? 0 : -.15f), Up(-25), dur, 0, 0, sel || hov ? 1.06f : 1);
+    MoveTo(c, BasicHandPos(k) + Lift(sel ? .55f : hov ? .25f : ok ? 0 : -.15f), Up(-25), dur, 0, 0, HandScale * (sel || hov ? 1.06f : 1));
    }
   }
 
@@ -677,28 +777,74 @@ namespace RCJ.Games.Naakore
   void BuildHud()
   {
    _hud = MakeScreen("Hud");
-   for (int s = 0; s < 2; s++) BuildPanel(s, s == Me ? P(190, 470) : P(190, 100));
-   _log.Clear();
-   var lg = Box(_hud, "Log", new Color(.04f, .09f, .22f, .6f), P(190, 285), new Vector2(345, 222), 18).rectTransform;
-   var lh = Label(lg, "これまでの手", 15, NaakoreArt.Yellow, new Vector2(0, 94), new Vector2(320, 24)); lh.font = _fontHeavy;
-   _logText = Label(lg, "", 13, Color.white, new Vector2(0, -14), new Vector2(325, 188), TextAnchor.UpperLeft);
+   // 細長いスマホでは、上の表示を画面の上へ、下の説明を下へ寄せる（カメラの切り欠きの分は空ける）
+   float ex = _port ? Mathf.Clamp((810f / Mathf.Max(.3f, _cam.aspect) - 1440) / 2 - 60, 0, 90) : 0;
+   for (int s = 0; s < 2; s++) BuildPanel(s, s == Me ? V(P(190, 470), P(205, 146 - ex)) : V(P(190, 100), P(605, 146 - ex)));
+   var lg = Box(_hud, "Log", new Color(.04f, .09f, .22f, V(.6f, .96f)), V(P(190, 285), P(405, 620)), V(new Vector2(345, 222), new Vector2(740, 480)), 18).rectTransform;
+   var lh = Label(lg, "これまでの手", V(15, 28), NaakoreArt.Yellow, new Vector2(0, V(94, 206)), new Vector2(320, 40)); lh.font = _fontHeavy;
+   _logText = Label(lg, "", V(13, 26), Color.white, new Vector2(0, V(-14, -24)), V(new Vector2(325, 188), new Vector2(690, 400)), TextAnchor.UpperLeft);
    _logText.supportRichText = true; _logText.lineSpacing = .98f;
    RefreshLog();
-   _opStatus = Shadowed(Label(_hud, "", 19, Color.white, P(600, 105), new Vector2(360, 30)));
-   var band = Box(_hud, "Band", new Color(.04f, .09f, .22f, .7f), P(560, 38), new Vector2(240, 50), 25);
-   _round = Label(band.transform, "", 24, Color.white, Vector2.zero, new Vector2(230, 50));
+   float by = 38 - ex; // 上の段
+   _opStatus = Shadowed(Label(_hud, "", 19, Color.white, V(P(600, 105), P(650, 246 - ex)), new Vector2(360, 30)));
+   var band = Box(_hud, "Band", new Color(.04f, .09f, .22f, .7f), V(P(560, 38), P(118, by)), V(new Vector2(240, 50), new Vector2(196, 50)), 25);
+   _round = Label(band.transform, "", V(24, 22), Color.white, Vector2.zero, new Vector2(230, 50));
    _round.font = _fontHeavy;
-   Img(_hud, "TimerBg", NaakoreArt.Circle(), new Color(.04f, .09f, .22f, .8f), P(730, 38), new Vector2(62, 62));
-   _timerFill = Img(_hud, "TimerFill", NaakoreArt.Circle(), NaakoreArt.Yellow, P(730, 38), new Vector2(54, 54));
+   var tp = V(P(730, 38), P(256, by));
+   Img(_hud, "TimerBg", NaakoreArt.Circle(), new Color(.04f, .09f, .22f, .8f), tp, new Vector2(62, 62));
+   _timerFill = Img(_hud, "TimerFill", NaakoreArt.Circle(), NaakoreArt.Yellow, tp, new Vector2(54, 54));
    _timerFill.type = Image.Type.Filled; _timerFill.fillMethod = Image.FillMethod.Radial360; _timerFill.fillOrigin = (int)Image.Origin360.Top; _timerFill.fillClockwise = false;
-   Img(_hud, "TimerIn", NaakoreArt.Circle(), NaakoreArt.Hex("10234A"), P(730, 38), new Vector2(42, 42));
-   _timerText = Label(_hud, "30", 19, NaakoreArt.Cream, P(730, 38), new Vector2(60, 40));
-   _todo = Shadowed(Label(_hud, "", 21, Color.white, P(600, 548), new Vector2(760, 34)), 2.5f);
-   _desc = Shadowed(Label(_hud, "", 17, NaakoreArt.Hex("E6ECFA"), P(600, 510), new Vector2(760, 56)));
-   _decide = Btn(_hud, "決定", NaakoreArt.Yellow, NaakoreArt.Navy, NaakoreArt.Shadow, P(1100, 478), new Vector2(170, 66), 30, Decide);
-   BuildSheet();
-   MuteButton(_hud, P(1000, 38));
-   Btn(_hud, "やめる", new Color(1, 1, 1, .16f), Color.white, new Color(0, 0, 0, .2f), P(895, 38), new Vector2(96, 44), 17, () => { _sfx.Play("tap"); ShowTitle(); });
+   Img(_hud, "TimerIn", NaakoreArt.Circle(), NaakoreArt.Hex("10234A"), tp, new Vector2(42, 42));
+   _timerText = Label(_hud, "30", 19, NaakoreArt.Cream, tp, new Vector2(60, 40));
+   _todo = Shadowed(Label(_hud, "", V(21, 25), Color.white, V(P(600, 548), P(405, 1400)), new Vector2(760, 34)), 2.5f);
+   _desc = Shadowed(Label(_hud, "", V(17, 21), NaakoreArt.Hex("E6ECFA"), V(P(600, 510), P(405, 1392 + ex)), V(new Vector2(760, 56), new Vector2(780, 100))));
+   _decide = Btn(_hud, "決定", NaakoreArt.Yellow, NaakoreArt.Navy, NaakoreArt.Shadow, V(P(1100, 478), P(662, 1210)), V(new Vector2(170, 66), new Vector2(210, 150)), V(30, 48), Decide);
+   MuteButton(_hud, V(P(1000, 38), P(612, by)));
+   Btn(_hud, "やめる", new Color(1, 1, 1, .16f), Color.white, new Color(0, 0, 0, .2f), V(P(895, 38), P(726, by)), new Vector2(96, 44), 17, () => { _sfx.Play("tap"); ShowTitle(); });
+   // 大きい効果シート：たて画面はボタンで、よこ画面は右の小さいシートを押すと開く
+   var openSheet = Popup(BigSheet());
+   if (_port)
+   {
+    Btn(_hud, "効果シート", NaakoreArt.Cream, NaakoreArt.Navy, new Color(0, 0, 0, .3f), P(372, by), new Vector2(136, 44), 18, openSheet);
+    Btn(_hud, "記録", NaakoreArt.Cream, NaakoreArt.Navy, new Color(0, 0, 0, .3f), P(498, by), new Vector2(92, 44), 18, Popup(lg));
+   }
+   else
+   {
+    BuildSheet();
+    var im = _sheet.GetComponent<Image>(); im.raycastTarget = true;
+    var sb = _sheet.gameObject.AddComponent<Button>(); sb.transition = Selectable.Transition.None; sb.onClick.AddListener(() => openSheet());
+   }
+  }
+
+  /// <summary>中身を画面のまん中に開く表示にして、開く動きを返す。どこかを押すと閉じる</summary>
+  System.Action Popup(RectTransform content)
+  {
+   var back = Img(_hud, "Popup", null, new Color(0, .02f, .08f, .6f), Vector2.zero, new Vector2(3000, 3000)); back.raycastTarget = true;
+   content.SetParent(back.transform, false); content.anchoredPosition = Vector2.zero;
+   var b = back.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None;
+   b.onClick.AddListener(() => { _sfx.Play("tap"); back.gameObject.SetActive(false); });
+   back.gameObject.SetActive(false);
+   return () => { _sfx.Play("tap"); back.transform.SetAsLastSibling(); back.gameObject.SetActive(true); };
+  }
+
+  /// <summary>スマホでも読める大きさの効果シート（たて：1列、よこ：2列）</summary>
+  RectTransform BigSheet()
+  {
+   var ids = NaakoreCards.Order;
+   int cols = V(2, 1), rows = (ids.Count + cols - 1) / cols; float cw = V(620f, 750f), rh = V(98f, 94f), h = rows * rh + 90;
+   var box = Box(_hud, "BigSheet", new Color(.04f, .09f, .22f, .98f), Vector2.zero, new Vector2(cw * cols + 20, h), 26).rectTransform;
+   var hd = Label(box, "効果シート", 28, NaakoreArt.Yellow, new Vector2(0, h / 2 - 34), new Vector2(400, 40)); hd.font = _fontHeavy;
+   for (int k = 0; k < ids.Count; k++)
+   {
+    var d = NaakoreCards.All[ids[k]];
+    float x = (k / rows - (cols - 1) / 2f) * cw, y = h / 2 - 68 - rh / 2 - k % rows * rh, w = cw - 105;
+    var mini = Box(box, "Mini", NaakoreArt.Bg(d.Color), new Vector2(x - cw / 2 + 50, y), new Vector2(58, 80), 9);
+    Img(mini.transform, "Icon", NaakoreArt.Icon(d.Id), NaakoreArt.Fg(d.Color), Vector2.zero, new Vector2(46, 46));
+    string cond = string.IsNullOrEmpty(d.Cond) ? "" : "<color=#8FA2CC>［" + d.Cond + "］</color>";
+    Label(box, "<color=#FFFFFF>" + d.Name + "</color> " + cond, 26, Color.white, new Vector2(x + 43, y + 24), new Vector2(w, 36), TextAnchor.MiddleLeft);
+    Label(box, d.Effect, 20, NaakoreArt.Hex("C8D4F0"), new Vector2(x + 43, y - 20), new Vector2(w, 54), TextAnchor.UpperLeft);
+   }
+   return box;
   }
 
   static string PlayName(Play p)
@@ -729,20 +875,20 @@ namespace RCJ.Games.Naakore
   void BuildPanel(int s, Vector2 pos)
   {
    var panel = Box(_hud, "Player", new Color(.04f, .09f, .22f, .72f), pos, new Vector2(300, 118), 22).rectTransform;
-   _panel[s] = panel; panel.localScale = Vector3.one * 1.15f;
+   _panel[s] = panel; panel.localScale = Vector3.one * V(1.15f, 1.24f);
    // 顔の丸
-   var av = Img(panel, "Avatar", NaakoreArt.Circle(), s == Me ? NaakoreArt.Yellow : NaakoreArt.Hex("E9EEF8"), new Vector2(-108, 14), new Vector2(64, 64));
-   Img(av.transform, "Hands", NaakoreArt.Hands(), NaakoreArt.Navy, new Vector2(0, 1), new Vector2(54, 54));
-   var nm = Label(panel, _m.P[s].Name, 17, Color.white, new Vector2(-108, -36), new Vector2(110, 24));
-   nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 10; nm.resizeTextMaxSize = 17; nm.horizontalOverflow = HorizontalWrapMode.Overflow;
+   var av = Img(panel, "Avatar", NaakoreArt.Circle(), s == Me ? NaakoreArt.Hex("3B6BC4") : NaakoreArt.Hex("B4473A"), new Vector2(-108, 12), new Vector2(66, 66));
+   Img(av.transform, "Fist", NaakoreModels.Pic(s == Me ? "fist" : "fist_op", FistHead), Color.white, new Vector2(0, 5), new Vector2(66, 66));
+   var nm = Label(panel, _m.P[s].Name, 17, Color.white, new Vector2(-100, -36), new Vector2(92, 24));
+   nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 10; nm.resizeTextMaxSize = 17; nm.horizontalOverflow = HorizontalWrapMode.Wrap;
    // ライフ（ハート）とチャージ（丸）を横に3つずつ。空いているところも薄く出す
    _lifeIcons[s] = new Image[3]; _chargeIcons[s] = new Image[3];
    Label(panel, "ライフ", 14, NaakoreArt.Hex("9FB0D6"), new Vector2(-25, 22), new Vector2(70, 22), TextAnchor.MiddleLeft);
    Label(panel, "チャージ", 14, NaakoreArt.Hex("9FB0D6"), new Vector2(-25, -24), new Vector2(70, 22), TextAnchor.MiddleLeft);
    for (int i = 0; i < 3; i++)
    {
-    _lifeIcons[s][i] = Img(panel, "Heart", NaakoreArt.Heart(), new Color(1, 1, 1, .14f), new Vector2(38 + i * 30, 22), new Vector2(27, 27));
-    _chargeIcons[s][i] = Img(panel, "Pip", NaakoreArt.Circle(), new Color(1, 1, 1, .14f), new Vector2(38 + i * 30, -24), new Vector2(21, 21));
+    _lifeIcons[s][i] = Img(panel, "Heart", NaakoreModels.Pic("heart"), EmptyIcon, new Vector2(38 + i * 30, 22), new Vector2(33, 33));
+    _chargeIcons[s][i] = Img(panel, "Pip", NaakoreModels.Pic("charge"), EmptyIcon, new Vector2(38 + i * 30, -24), new Vector2(29, 29));
    }
    _lifeNum[s] = Label(panel, "", 22, Color.white, new Vector2(124, 22), new Vector2(50, 28)); _lifeNum[s].font = _fontHeavy;
    _chargeNum[s] = Label(panel, "", 22, Color.white, new Vector2(124, -24), new Vector2(50, 28)); _chargeNum[s].font = _fontHeavy;
@@ -752,7 +898,7 @@ namespace RCJ.Games.Naakore
   void BuildSheet()
   {
    _sheet = Box(_hud, "Sheet", new Color(.04f, .09f, .22f, .78f), P(1322, 405), new Vector2(220, 790), 18).rectTransform;
-   var hd = Label(_sheet, "効果シート", 16, NaakoreArt.Yellow, new Vector2(0, 376), new Vector2(200, 24)); hd.font = _fontHeavy;
+   var hd = Label(_sheet, "効果シート（タップで拡大）", 14, NaakoreArt.Yellow, new Vector2(0, 376), new Vector2(200, 24)); hd.font = _fontHeavy;
    var ids = NaakoreCards.Order; float top = 346, step = 752f / ids.Count;
    for (int k = 0; k < ids.Count; k++)
    {
@@ -879,7 +1025,7 @@ namespace RCJ.Games.Naakore
    // 基本カードは手元に残して、同じカードを場に伏せる
    int bi = Array.IndexOf(NaakoreCards.Basics, pk.Basic);
    var c1 = NewCard(pk.Basic, false); c1.GetComponent<Collider>().enabled = false;
-   c1.transform.localPosition = _basics[bi].transform.localPosition; c1.transform.localRotation = _basics[bi].transform.localRotation;
+   c1.transform.localPosition = _basics[bi].transform.localPosition; c1.transform.localRotation = _basics[bi].transform.localRotation; c1.transform.localScale = _basics[bi].transform.localScale;
    _slot[Me, 0] = c1;
    MoveTo(c1, SlotPos(Me, 0) + Vector3.up * .02f, Down(0, UnityEngine.Random.Range(-4f, 4f)), .5f, 1f);
    if (pk.SpecialIndex >= 0)
@@ -933,6 +1079,7 @@ namespace RCJ.Games.Naakore
     _sfx.Play("whoosh", .6f);
     LayoutOpHand(.35f);
    }
+   StartCoroutine(BumpCo(.12f));
    yield return new WaitForSecondsRealtime(.75f);
 
    // 基本カードをめくる（少し持ち上げて、くるっと）
@@ -986,13 +1133,13 @@ namespace RCJ.Games.Naakore
 
    // 結果の文
    _layer = MakeScreen("Lines");
-   var catcher = Img(_layer, "Catcher", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(W, H)); catcher.raycastTarget = true;
+   var catcher = Img(_layer, "Catcher", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(3000, 3000)); catcher.raycastTarget = true;
    var cb = catcher.gameObject.AddComponent<Button>(); cb.transition = Selectable.Transition.None; _clicked = false; cb.onClick.AddListener(() => _clicked = true);
-   float bh = 34 + R.Lines.Count * 30;
-   var box = Box(_layer, "LinesBox", new Color(.04f, .09f, .22f, .88f), P(640, 790 - bh / 2), new Vector2(820, bh), 18);
-   Label(box.transform, string.Join("\n", R.Lines.ToArray()), 19, Color.white, Vector2.zero, new Vector2(770, bh - 4));
+   float bh = V(34 + R.Lines.Count * 30, 50 + R.Lines.Count * 44);
+   var box = Box(_layer, "LinesBox", new Color(.04f, .09f, .22f, .88f), V(P(640, 790 - bh / 2), P(405, 1400 - bh / 2)), new Vector2(V(820, 780), bh), 18);
+   Label(box.transform, string.Join("\n", R.Lines.ToArray()), V(19, 21), Color.white, Vector2.zero, new Vector2(V(770, 744), bh - 4));
    StartCoroutine(Pop(box.rectTransform, 0));
-   var hint = Label(box.transform, "クリックで次へ ▶", 13, new Color(1, 1, 1, .55f), new Vector2(330, -bh / 2 + 12), new Vector2(160, 20), TextAnchor.MiddleRight);
+   var hint = Label(box.transform, V("クリックで次へ ▶", "タップで次へ ▶"), V(13, 18), new Color(1, 1, 1, .55f), new Vector2(V(330, 300), -bh / 2 + 12), new Vector2(160, 20), TextAnchor.MiddleRight);
    StartCoroutine(Blink(hint));
 
    float wait = 0; _clicked = false;
@@ -1039,7 +1186,7 @@ namespace RCJ.Games.Naakore
   void ToDiscard(NaakoreCard3D c, float delay = 0)
   {
    if (c == null) return;
-   c.Clicked = null; c.Entered = null; c.Exited = null; c.HideLabel = true;
+   c.Clicked = null; c.Entered = null; c.Exited = null;
    c.GetComponent<Collider>().enabled = false; c.SetGlow(false, Color.clear);
    _discard.Add(c);
    while (_discard.Count > 8) { var o = _discard[0]; _discard.RemoveAt(0); if (o != null) Destroy(o.gameObject); }
@@ -1047,6 +1194,7 @@ namespace RCJ.Games.Naakore
    for (int i = 0; i < _discard.Count; i++)
    {
     var d = _discard[i]; if (d == null) continue;
+    d.CastShadow = i == 0 || d == c;
     var p = d.transform.localPosition; float y = .02f + i * (NaakoreCard3D.T + .008f);
     if (d != c && Mathf.Abs(p.y - y) > .001f && !_tweens.ContainsKey(d.transform)) d.transform.localPosition = new Vector3(p.x, y, p.z);
    }
@@ -1129,6 +1277,7 @@ namespace RCJ.Games.Naakore
       if (!fx) { _sfx.Play("hit", 1, e.N >= 2 ? .85f : 1); Shake(e.N >= 2 ? 1f : .7f); Flash(NaakoreArt.Red, .28f); }
       var atk = _slot[e.A, 0];
       if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
+      if (!fx) StartCoroutine(PunchCo(e.A, SlotPos(e.D, 0)));
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .45f, .15f), 40 + e.N * 20, 5.5f, .35f, .7f, .8f);
       Burst(SlotPos(e.D, 0) + Vector3.up * .2f, new Color(1, .9f, .5f), 20, 3, .55f, .35f);
       life[e.D] = Mathf.Max(0, life[e.D] - e.N); SetChips(e.D, true, life[e.D], true);
@@ -1139,6 +1288,8 @@ namespace RCJ.Games.Naakore
      {
       if (!fx) _sfx.Play("block"); Shake(.35f);
       var atk = _slot[e.A, 0]; if (atk != null && !fx) StartCoroutine(Lunge(atk.transform, SlotPos(e.D, 0)));
+      StartCoroutine(DomeCo(SlotPos(e.D, 0)));
+      if (!fx) StartCoroutine(PunchCo(e.A, SlotPos(e.D, 0), 1.15f));
       yield return new WaitForSecondsRealtime(.12f);
       Burst(SlotPos(e.D, 0) + Vector3.up * .15f, new Color(.4f, .75f, 1f), 46, 4, .32f, .6f, 0, true);
       break;
@@ -1164,6 +1315,7 @@ namespace RCJ.Games.Naakore
     case EventKind.Tie:
      _sfx.Play("tie"); Shake(.4f);
      for (int s = 0; s < 2; s++) { var c = _slot[s, 0]; if (c != null) StartCoroutine(Lunge(c.transform, Vector3.zero)); }
+     StartCoroutine(BumpCo(0));
      yield return new WaitForSecondsRealtime(.12f);
      Burst(new Vector3(0, .3f, 0), new Color(1, .9f, .6f), 40, 4.5f, .3f, .5f, .3f);
      break;
@@ -1185,8 +1337,8 @@ namespace RCJ.Games.Naakore
   IEnumerator CutIn(string title, string sub, string cardId, Color col, float hold = .75f)
   {
    var root = MakeScreen("CutIn");
-   var dim = Img(root, "Dim", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(W * 2, H * 2));
-   var lines = Node("Speed", root, Vector2.zero, new Vector2(W * 1.6f, W * 1.6f)).gameObject.AddComponent<RawImage>();
+   var dim = Img(root, "Dim", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(3000, 3000));
+   var lines = Node("Speed", root, Vector2.zero, new Vector2(2304, 2304)).gameObject.AddComponent<RawImage>();
    lines.texture = NaakoreArt3D.SpeedLines(); lines.raycastTarget = false; lines.color = new Color(1, 1, 1, 0);
    var band = Img(root, "Band", null, col, new Vector2(-W * 1.5f, 0), new Vector2(W * 1.8f, 210));
    band.rectTransform.localRotation = Quaternion.Euler(0, 0, 8);
@@ -1194,15 +1346,12 @@ namespace RCJ.Games.Naakore
    var edge2 = Img(band.transform, "E2", null, Color.white, new Vector2(0, -110), new Vector2(W * 1.8f, 10));
    var dark = Img(band.transform, "Dark", null, new Color(0, 0, 0, .22f), new Vector2(0, -60), new Vector2(W * 1.8f, 90));
    // カードの絵（大きく）
-   var d = NaakoreCards.All[cardId];
-   var card = Box(root, "Card", NaakoreArt.Bg(d.Color), new Vector2(W, 0), new Vector2(170, 238), 18);
-   var cardOl = card.gameObject.AddComponent<Outline>(); cardOl.effectColor = Color.white; cardOl.effectDistance = new Vector2(6, -6);
-   Img(card.transform, "Icon", NaakoreArt.Icon(cardId), NaakoreArt.Fg(d.Color), new Vector2(0, 14), new Vector2(120, 120));
-   var cn = Label(card.transform, d.Name, 30, NaakoreArt.Fg(d.Color), new Vector2(0, -80), new Vector2(160, 44)); cn.font = _fontHeavy;
+   var card = Img(root, "Card", NaakoreModels.Pic("cards", NaakoreModels.CardRect(cardId)), Color.white, new Vector2(W, 0), new Vector2(190, 266));
+   var cardSh = card.gameObject.AddComponent<Shadow>(); cardSh.effectColor = new Color(0, 0, 0, .4f); cardSh.effectDistance = new Vector2(8, -10);
    var t = Label(root, title, 150, Color.white, new Vector2(W, 10), new Vector2(900, 200)); t.font = _fontHeavy;
    var tol = t.gameObject.AddComponent<Outline>(); tol.effectColor = NaakoreArt.Navy; tol.effectDistance = new Vector2(8, -8);
    var tsh = t.gameObject.AddComponent<Shadow>(); tsh.effectColor = new Color(0, 0, 0, .5f); tsh.effectDistance = new Vector2(14, -14);
-   var st = Label(root, sub, 30, NaakoreArt.Yellow, new Vector2(W, -112), new Vector2(900, 50)); st.font = _fontHeavy;
+   var st = Label(root, sub, V(30, 25), NaakoreArt.Yellow, new Vector2(W, -112), new Vector2(900, 50)); st.font = _fontHeavy;
    var sol = st.gameObject.AddComponent<Outline>(); sol.effectColor = NaakoreArt.Navy; sol.effectDistance = new Vector2(3, -3);
    _sfx.Play("big", .9f); Flash(Color.white, .7f); Shake(.6f);
    float inT = .22f, total = inT + hold + .25f;
@@ -1216,11 +1365,11 @@ namespace RCJ.Games.Naakore
     lines.rectTransform.localScale = Vector3.one * (1 + Mathf.Sin(e * 30) * .03f);
     float slide = e > inT + hold ? (e - inT - hold) / .25f : 0;
     band.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-W * 1.5f, 0, k) + slide * W * 1.5f, 0);
-    card.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(W, -380, k) - slide * W, 8);
+    card.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(W, V(-380, -265), k) - slide * W, 8);
     card.rectTransform.localRotation = Quaternion.Euler(0, 0, 8 + Mathf.Sin(e * 6) * 3);
-    t.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(W, 110, k) + Mathf.Sin(e * 47) * 3 * (1 - slide) - slide * W, 20);
+    t.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(W, V(110, 95), k) + Mathf.Sin(e * 47) * 3 * (1 - slide) - slide * W, 20);
     t.rectTransform.localScale = Vector3.one * (e < inT ? Mathf.Lerp(1.6f, 1, k) : 1 + Mathf.Sin((e - inT) * 9) * .025f);
-    st.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-W, 110, Mathf.Clamp01((e - .08f) / inT)) + slide * W, -112);
+    st.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-W, V(110, 95), Mathf.Clamp01((e - .08f) / inT)) + slide * W, -112);
     yield return null;
    }
    if (root != null) Destroy(root.gameObject);
@@ -1296,7 +1445,7 @@ namespace RCJ.Games.Naakore
    if (sp != null) MoveTo(sp, SlotPos(a, 1) + Vector3.up * .6f, Up(0, 0), .3f, 0, 0, 1.05f);
    _sfx.Play("charge", .6f, 1.4f);
    for (int i = 0; i < 6; i++) { Burst(from + Vector3.up * 1.2f + new Vector3(UnityEngine.Random.Range(-1.5f, 1.5f), 0, UnityEngine.Random.Range(-1f, 1f)), col, 6, .6f, .25f, .3f); yield return new WaitForSecondsRealtime(.06f); }
-   _camPosTo = Vector3.Lerp(_camPosTo, (from + target) / 2 + new Vector3(0, 6.5f, -4.4f), .7f);
+   _camPosTo = Vector3.Lerp(_camPosTo, (from + target) / 2 + new Vector3(0, 6.5f, -4.4f) * V(1f, 1.7f), .7f);
    yield return new WaitForSecondsRealtime(.15f);
    // 発射
    _sfx.Play("pierce"); Flash(Color.white, .8f); Shake(1.6f); _roll = a == Me ? -6 : 6;
@@ -1317,7 +1466,7 @@ namespace RCJ.Games.Naakore
    yield return new WaitForSecondsRealtime(.55f);
    if (atk != null) MoveTo(atk, from + Vector3.up * .02f, Up(0, 0), .35f, .6f);
    if (sp != null) MoveTo(sp, SlotPos(a, 1) + Vector3.up * .02f, Up(0, 0), .3f);
-   _camPosTo = new Vector3(0, 9.2f, -5.4f);
+   _camPosTo = CamClosePos;
    yield return new WaitForSecondsRealtime(.25f);
   }
 
@@ -1376,6 +1525,7 @@ namespace RCJ.Games.Naakore
    }
    yield return new WaitForSecondsRealtime(.35f);
    // 相手にとどめの一撃
+   StartCoroutine(PunchCo(a, SlotPos(d, 0), 0, .1f));
    if (rc != null) MoveTo(rc, SlotPos(d, 0) + Vector3.up * .4f, Up(0, 0), .16f, 0, 0, 1.5f);
    yield return new WaitForSecondsRealtime(.15f);
    _sfx.Play("hit"); Shake(2f); Flash(col, .7f);
@@ -1478,7 +1628,7 @@ namespace RCJ.Games.Naakore
   void ShowBig(string s, Color c)
   {
    HideBig();
-   _big = Label(_stage, s, 110, c, P(600, 395), new Vector2(900, 160)); _big.font = _fontHeavy;
+   _big = Label(_stage, s, V(110, 82), c, V(P(600, 395), P(405, 640)), new Vector2(V(900, 800), 160)); _big.font = _fontHeavy;
    var ol = _big.gameObject.AddComponent<Outline>(); ol.effectColor = NaakoreArt.Navy; ol.effectDistance = new Vector2(6, -6);
    var sh = _big.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, .5f); sh.effectDistance = new Vector2(0, -12);
    StartCoroutine(Punch(_big.rectTransform));
@@ -1514,8 +1664,8 @@ namespace RCJ.Games.Naakore
    }
    RefreshDeck(_m.Deck.Count);
    _layer = MakeScreen("Swap");
-   var box = Box(_layer, "Box", new Color(.06f, .08f, .17f, .86f), P(600, 455), new Vector2(620, 50), 20);
-   Label(box.transform, "入替！ 捨てる1枚をクリック", 22, NaakoreArt.Yellow, Vector2.zero, new Vector2(600, 50));
+   var box = Box(_layer, "Box", new Color(.06f, .08f, .17f, .86f), V(P(600, 455), P(405, 1190)), V(new Vector2(620, 50), new Vector2(720, 84)), 20);
+   Label(box.transform, "入替！ 捨てる1枚をえらんでね", V(22, 32), NaakoreArt.Yellow, Vector2.zero, new Vector2(700, 50));
    float t = 0;
    while (chosen < 0 && t < (AutoPlay ? 1.5f : RoundSeconds)) { t += Time.unscaledDeltaTime; yield return null; }
    if (chosen < 0) chosen = NaakoreCpu.SwapDiscard(three);
@@ -1536,12 +1686,14 @@ namespace RCJ.Games.Naakore
    int w = _m.Winner;
    yield return new WaitForSecondsRealtime(.4f);
    _layer = MakeScreen("Result");
-   var dim = Img(_layer, "Dim", null, new Color(.04f, .05f, .12f, .55f), Vector2.zero, new Vector2(W, H)); dim.raycastTarget = true;
+   var dim = Img(_layer, "Dim", null, new Color(.04f, .05f, .12f, .55f), Vector2.zero, new Vector2(3000, 3000)); dim.raycastTarget = true;
    string msg = w == 2 ? "引き分け" : (w == Me ? "勝ち！" : "負け…");
-   var t = Label(_layer, msg, 130, w == Me ? NaakoreArt.Yellow : NaakoreArt.Cream, P(720, 290), new Vector2(900, 180)); t.font = _fontHeavy;
+   var t = Label(_layer, msg, 130, w == Me ? NaakoreArt.Yellow : NaakoreArt.Cream, new Vector2(0, 70), new Vector2(900, 180)); t.font = _fontHeavy;
+   var rf = Img(_layer, "Fist", NaakoreModels.Pic(w == Op ? "fist_op" : "fist"), Color.white, new Vector2(0, 255), new Vector2(270, 270)); rf.transform.SetSiblingIndex(1);
+   StartCoroutine(FistRise(rf.rectTransform));
    var ol = t.gameObject.AddComponent<Outline>(); ol.effectColor = NaakoreArt.Navy; ol.effectDistance = new Vector2(7, -7);
    StartCoroutine(Punch(t.rectTransform));
-   Label(_layer, _m.Round + " ラウンドで決着", 24, NaakoreArt.Cream, P(720, 405), new Vector2(600, 40));
+   Label(_layer, _m.Round + " ラウンドで決着", 24, NaakoreArt.Cream, new Vector2(0, -35), new Vector2(600, 40));
    _sfx.Play(w == Me ? "win" : "lose");
    if (w == Me)
    {
@@ -1554,8 +1706,8 @@ namespace RCJ.Games.Naakore
     }
    }
    _orbit = 0; _camSpeed = .8f;
-   Btn(_layer, "もう一度", NaakoreArt.Yellow, NaakoreArt.Navy, NaakoreArt.Shadow, P(600, 540), new Vector2(200, 76), 28, () => { _sfx.Play("decide"); StartMatch(_lv); });
-   Btn(_layer, "タイトルへ", NaakoreArt.Cream, NaakoreArt.Navy, NaakoreArt.Hex("C9BFA8"), P(840, 540), new Vector2(200, 76), 28, () => { _sfx.Play("tap"); ShowTitle(); });
+   Btn(_layer, "もう一度", NaakoreArt.Yellow, NaakoreArt.Navy, NaakoreArt.Shadow, new Vector2(-120, -135), new Vector2(200, 76), 28, () => { _sfx.Play("decide"); StartMatch(_lv); });
+   Btn(_layer, "タイトルへ", NaakoreArt.Cream, NaakoreArt.Navy, NaakoreArt.Hex("C9BFA8"), new Vector2(120, -135), new Vector2(200, 76), 28, () => { _sfx.Play("tap"); ShowTitle(); });
    if (AutoPlay) { yield return new WaitForSecondsRealtime(4); ShowTitle(); }
   }
 
@@ -1579,6 +1731,36 @@ namespace RCJ.Games.Naakore
   {
    var c = tx.color; float a0 = c.a;
    for (float t = 0; tx != null; t += Time.unscaledDeltaTime) { c.a = a0 * (.5f + .5f * Mathf.Cos(t * 4)); tx.color = c; yield return null; }
+  }
+
+  /// <summary>こぶしが下からドンと突き上がって、そのあとゆらゆら</summary>
+  IEnumerator FistRise(RectTransform rt)
+  {
+   var p0 = rt.anchoredPosition;
+   for (float t = 0; t < .5f; t += Time.unscaledDeltaTime)
+   {
+    if (rt == null) yield break;
+    float u = t / .5f; rt.anchoredPosition = p0 + new Vector2(0, (EaseOutBack(u) - 1) * 260);
+    rt.localScale = new Vector3(1 - .12f * (1 - u), 1 + .18f * Mathf.Sin(u * Mathf.PI), 1); yield return null;
+   }
+   if (rt == null) yield break;
+   rt.anchoredPosition = p0; rt.localScale = Vector3.one;
+   StartCoroutine(Bob(rt, 5f, 2.2f));
+  }
+
+  /// <summary>カードの扇が開く</summary>
+  IEnumerator FanOpen(RectTransform rt)
+  {
+   var im = rt.GetComponent<Image>(); im.color = new Color(1, 1, 1, 0);
+   yield return new WaitForSecondsRealtime(.22f);
+   for (float t = 0; rt != null; t += Time.unscaledDeltaTime)
+   {
+    float u = Mathf.Clamp01(t / .55f);
+    im.color = new Color(1, 1, 1, Mathf.Clamp01(u * 4));
+    rt.localScale = Vector3.one * Mathf.LerpUnclamped(.35f, 1, EaseOutBack(u));
+    rt.localRotation = Quaternion.Euler(0, 0, (1 - u) * (1 - u) * 50 + Mathf.Sin(t * .9f) * 1.2f);
+    yield return null;
+   }
   }
 
   IEnumerator Bob(RectTransform rt, float amp, float sec)

@@ -3,7 +3,7 @@
 Web版（`naakore/index.html`）と同じルールとCPUを、Unity用に移植したものです。
 このフォルダをUnityプロジェクトにコピーすれば動きます。プレハブやシーンは使っていません。
 3Dのテーブル（Let's Play! Oink Games 風の、照明を使わないフラットな見た目）で、カードは手札から場へ飛び、オープンで本当にめくれます。
-カードの絵はコードで描き、BGMと効果音は `Resources/Naakore/Audio`、文字は丸ゴシック（M PLUS Rounded 1c・SIL Open Font License）を `Resources/Naakore/Fonts` に入れています。
+カード・テーブル・こぶしは Blender で作り、光と影を焼き込んだ絵と立体を `Resources/Naakore/Art3D` に入れています（照明なしで動くので軽い。もとの .blend は `Blender~`）。BGMと効果音は `Resources/Naakore/Audio`、文字は丸ゴシック（M PLUS Rounded 1c・SIL Open Font License）を `Resources/Naakore/Fonts` に入れています。
 
 > Unity 6.7 LTS（6000.7.0f1）で、エラー0でコンパイルし、タイトル → CPU戦の画面まで動くことを確認済みです。
 > 必要なパッケージは **uGUI（com.unity.ugui）** だけです。入っていないと `Image` や `Text` が見つからないエラーになるので、Package Manager で「Unity UI」を入れてください。
@@ -18,7 +18,8 @@ Naakore/
     NaakoreCpu.cs     CPU（弱い／普通／強い／最強／超最強）
   Runtime/  … 画面（uGUI をコードで組み立てる。asmdef: RCJ.Naakore）
     NaakoreTable.cs    画面全部（タイトル・対戦・カットイン・入替・結果）
-    NaakoreArt.cs      カードのマーク・角丸・ハートをコードで描く
+    NaakoreModels.cs   Blender で作った立体・絵・材質を読みこむ
+    NaakoreArt.cs      カードのマーク・角丸をコードで描く
     NaakoreSfx.cs      効果音とBGMをコードで合成する
     NaakoreLauncher.cs 起動用の入口  NaakoreLauncher.Open(onExit)
     NaakoreBoot.cs     空のシーンに置くだけで遊べる確認用コンポーネント
@@ -72,4 +73,4 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 ## ブラウザ版（スマホ対応）
 - メニュー「Tools > Naakore > ブラウザ版をビルド」で WebGL 版を作れる（WebGL のモジュールが必要）。
 - 出力フォルダをそのまま GitHub Pages や itch.io（HTML ゲームとして zip でアップロード）に置けば、iPhone・Android のブラウザで遊べる。
-- スマホ向けのページ（画面いっぱい・縦向きなら「横にしてね」・全画面ボタン）は自動で作られる（Assets/WebGLTemplates/Naakore）。
+- スマホ向けのページ（画面いっぱい・縦持ち・横持ちのどちらでも遊べる・横向きのとき全画面ボタン）は自動で作られる（Assets/WebGLTemplates/Naakore）。
