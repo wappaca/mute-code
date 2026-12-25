@@ -4,8 +4,8 @@ U=100 # 1マス=100
 def Xp(x):return (x+9)*U
 def Zp(z):return (7.5-z)*U
 MATS=dict(
- pink=dict(a='#ffc9e6',b='#e58ac8',c='#8d4fae',edge='#4b2468',girls=['charge','steal','amp','heal'],h='#fff0fa',mo='heart'),
- sky=dict(a='#c4f3ff',b='#62bdea',c='#3569bd',edge='#1b3a7a',girls=['reflect','attack','dodge','barrier'],h='#f2fdff',mo='star'))
+ pink=dict(a='#ffc9e6',b='#e58ac8',c='#8d4fae',edge='#4b2468',girls=['purple','green','red','navy'],h='#fff0fa',mo='heart'),
+ sky=dict(a='#c4f3ff',b='#62bdea',c='#3569bd',edge='#1b3a7a',girls=['navy','red','green','purple'],h='#f2fdff',mo='star'))
 def mat(k):
   m=MATS[k];w,h=1800,1350
   i,d=rg([(0,m['a']),(.45,m['b']),(.8,m['c']),(1,m['edge'])],f'cx="{Xp(0)}" cy="{Zp(.6)}" r="{950}" gradientUnits="userSpaceOnUse"')
@@ -18,9 +18,11 @@ def mat(k):
     for c in range(-1,20):
       x=c*104+(r%2)*52;y=r*96+20;o+=heart(x,y,17,m['h'],.2,-14 if(r+c)%2 else 14) if m['mo']=='heart' else f'<path transform="translate({x} {y}) rotate({(r*7+c*13)%40-20}) scale(1.5)" d="M0,-14 L4,-5 14,-4 6.5,2.5 9,13 0,7.5 -9,13 -6.5,2.5 -14,-4 -4,-5Z" fill="{m["h"]}" opacity=".22" stroke="{m["h"]}" stroke-width="3" stroke-linejoin="round"/>'
   o+=f'<circle cx="{cx}" cy="{cy}" r="395" fill="none" stroke="{m["h"]}" stroke-width="5" opacity=".55"/><circle cx="{cx}" cy="{cy}" r="412" fill="none" stroke="{m["h"]}" stroke-width="2.5" stroke-dasharray="3 12" stroke-linecap="round" opacity=".6"/>'
-  f1,d1=lg([(0,'#fff'),(.7,'#fff'),(.97,'#000')]);o+=d1+f'<mask id="mk" maskContentUnits="userSpaceOnUse" x="-60" y="-60" width="720" height="830"><rect x="-60" y="-60" width="720" height="830" fill="url(#{f1})"/></mask>'
-  for g,x,zt,s in((2,-6.55,1.9,.64),(3,6.55,1.9,.64),(0,-3.75,5.2,.62),(1,3.75,5.2,.62)):
-    o+=f'<g transform="translate({Xp(x)-300*s} {Zp(zt)-92*s}) scale({s})" mask="url(#mk)"><image href="file:///home/claude/skin/ch/{m["girls"][g]}.png" width="600" height="800" filter="url(#sh)"/></g>'
+  # (拡大, 頭の上のy, 顔の中心x, 消え始め, 消え終わり)
+  G4=dict(purple=(.52,4,372,450,590),green=(.5,34,405,640,860),navy=(.54,18,415,620,840),red=(.40,0,400,600,730))
+  for n,(g,x,zt) in enumerate(zip(m['girls'],(-3.8,3.8,-6.6,6.6),(5.25,5.25,1.9,1.9))):
+    s,ty,fx,f0,f1=G4[g];gi,gd=lg([(0,'#fff'),((f0)/1248,'#fff'),(f1/1248,'#000')])
+    o+=gd+f'<mask id="mk{n}" maskUnits="userSpaceOnUse" x="0" y="0" width="832" height="1248"><rect width="832" height="1248" fill="url(#{gi})"/></mask><g filter="url(#sh)"><g transform="translate({Xp(x)-fx*s:.1f} {Zp(zt)-ty*s:.1f}) scale({s})"><g mask="url(#mk{n})"><image href="file:///home/claude/skin/ai/{g}_cut.png" width="832" height="1248"/></g></g></g>'
   rnd=random.Random(k)
   for n in range(46):
     x,z=rnd.uniform(-8.5,8.5),rnd.uniform(-5.6,7)
