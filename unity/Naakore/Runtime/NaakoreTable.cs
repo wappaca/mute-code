@@ -210,7 +210,7 @@ namespace RCJ.Games.Naakore
    _outer.sharedMaterial = NaakoreArt3D.UnlitColor(edge); _cam.backgroundColor = edge;
    _fist[Me].GetComponent<MeshFilter>().sharedMesh = NaakoreModels.GetMesh(NaakoreSkin.FistMesh);
    foreach (var c in _world.GetComponentsInChildren<NaakoreCard3D>(true)) c.Reskin();
-   if (_phase != Phase.Title) MatCharacters(_st != null && _st.Ready ? _st.Id(Me) : "", _st != null && _st.Ready ? _st.Id(Op) : "");
+   if (_phase == Phase.Title) MatCharacters(_where == Where.Try && _tryK == NaakoreSkin.Kind.Mat ? "navy" : "", "red"); else MatCharacters(_st != null && _st.Ready ? _st.Id(Me) : "", _st != null && _st.Ready ? _st.Id(Op) : "");
   }
 
   /// <summary>選んでいるものを明るい枠にする</summary>

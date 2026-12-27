@@ -46,9 +46,17 @@ namespace RCJ.Games.Naakore
    foreach (var s in u.Substring(a + 4).Split('&')[0].Split(',')) { var q = s.Split('.'); int x, y; if (q.Length == 2 && int.TryParse(q[0], out x) && int.TryParse(q[1], out y) && x == kind) return y; } return -1;
   }
 
+  // お試し：選んだことにせず、見た目だけ変える（未入手のものも見られる）
+  static int _peekK = -1, _peekN;
+  public static bool Peeking { get { return _peekK >= 0; } }
+  public static void Peek(Kind k, int n) { _peekK = (int)k; _peekN = n; }
+  public static void Unpeek() { _peekK = -1; }
+  /// <summary>保存してある、選んだもの（お試しや ?try= に左右されない）</summary>
+  public static Item Saved(Kind k) { var a = All[(int)k]; return a[Mathf.Clamp(PlayerPrefs.GetInt("naakore_skin_" + (int)k, 0), 0, a.Length - 1)]; }
+
   public static int Index(Kind k)
   {
-   int i = (int)k;
+   int i = (int)k; if (i == _peekK) return _peekN;
    if (_now[i] < 0) { int d = Try(i); if (d >= 0) _now[i] = Mathf.Min(d, All[i].Length - 1); }
    if (_now[i] < 0) _now[i] = Mathf.Clamp(PlayerPrefs.GetInt("naakore_skin_" + i, 0), 0, All[i].Length - 1);
    return _now[i];
@@ -70,7 +78,7 @@ namespace RCJ.Games.Naakore
   public static Color ColorOf(string id) { foreach (var i in All[(int)Kind.Actor]) if (i.Tex == id) return i.Edge; return NaakoreArt.Navy; }
 
   // よく使う名前（まだ読みこめていないスキンは、いつもの絵で出しておく）
-  public static string Cards { get { return NaakorePhoto.Atlas(NaakoreModels.Or(Now(Kind.Card).Tex, "cards")); } }
+  public static string Cards { get { string b = NaakoreModels.Or(Now(Kind.Card).Tex, "cards"); return _peekK == (int)Kind.Card ? b : NaakorePhoto.Atlas(b); } } // カードのお試し中は、写真を重ねない
   public static string CardsNormal { get { return Cards == "cards" ? "cards_n" : "cards_pat_n"; } }
   public static string Table { get { return NaakoreModels.Or(Now(Kind.Mat).Tex, "table"); } }
   /// <summary>こぶしの絵（UI用）</summary>

@@ -12,7 +12,7 @@ namespace RCJ.Games.Naakore
 {
  public sealed partial class NaakoreTable
  {
-  enum Where { Home, Chara, Skin, Gacha, Photo }
+  enum Where { Home, Chara, Skin, Gacha, Photo, Try }
   Where _where; RectTransform _back, _over; CanvasScaler _backScaler; Vector2 _talkAt; float _uiShake; Text _coinText;
   NaakoreSpray _fa, _fg, _ba, _bg; // 粒：手前（ふつう・光）、キャラの後ろ（ふつう・光）
   static readonly Color Deep = NaakoreArt.Hex("0F1A40"), Pink = NaakoreArt.Hex("F0457F"), PinkD = NaakoreArt.Hex("A81F52");
@@ -62,13 +62,14 @@ namespace RCJ.Games.Naakore
   void Enter(Where w)
   {
    StopAllCoroutines(); _tweens.Clear(); _phase = Phase.Title; _where = w; ClearUi(); ClearWorldCards();
-   _st.Hide(); _cam.enabled = false; _st.Back = true; _orbit = -1;
+   _st.Hide(); _cam.enabled = false; _st.Back = true; _orbit = -1; HideFists();
+   if (w != Where.Try && NaakoreSkin.Peeking) { NaakoreSkin.Unpeek(); ApplySkin(); } // お試しは、ここでおしまい
   }
 
   /// <summary>画面の向きが変わったら、いまの画面を作り直す</summary>
   void Reopen()
   {
-   var got = _got; switch (_where) { case Where.Chara: ShowChara(); break; case Where.Skin: ShowKisekae(_tab); break; case Where.Photo: ShowPhoto(); break; case Where.Gacha: ShowGacha(); if (got != null) ShowGot(got); break; default: ShowTitle(); break; }
+   var got = _got; switch (_where) { case Where.Chara: ShowChara(); break; case Where.Skin: ShowKisekae(_tab); break; case Where.Photo: ShowPhoto(); break; case Where.Try: ShowTry(_tryK, _tryN); break; case Where.Gacha: ShowGacha(); if (got != null) ShowGot(got); break; default: ShowTitle(); break; }
   }
 
   void Room(float dim)
@@ -196,7 +197,7 @@ namespace RCJ.Games.Naakore
      var bt = b.gameObject.AddComponent<Button>(); bt.transition = Selectable.Transition.None;
      bt.onClick.AddListener(() =>
      {
-      if (has) { _sfx.Play("pick"); NaakoreSkin.Set(kind, n); Mark(fr, n); } else { _sfx.Play("deny"); Toast(it.Name + "は ガチャで仲間になるよ"); }
+      if (has) { _sfx.Play("pick"); NaakoreSkin.Set(kind, n); Mark(fr, n); } else { _sfx.Play("pick"); Toast("お試し中：" + it.Name + "は ガチャで仲間になるよ"); }
       if (it.Tex != "" || kind == Kind.Actor) PreviewChara(it.Tex, true);
      });
     }
@@ -227,16 +228,17 @@ namespace RCJ.Games.Naakore
    for (int n = 0; n < items.Length; n++)
    {
     int k = n; var it = items[n]; bool has = NaakoreBox.Has(tab, n); var pos = P(W / 2 + (n % cols - (cols - 1) / 2f) * cw, topY + ch / 2 + n / cols * (ch + 8));
-    var f = Box(_title, "Item", Color.white, pos, new Vector2(cw - 10, ch), 18); f.raycastTarget = true; fr[n] = f; var pc = Img(f.transform, "Pic", NaakoreSkin.Thumb(it), has ? Color.white : new Color(.32f, .34f, .45f, 1), new Vector2(0, V(18, 20)), Vector2.one * pic);
+    var f = Box(_title, "Item", Color.white, pos, new Vector2(cw - 10, ch), 18); f.raycastTarget = true; fr[n] = f; var pc = Img(f.transform, "Pic", NaakoreSkin.Thumb(it), has ? Color.white : new Color(.58f, .6f, .7f, 1), new Vector2(0, V(18, 20)), Vector2.one * pic);
     var nm = Label(f.transform, it.Name, V(18, 20), has ? Color.white : NaakoreArt.Hex("8796BE"), new Vector2(0, -ch / 2 + V(22, 24)), new Vector2(cw - 14, 30)); nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 12; nm.resizeTextMaxSize = V(18, 20);
     if (!it.Free) RankTag(f.transform, it.Rank, new Vector2(-(cw - 10) / 2 + (it.Rank == Rank.SEC ? 42 : 28), ch / 2 - 18), 17);
     if (NaakoreSkin.Moves(tab, it)) { var mv = Box(f.transform, "Move", NaakoreArt.Hex("FFD24A"), new Vector2((cw - 10) / 2 - 34, ch / 2 - 18), new Vector2(62, 26), 13); Label(mv.transform, "うごく", 16, NaakoreArt.Navy, Vector2.zero, new Vector2(62, 26)).font = _fontHeavy; }
-    if (!has) { var lk = Box(f.transform, "Lock", new Color(.03f, .05f, .14f, .85f), new Vector2(0, V(8, 8)), new Vector2(92, 30), 15); Label(lk.transform, "未入手", 17, Color.white, Vector2.zero, new Vector2(92, 30)); }
+    if (!has) { var lk = Box(f.transform, "Lock", Pink, new Vector2(0, V(8, 8)), new Vector2(100, 32), 16); Label(lk.transform, "おためし", 18, Color.white, Vector2.zero, new Vector2(92, 30)); }
     var bt = f.gameObject.AddComponent<Button>(); bt.transition = Selectable.Transition.None;
     bt.onClick.AddListener(() =>
     {
+     if (!has && (tab == Kind.Home || tab == Kind.Battle)) { _sfx.Bgm(it.Tex); Mark(fr, k); Toast("♪ お試し中：「" + it.Name + "」は ガチャで手に入るよ"); return; }
+     if (!has) { _sfx.Play("pick"); ShowTry(tab, k); return; }
      if (tab == Kind.Fx) SprayAt(it.Tex, pos + new Vector2(0, 10), 1);
-     if (!has) { _sfx.Play("deny"); Toast("「" + it.Name + "」は ガチャで手に入るよ"); return; }
      _sfx.Play("pick"); NaakoreSkin.Set(tab, k); Mark(fr, k); ApplySkin(); if (tab == Kind.Home || tab == Kind.Battle) _sfx.Bgm(it.Tex);
     });
    }
@@ -245,6 +247,61 @@ namespace RCJ.Games.Naakore
    if (tab == Kind.Home || tab == Kind.Battle) Label(_title, "おすと流れるよ。曲：" + string.Join("・", items.Where(x => x.By != "").Select(x => x.By).Distinct().ToArray()) + "（OpenGameArt・CC0）", V(17, 18), NaakoreArt.Hex("B8C6EA"), V(P(720, 772), P(405, 1390)), new Vector2(V(1380, 790), 78));
    if (tab == Kind.Fx) Label(_title, "攻撃が当たったとき・ガードしたときに 飛びちるよ。おすと見られる", V(18, 20), NaakoreArt.Hex("B8C6EA"), V(P(720, 780), P(405, 1400)), new Vector2(V(1300, 790), 40));
   }
+
+  // ================= お試し（まだ持っていない着せかえも、実際のテーブルで見られる） =================
+  Kind _tryK; int _tryN;
+  void ShowTry(Kind kind, int n)
+  {
+   bool stay = _where == Where.Try && NaakoreSkin.Peeking; Enter(Where.Try); _tryK = kind; _tryN = n; NaakoreSkin.Peek(kind, n); ApplySkin();
+   _st.Back = false; _cam.enabled = true; CamGame(); if (!stay) { _camPos = _camPosTo; _camLook = _camLookTo; }
+   var items = NaakoreSkin.Items(kind); var it = items[n]; bool has = NaakoreBox.Has(kind, n); _title = MakeScreen("Try");
+   var top = Box(_title, "Top", new Color(.05f, .08f, .22f, .9f), V(P(720, 58), P(405, 96)), new Vector2(V(640, 700), V(92, 120)), 26);
+   Label(top.transform, "お試し・" + NaakoreSkin.Titles[(int)kind], V(19, 22), NaakoreArt.Hex("B8C6EA"), new Vector2(0, V(26, 34)), new Vector2(400, 30));
+   var nm = Label(top.transform, it.Name, V(36, 42), Color.white, new Vector2(0, V(-14, -16)), new Vector2(460, 56)); nm.font = _fontHeavy;
+   if (!it.Free) RankTag(top.transform, it.Rank, new Vector2(-V(250, 275), 0), V(22, 24)); if (NaakoreSkin.Moves(kind, it)) { var mv = Box(top.transform, "Move", NaakoreArt.Hex("FFD24A"), new Vector2(V(250, 275), 0), new Vector2(86, 36), 18); Label(mv.transform, "うごく", 21, NaakoreArt.Navy, Vector2.zero, new Vector2(86, 36)).font = _fontHeavy; }
+   for (int d = -1; d <= 1; d += 2) { int to = (n + d + items.Length) % items.Length; Btn(_title, d < 0 ? "＜" : "＞", new Color(.1f, .13f, .25f, .85f), Color.white, new Color(0, 0, 0, .35f), V(P(720 + d * 640, 405), P(405 + d * 358, 700)), new Vector2(72, 110), 38, () => { _sfx.Play("tap"); ShowTry(kind, to); }); }
+   var nt = Box(_title, "Note", new Color(.05f, .08f, .22f, .85f), V(P(720, 696), P(405, 1232)), V(new Vector2(460, 38), new Vector2(560, 48)), 19); Label(nt.transform, has ? "もう持ってるよ" : "まだ持っていないよ。ガチャで手に入る", V(20, 25), Color.white, Vector2.zero, new Vector2(560, 36));
+   Btn(_title, "もどる", NaakoreArt.Hex("22376B"), Color.white, new Color(0, 0, 0, .35f), V(P(590, 756), P(215, 1310)), V(new Vector2(240, 64), new Vector2(330, 84)), V(27, 32), () => { _sfx.Play("tap"); ShowKisekae(kind); });
+   if (has) Btn(_title, "これにする", NaakoreArt.Yellow, NaakoreArt.Navy, NaakoreArt.Shadow, V(P(850, 756), P(595, 1310)), V(new Vector2(240, 64), new Vector2(330, 84)), V(27, 32), () => { _sfx.Play("decide"); NaakoreSkin.Unpeek(); NaakoreSkin.Set(kind, n); ApplySkin(); ShowKisekae(kind); });
+   else Btn(_title, "ガチャへ", Pink, Color.white, PinkD, V(P(850, 756), P(595, 1310)), V(new Vector2(240, 64), new Vector2(330, 84)), V(27, 32), () => { _sfx.Play("decide"); ShowGacha(); });
+   if (kind == Kind.Card || kind == Kind.Mat) StartCoroutine(TryLoading(it.Tex));
+   if (kind == Kind.Card) TryCards(!stay); else if (kind == Kind.Mat) StartCoroutine(TryMat()); else if (kind == Kind.Hand) StartCoroutine(TryHand()); else if (kind == Kind.Fx) StartCoroutine(TryFx(it.Tex));
+  }
+  IEnumerator TryLoading(string tex)
+  {
+   if (NaakoreModels.Ready(tex)) yield break; var l = Label(_title, "読みこみ中…", 30, Color.white, V(P(720, 160), P(405, 210)), new Vector2(400, 50)); l.font = _fontHeavy; l.gameObject.AddComponent<Outline>().effectColor = NaakoreArt.Navy;
+   while (l != null && !NaakoreModels.Ready(tex)) yield return Sec(.1f); if (l != null) Destroy(l.gameObject);
+  }
+  /// <summary>カード：表と裏をならべて、順番にふわっと持ち上げる</summary>
+  void TryCards(bool fly)
+  {
+   var ids = V(new[] { "barrier", "charge", "attack", "pierce", "amp", "reflect", "heal", "swap", null, null }, new[] { "barrier", "charge", "attack", "pierce", "reflect", "heal", "swap", null, null }); int cols = V(5, 3);
+   for (int i = 0; i < ids.Length; i++)
+   {
+    var c = NewCard(ids[i], i == ids.Length - 1); _discard.Add(c); var p = new Vector3((i % cols - (cols - 1) / 2f) * V(1.75f, 1.8f), .35f, V(1.15f, 2.3f) - i / cols * V(2.65f, 2.95f)); float s = V(1.25f, 1.34f);
+    c.transform.localPosition = fly ? new Vector3(p.x, 3, -9) : p; c.transform.localRotation = Up(-14); c.transform.localScale = Vector3.one * s; if (fly) MoveTo(c, p, Up(-14), .45f, .8f, i * .05f, s); StartCoroutine(TryLift(c, p, i, ids.Length));
+   }
+  }
+  IEnumerator TryLift(NaakoreCard3D c, Vector3 p, int i, int n)
+  {
+   yield return Sec(1.4f + i * .28f);
+   while (c != null) { for (float t = 0; t < .9f && c != null; t += Time.unscaledDeltaTime) { float u = Mathf.Sin(t / .9f * Mathf.PI); c.transform.localPosition = p + Vector3.up * u * .9f; c.transform.localRotation = Up(-14 - 14 * u, Mathf.Sin(t / .9f * Mathf.PI * 2) * 16); yield return null; } if (c == null) yield break; c.transform.localPosition = p; c.transform.localRotation = Up(-14); yield return Sec(n * .28f + 1f); }
+  }
+  /// <summary>場：左右のはしまで、ゆっくり見わたす</summary>
+  IEnumerator TryMat()
+  {
+   _camSpeed = 1.6f; for (float t = 0; ; t += Time.unscaledDeltaTime) { float x = Mathf.Sin(t * .6f) * V(2.6f, 4.4f), z = Mathf.Sin(t * .27f) * .8f; _camPosTo = CamGamePos + new Vector3(x, V(.4f, 0), z); _camLookTo = CamGameLook + new Vector3(x, 0, z + .8f); yield return null; }
+  }
+  /// <summary>手：見せてから、相手のこぶしとぶつける</summary>
+  IEnumerator TryHand()
+  {
+   while (true)
+   {
+    ShowFist(Me, true); for (float t = 0; t < 2.4f; t += Time.unscaledDeltaTime) { float u = 1 - Mathf.Pow(1 - Mathf.Clamp01(t / .35f), 3); PutFist(Me, new Vector3(Mathf.Sin(t * 1.6f) * .12f, 1.3f + Mathf.Sin(t * 3) * .08f, -8 + 7.1f * u), 1.55f); yield return null; }
+    yield return BumpCo(0); yield return Sec(.1f);
+   }
+  }
+  IEnumerator TryFx(string id) { yield return Sec(.25f); while (true) { SprayAt(id, V(new Vector2(0, 30), new Vector2(0, 120)), 1); _sfx.Play("hit", .35f, 1.1f); yield return Sec(1.7f); } }
 
   // ================= じぶんの写真 =================
   string _photoAt;

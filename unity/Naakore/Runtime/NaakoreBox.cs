@@ -31,7 +31,7 @@ namespace RCJ.Games.Naakore
     {
      // はじめて：コインを配る。前から使っていた着せかえは、そのまま持っていることにする
      PlayerPrefs.SetInt("naakore_coin", StartCoins);
-     foreach (var k in Kinds) if (!NaakoreSkin.Now(k).Free) _own.Add(Key(k, NaakoreSkin.Now(k)));
+     foreach (var k in Kinds) if (!NaakoreSkin.Saved(k).Free) _own.Add(Key(k, NaakoreSkin.Saved(k)));
      Save();
     }
     return _own;
