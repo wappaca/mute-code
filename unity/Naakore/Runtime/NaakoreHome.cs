@@ -12,7 +12,7 @@ namespace RCJ.Games.Naakore
 {
  public sealed partial class NaakoreTable
  {
-  enum Where { Home, Chara, Skin, Gacha }
+  enum Where { Home, Chara, Skin, Gacha, Photo }
   Where _where; RectTransform _back, _over; CanvasScaler _backScaler; Vector2 _talkAt; float _uiShake; Text _coinText;
   NaakoreSpray _fa, _fg, _ba, _bg; // 粒：手前（ふつう・光）、キャラの後ろ（ふつう・光）
   static readonly Color Deep = NaakoreArt.Hex("0F1A40"), Pink = NaakoreArt.Hex("F0457F"), PinkD = NaakoreArt.Hex("A81F52");
@@ -68,7 +68,7 @@ namespace RCJ.Games.Naakore
   /// <summary>画面の向きが変わったら、いまの画面を作り直す</summary>
   void Reopen()
   {
-   var got = _got; switch (_where) { case Where.Chara: ShowChara(); break; case Where.Skin: ShowKisekae(_tab); break; case Where.Gacha: ShowGacha(); if (got != null) ShowGot(got); break; default: ShowTitle(); break; }
+   var got = _got; switch (_where) { case Where.Chara: ShowChara(); break; case Where.Skin: ShowKisekae(_tab); break; case Where.Photo: ShowPhoto(); break; case Where.Gacha: ShowGacha(); if (got != null) ShowGot(got); break; default: ShowTitle(); break; }
   }
 
   void Room(float dim)
@@ -241,8 +241,40 @@ namespace RCJ.Games.Naakore
     });
    }
    Mark(fr, NaakoreSkin.Index(tab));
+   if (tab == Kind.Card) Btn(_title, "じぶんの写真を カードにする", NaakoreArt.Hex("F0359A"), Color.white, new Color(0, 0, 0, .35f), V(P(720, 768), P(405, 1230)), V(new Vector2(480, 60), new Vector2(620, 92)), V(26, 36), () => { _sfx.Play("decide"); ShowPhoto(); });
    if (tab == Kind.Home || tab == Kind.Battle) Label(_title, "おすと流れるよ。曲：" + string.Join("・", items.Where(x => x.By != "").Select(x => x.By).Distinct().ToArray()) + "（OpenGameArt・CC0）", V(17, 18), NaakoreArt.Hex("B8C6EA"), V(P(720, 772), P(405, 1390)), new Vector2(V(1380, 790), 78));
    if (tab == Kind.Fx) Label(_title, "攻撃が当たったとき・ガードしたときに 飛びちるよ。おすと見られる", V(18, 20), NaakoreArt.Hex("B8C6EA"), V(P(720, 780), P(405, 1400)), new Vector2(V(1300, 790), 40));
+  }
+
+  // ================= じぶんの写真 =================
+  string _photoAt;
+  void ShowPhoto()
+  {
+   Enter(Where.Photo); Room(.8f); _title = MakeScreen("Photo"); ApplySkin(); // 先に、写真入りのカードの絵を作っておく
+   var hd = Label(_title, "じぶんの写真", V(36, 44), NaakoreArt.Yellow, V(P(720, 40), P(430, 50)), new Vector2(400, 60)); hd.font = _fontHeavy;
+   Btn(_title, "もどる", new Color(.1f, .13f, .25f, .9f), Color.white, new Color(0, 0, 0, .35f), V(P(100, 40), P(92, 50)), new Vector2(140, 52), 22, () => { _sfx.Play("tap"); ShowKisekae(Kind.Card); });
+   Label(_title, "カードをおして、背景にする写真をえらんでね", V(22, 28), Color.white, V(P(720, 88), P(405, 128)), new Vector2(790, 44));
+   var ids = NaakoreModels.Cells; int cols = V(8, 5); float cw = V(166f, 158f), w = V(148f, 146f), h = w * NaakoreCard3D.H / NaakoreCard3D.W, top = V(120f, 176f), rh = h + V(76f, 100f); string at = _photoAt = NaakoreSkin.Cards;
+   for (int n = 0; n < ids.Length; n++)
+   {
+    string id = ids[n], nm = id == "back_b" ? "基本カードのうら" : id == "back_s" ? "特殊カードのうら" : NaakoreCards.NameOf(id); int r = n / cols, inRow = Mathf.Min(cols, ids.Length - r * cols); bool has = NaakorePhoto.Has(id);
+    var im = Img(_title, "Card", NaakoreModels.Pic(at, NaakoreModels.CardRect(id)), Color.white, P(W / 2 + (n % cols - (inRow - 1) / 2f) * cw, top + h / 2 + r * rh), new Vector2(w, h)); im.raycastTarget = true;
+    var tg = Box(im.transform, "Tag", has ? NaakoreArt.Hex("F0359A") : NaakoreArt.Hex("22376B"), new Vector2(0, -h / 2 - 24), new Vector2(w - 8, 38), 19); Label(tg.transform, has ? "かえる" : "写真をえらぶ", 18, Color.white, Vector2.zero, new Vector2(w - 8, 36)).font = _fontHeavy;
+    var b = im.gameObject.AddComponent<Button>(); b.onClick.AddListener(() => { _sfx.Play("pick"); NaakorePhoto.Edit(id, nm); });
+   }
+   Label(_title, V("写真は この端末の中だけに保存されるよ（どこにも送りません）。対戦では 相手のカードにも この絵が出ます", "写真は この端末の中だけに保存されるよ（どこにも送りません）。\n対戦では 相手のカードにも この絵が出ます"), V(18, 22), NaakoreArt.Hex("B8C6EA"), V(P(720, 706), P(405, 1180)), new Vector2(V(1300, 780), 80));
+   if (NaakorePhoto.Count > 0)
+   {
+    bool sure = false; Button cb = null; cb = Btn(_title, "ぜんぶ もとにもどす", NaakoreArt.Hex("22376B"), Color.white, new Color(0, 0, 0, .35f), V(P(720, 764), P(405, 1290)), new Vector2(V(340, 420), V(54, 72)), V(22, 28), () =>
+    {
+     if (sure) { _sfx.Play("decide"); NaakorePhoto.ClearAll(); return; } sure = true; _sfx.Play("tap"); cb.GetComponentInChildren<Text>().text = "ほんとに もどす？";
+    });
+   }
+  }
+  void PhotoChanged(string note)
+  {
+   if (this == null || _tableM == null) return; if (note != "") { Toast(note); return; }
+   if (_title != null && _where == Where.Photo && _phase == Phase.Title) ShowPhoto(); else ApplySkin();
   }
 
   void RankTag(Transform p, Rank r, Vector2 pos, int fs) { var b = Box(p, "Rank", r == Rank.SEC ? NaakoreArt.Hex("FFD24A") : Color.white, pos, new Vector2((r == Rank.SEC ? 5.0f : r >= Rank.SR ? 2.7f : 2f) * fs + 4, fs * 1.5f + 4), 10); var i = Box(b.transform, "In", NaakoreSkin.RankColor(r), Vector2.zero, b.rectTransform.sizeDelta - new Vector2(4, 4), 8); var t = Label(i.transform, NaakoreSkin.RankShort[(int)r], fs, r == Rank.SEC ? NaakoreArt.Hex("FFE27A") : Color.white, Vector2.zero, new Vector2(140, fs * 1.6f)); t.font = _fontHeavy; }

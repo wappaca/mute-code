@@ -36,7 +36,7 @@ namespace RCJ.Games.Naakore
   // Cards/*.bytes（絵柄のカード・体の色・マット）は、使うときだけ広げる。中身は JPG、形（alpha）は別の白黒の絵（カードは全部共通で cards_a）
   static readonly Dictionary<string, Texture2D> Packed = new Dictionary<string, Texture2D>();
   /// <summary>使うときに読みこむ絵か（着せかえのカード・場）</summary>
-  static bool Far(string n) { return (n.StartsWith("cards_") && n != "cards_n" && n != "cards_pat_n") || n.StartsWith("fan_") || n.StartsWith("mat_") || n.StartsWith("table_"); }
+  static bool Far(string n) { return !n.StartsWith("cards_my") && n != "cards_over" && ((n.StartsWith("cards_") && n != "cards_n" && n != "cards_pat_n") || n.StartsWith("fan_") || n.StartsWith("mat_") || n.StartsWith("table_")); }
   /// <summary>もう使えるか。まだなら裏で読みはじめる</summary>
   public static bool Ready(string n) { return !Far(n) || (NaakoreData.Get(n) != null & (!n.StartsWith("mat_") || NaakoreData.Get(n + "_a") != null)); }
   /// <summary>name がまだなら other</summary>
@@ -63,6 +63,10 @@ namespace RCJ.Games.Naakore
    UnityEngine.Object.Destroy(raw); t.Apply(true, true); t.name = name; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8;
    Packed[name] = t; return t;
   }
+  /// <summary>作った絵（写真入りのカード）を、名前をつけて置いておく・片付ける</summary>
+  public static void Keep(string name, Texture2D t) { t.name = name; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; Packed[name] = t; }
+  public static bool Kept(string name) { Texture2D t; return Packed.TryGetValue(name, out t) && t != null; }
+  public static void Drop(string name) { if (Packed.ContainsKey(name)) Forget(name); }
   static void Forget(string name)
   {
    foreach (var k in new List<string>(Sprites.Keys)) if (k.StartsWith(name + "(") || k == name) { if (Sprites[k] != null) UnityEngine.Object.Destroy(Sprites[k]); Sprites.Remove(k); }
@@ -71,6 +75,7 @@ namespace RCJ.Games.Naakore
 
   public static Texture2D Tex(string name)
   {
+   Texture2D my; if (name.StartsWith("cards_my")) return Packed.TryGetValue(name, out my) ? my : null;
    if (Far(name) || name.StartsWith("pic_")) return Unpack(name);
    var t = Resources.Load<Texture2D>(Dir + name);
    if (t != null) { t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; }
@@ -88,7 +93,7 @@ namespace RCJ.Games.Naakore
   }
 
   // ---------- カードの絵（1枚の大きい絵に 5×3 で並んでいる） ----------
-  static readonly string[] Cells = { "barrier", "charge", "attack", "pierce", "amp", "revo", "reflect", "dodge", "heal", "store", "swap", "steal", "null", "back_b", "back_s" };
+  public static readonly string[] Cells = { "barrier", "charge", "attack", "pierce", "amp", "revo", "reflect", "dodge", "heal", "store", "swap", "steal", "null", "back_b", "back_s" };
   public static Rect CardRect(string id)
   {
    int n = Mathf.Max(0, Array.IndexOf(Cells, id));

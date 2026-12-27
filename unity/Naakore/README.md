@@ -91,6 +91,11 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 - **スーパーレア以上の場は動く**：ネオン街・溶岩・宇宙・金びょうぶ・ジャズバー・カジノ・ナイトクラブ・虹の銀河。動きは `Resources/Naakore/Art3D/NaakoreMat.shader`、対応表は `NaakoreTable.cs` の `Moving`。
 - 着せかえの見た目だけ確かめたいとき：アドレスに `?try=種類.番号`（例 `?try=1.13,3.2`＝場13番・キャラ2番）。保存はされない。
 
+### じぶんの写真をカードにする
+「きせかえ」→「カード」→「じぶんの写真を カードにする」。カード13種とうら2種の、それぞれの背景に写真を使える（位置・大きさ・向きを合わせられる）。名前・効果・アイコンは写真の上に重なる。
+- 写真は**その端末のブラウザの中だけ**に保存（IndexedDB `naakore-photo`）。どこにも送らない。ブラウザのデータを消すと写真も消える。
+- `Runtime/NaakorePhoto.cs`（カードの絵に重ねる）・`Plugins/WebGL/NaakorePhoto.jslib`（えらぶ画面と保存）・`Data~/cards_over.bytes`（重ねる枠。作り方は `Blender~/skin/photo.py`）。Unity のエディタではファイルをえらぶ窓が開く。
+
 ### Data~ フォルダ
 きせかえのカード・場の絵と、BGM（mp3）。最初のダウンロードを軽くするため、ゲーム本体には入れず、使うときだけ読みこむ。**ブラウザ版を置くときは、中身を `index.html` と同じ場所の `data/` にコピーする**（Unity のエディタでは、このフォルダから直接読む）。
 

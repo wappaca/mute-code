@@ -82,8 +82,8 @@ namespace RCJ.Games.Naakore
    _font = FontOverride != null ? FontOverride : LoadFont();
    _fontHeavy = FontOverride != null ? FontOverride : Resources.Load<Font>("Naakore/Fonts/MPLUSRounded1c-ExtraBold");
    if (_fontHeavy == null) _fontHeavy = _font;
-   NaakoreData.Init(gameObject); NaakoreData.Loaded = () => { if (this != null && _tableM != null) ApplySkin(); };
-   _sfx = gameObject.AddComponent<NaakoreSfx>();
+   NaakoreData.Init(gameObject); NaakoreData.Loaded = () => { if (this == null || _tableM == null) return; if (_where == Where.Photo && _phase == Phase.Title && _title != null && NaakoreSkin.Cards != _photoAt) ShowPhoto(); else ApplySkin(); };
+   _sfx = gameObject.AddComponent<NaakoreSfx>(); NaakorePhoto.Changed = PhotoChanged; NaakorePhoto.Init(gameObject);
    NaakoreData.Get("live_" + (NaakoreSkin.Now(NaakoreSkin.Kind.Actor).Tex == "" ? "navy" : NaakoreSkin.Now(NaakoreSkin.Kind.Actor).Tex)); // キャラの絵を先に読みはじめる
    _port = Screen.height > Screen.width;
    BuildWorld();

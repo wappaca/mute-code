@@ -70,7 +70,7 @@ namespace RCJ.Games.Naakore
   public static Color ColorOf(string id) { foreach (var i in All[(int)Kind.Actor]) if (i.Tex == id) return i.Edge; return NaakoreArt.Navy; }
 
   // よく使う名前（まだ読みこめていないスキンは、いつもの絵で出しておく）
-  public static string Cards { get { return NaakoreModels.Or(Now(Kind.Card).Tex, "cards"); } }
+  public static string Cards { get { return NaakorePhoto.Atlas(NaakoreModels.Or(Now(Kind.Card).Tex, "cards")); } }
   public static string CardsNormal { get { return Cards == "cards" ? "cards_n" : "cards_pat_n"; } }
   public static string Table { get { return NaakoreModels.Or(Now(Kind.Mat).Tex, "table"); } }
   /// <summary>こぶしの絵（UI用）</summary>
