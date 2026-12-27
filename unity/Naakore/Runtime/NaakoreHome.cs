@@ -230,6 +230,7 @@ namespace RCJ.Games.Naakore
     var f = Box(_title, "Item", Color.white, pos, new Vector2(cw - 10, ch), 18); f.raycastTarget = true; fr[n] = f; var pc = Img(f.transform, "Pic", NaakoreSkin.Thumb(it), has ? Color.white : new Color(.32f, .34f, .45f, 1), new Vector2(0, V(18, 20)), Vector2.one * pic);
     var nm = Label(f.transform, it.Name, V(18, 20), has ? Color.white : NaakoreArt.Hex("8796BE"), new Vector2(0, -ch / 2 + V(22, 24)), new Vector2(cw - 14, 30)); nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 12; nm.resizeTextMaxSize = V(18, 20);
     if (!it.Free) RankTag(f.transform, it.Rank, new Vector2(-(cw - 10) / 2 + (it.Rank == Rank.SEC ? 42 : 28), ch / 2 - 18), 17);
+    if (NaakoreSkin.Moves(tab, it)) { var mv = Box(f.transform, "Move", NaakoreArt.Hex("FFD24A"), new Vector2((cw - 10) / 2 - 34, ch / 2 - 18), new Vector2(62, 26), 13); Label(mv.transform, "うごく", 16, NaakoreArt.Navy, Vector2.zero, new Vector2(62, 26)).font = _fontHeavy; }
     if (!has) { var lk = Box(f.transform, "Lock", new Color(.03f, .05f, .14f, .85f), new Vector2(0, V(8, 8)), new Vector2(92, 30), 15); Label(lk.transform, "未入手", 17, Color.white, Vector2.zero, new Vector2(92, 30)); }
     var bt = f.gameObject.AddComponent<Button>(); bt.transition = Selectable.Transition.None;
     bt.onClick.AddListener(() =>

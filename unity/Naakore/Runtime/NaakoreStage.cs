@@ -1,4 +1,4 @@
-// なあ、これ✊やろうぜ：立体キャラの舞台。盤の横（たて画面では下）に2人を立たせ、専用のカメラで盤の上に重ねて写す
+// なあ、これ✊やろうぜ：うごくイラストの舞台。盤の横（たて画面では下）に2人を立たせ、専用のカメラで盤の上に重ねて写す
 using System;
 using System.Collections;
 using UnityEngine;
@@ -48,16 +48,17 @@ namespace RCJ.Games.Naakore
   {
    bool port = Screen.height > Screen.width; float W = port ? 8.1f : 14.4f, H = port ? 14.4f : 8.1f, k = Mathf.Min(Screen.width / W, Screen.height / H);
    _cam.orthographicSize = Screen.height / k / 2; _cam.transform.localPosition = new Vector3(0, 0, -12); _w = 0; // 次の対戦で、置き場所を計算し直す
-   _pvT += Time.unscaledDeltaTime; float u = Mathf.Clamp01(_pvT / .3f) - 1, pop = 1 + 2.7f * u * u * u + 1.7f * u * u, sc = Mathf.Max(.001f, (port ? 5.4f : 5.7f) * pop);
+   if (_pv.Shown) _pvT += Time.unscaledDeltaTime; // 絵を読んでいる間は待つ
+    float u = Mathf.Clamp01(_pvT / .3f) - 1, pop = 1 + 2.7f * u * u * u + 1.7f * u * u, sc = Mathf.Max(.001f, (port ? 6.4f : 6.6f) * pop);
    float half = Screen.height / k / 2;
    if (_view != View.Pick)
    {
-    bool hm = _view == View.Home; sc = Mathf.Max(.001f, (hm ? (port ? 8.1f : 7.8f) : (port ? 8.2f : 6.9f)) * (hm ? 1 : pop)); float foot = port ? (hm ? -3.7f : -4.35f) - Waist * sc : -half - Waist * sc + (hm ? 0 : .2f);
-    foot -= _pv.Lift * sc * .9f; var h = _pv.transform; h.localPosition = new Vector3((port ? (hm ? -.35f : 0) : (hm ? -2.7f : 0)) + Offset.x * U, foot + Offset.y * U, 0); h.localScale = Vector3.one * sc; h.localRotation = Quaternion.Euler(-4, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .5f) * (hm ? 9 : 12) + (hm && !port ? -8 : 0), 0);
+    bool hm = _view == View.Home; sc = Mathf.Max(.001f, (hm ? (port ? 8.7f : 8.2f) : (port ? 8.8f : 7.4f)) * (hm ? 1 : pop)); float foot = port ? (hm ? -3.7f : -4.35f) - Waist * sc : -half - Waist * sc - .3f;
+    var h = _pv.transform; h.localPosition = new Vector3((port ? (hm ? -.45f : 0) : (hm ? -2.7f : 0)) + Offset.x * U, foot + Offset.y * U, 0); h.localScale = Vector3.one * sc; _pv.Look = 0;
     _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(Mathf.Max(1 - _pvT / .3f, Glow))); _darkM.SetColor("_Color", Color.clear); return;
    }
-   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -.95f - Waist * 5.4f - _pv.Lift * 4.6f, 0) : new Vector3(-3.6f, -Screen.height / k / 2 - Waist * 5.7f - _pv.Lift * 4.8f, 0); t.localScale = Vector3.one * sc;
-   t.localRotation = Quaternion.Euler(-5, 0, 0) * Quaternion.Euler(0, 180 + Mathf.Sin(_pvT * .55f) * 28, 0);
+   var t = _pv.transform; t.localPosition = port ? new Vector3(0, -1.05f - Waist * 6.4f, 0) : new Vector3(-3.6f, -Screen.height / k / 2 - Waist * 6.6f - .3f, 0); t.localScale = Vector3.one * sc;
+   _pv.Look = 0;
    _pv.Flash = new Color(1, 1, 1, Mathf.Clamp01(1 - _pvT / .3f)); _darkM.SetColor("_Color", new Color(.05f, .09f, .24f, .86f)); _darkK = 0;
    _shadow[0].localPosition = t.localPosition + new Vector3(0, .03f, 6); _shadow[0].localScale = Vector3.zero;
   }
@@ -103,7 +104,7 @@ namespace RCJ.Games.Naakore
    }
    Hide(); if (changed) StartCoroutine(Tidy());
   }
-  void Trim() { NaakoreModels.TrimBodies(_id[0], _id[1], _pv != null ? _pv.Id : null); }
+  void Trim() { NaakoreActor.Trim(_id[0], _id[1], _pv != null ? _pv.Id : null); }
   IEnumerator Tidy() { yield return null; Trim(); Resources.UnloadUnusedAssets(); } // もう使わない絵を片付ける（スマホのメモリ節約）
 
   public void Clear() { for (int s = 0; s < 2; s++) { if (_a[s] != null) Destroy(_a[s].gameObject); _a[s] = null; _id[s] = null; } Hide(); }
@@ -115,12 +116,12 @@ namespace RCJ.Games.Naakore
    if (_result)
    {
     int l = 1 - _me;
-    if (port) { _scale = 5.5f; _home[_me] = new Vector3(0, -h / 2 - Waist * _scale, 0); _home[l] = new Vector3(30, 0, 0); }
-    else { _scale = 5.7f; _home[_me] = new Vector3(-4.7f, -h / 2 - Waist * _scale, 0); _home[l] = new Vector3(4.7f, -h / 2 - Waist * _scale, 0); }
+    if (port) { _scale = 5.5f; _home[_me] = new Vector3(0, -h / 2 - Waist * _scale - .3f, 0); _home[l] = new Vector3(30, 0, 0); }
+    else { _scale = 5.7f; _home[_me] = new Vector3(-4.7f, -h / 2 - Waist * _scale - .3f, 0); _home[l] = new Vector3(4.7f, -h / 2 - Waist * _scale - .3f, 0); }
    }
    // 腰から上だけを大きく写す（足もとは画面の下に隠れる）
-   else if (port) { _scale = 5.7f + Mathf.Clamp(h - 14.4f, 0, 3.4f) * .2f; _home[0] = new Vector3(-2.5f, -h / 2 - Waist * _scale, 0); _home[1] = new Vector3(2.5f, -h / 2 - Waist * _scale, 0); }
-   else { _scale = 5.5f; _home[0] = new Vector3(-2.95f, -h / 2 - Waist * _scale, 0); _home[1] = new Vector3(3.35f, -h / 2 - Waist * _scale, 0); }
+   else if (port) { _scale = 5.7f + Mathf.Clamp(h - 14.4f, 0, 3.4f) * .2f; _home[0] = new Vector3(-2.1f, -h / 2 - Waist * _scale - .3f, 0); _home[1] = new Vector3(2.1f, -h / 2 - Waist * _scale - .3f, 0); }
+   else { _scale = 5.5f; _home[0] = new Vector3(-2.95f, -h / 2 - Waist * _scale - .3f, 0); _home[1] = new Vector3(3.35f, -h / 2 - Waist * _scale - .3f, 0); }
   }
 
   public void Show()
@@ -207,9 +208,8 @@ namespace RCJ.Games.Naakore
     _show[s] = Mathf.MoveTowards(_show[s], 1, dt / .28f); _flash[s] = Mathf.MoveTowards(_flash[s], 0, dt * 3.2f); _shieldK[s] = _shieldK[s] > 1 ? Mathf.MoveTowards(_shieldK[s], 1, dt * 3) : _shieldK[s];
     float sg = s == 0 ? 1 : -1, pop = _show[s] < 1 ? 1 + 2.7f * Mathf.Pow(_show[s] - 1, 3) + 1.7f * Mathf.Pow(_show[s] - 1, 2) : 1, size = Mathf.Max(.001f, _scale * pop);
     float gap = Mathf.Max(.9f, Mathf.Abs(_home[1].x - _home[0].x) - .62f * _scale); var p = _home[s] + new Vector3(sg * gap * _dash[s], 0, -2.5f * _dash[s]); // なぐる人を手前に
-    var t = _a[s].transform; t.localPosition = p; t.localScale = new Vector3(size * (2 - pop), size, size);
-    float yaw = _result ? 180 - sg * (_port ? 0 : 16) : 180 - sg * Mathf.Lerp(48, 78, _turn[s]);
-    t.localRotation = Quaternion.Euler(-7, 0, 0) * Quaternion.Euler(0, yaw, 0); // 少し上から見る
+    var t = _a[s].transform; t.localPosition = p; t.localScale = new Vector3((s == 0 ? 1 : -1) * size * (2 - pop), size, size); // 右の人は、左右を反転して向かい合わせる
+    _a[s].Look = sg * (_result ? .3f : Mathf.Lerp(.75f, 1.2f, _turn[s]));
     _a[s].Flash = new Color(1, 1, 1, _flash[s]);
     _shadow[s].localPosition = new Vector3(p.x, p.y + .03f, 6); _shadow[s].localScale = Vector3.zero;
     var ac = _auraC[s]; ac.a = _auraK[s] * .75f; _auraM[s].SetColor("_Color", ac); _aura[s].localPosition = new Vector3(p.x, p.y + 1.35f * _scale, 7); _aura[s].localScale = new Vector3(7.4f, 9.5f, 1) * (.9f + .1f * _auraK[s]);

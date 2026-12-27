@@ -63,8 +63,6 @@ namespace RCJ.Games.Naakore
    UnityEngine.Object.Destroy(raw); t.Apply(true, true); t.name = name; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8;
    Packed[name] = t; return t;
   }
-  /// <summary>使っていないキャラの絵を片付ける</summary>
-  public static void TrimBodies(params string[] use) { foreach (var k in new List<string>(Packed.Keys)) if (k.StartsWith("body_") && Array.IndexOf(use, k.Substring(5)) < 0) Forget(k); }
   static void Forget(string name)
   {
    foreach (var k in new List<string>(Sprites.Keys)) if (k.StartsWith(name + "(") || k == name) { if (Sprites[k] != null) UnityEngine.Object.Destroy(Sprites[k]); Sprites.Remove(k); }
@@ -73,7 +71,7 @@ namespace RCJ.Games.Naakore
 
   public static Texture2D Tex(string name)
   {
-   if (Far(name) || name.StartsWith("body_") || name.StartsWith("pic_")) return Unpack(name);
+   if (Far(name) || name.StartsWith("pic_")) return Unpack(name);
    var t = Resources.Load<Texture2D>(Dir + name);
    if (t != null) { t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; }
    return t;

@@ -84,6 +84,7 @@ namespace RCJ.Games.Naakore
    if (_fontHeavy == null) _fontHeavy = _font;
    NaakoreData.Init(gameObject); NaakoreData.Loaded = () => { if (this != null && _tableM != null) ApplySkin(); };
    _sfx = gameObject.AddComponent<NaakoreSfx>();
+   NaakoreData.Get("live_" + (NaakoreSkin.Now(NaakoreSkin.Kind.Actor).Tex == "" ? "navy" : NaakoreSkin.Now(NaakoreSkin.Kind.Actor).Tex)); // キャラの絵を先に読みはじめる
    _port = Screen.height > Screen.width;
    BuildWorld();
    _st = NaakoreStage.Create(transform); _voice = gameObject.AddComponent<NaakoreVoice>();
@@ -189,12 +190,21 @@ namespace RCJ.Games.Naakore
    }
   }
 
+  // うごく場（スーパーレア以上）。並びは NaakoreMat.shader の _Kind と同じ
+  static readonly string[] Moving = { "table_neon", "table_lava", "table_space", "table_kinbyobu", "table_bar", "table_casino", "table_club", "table_ginga" };
+  Shader _tableS, _matS; int _matMove; float _matT;
+  void MoveMat()
+  {
+   if (_matMove == 0) return; bool calm = NaakoreBox.Calm; _matT = Mathf.Repeat(_matT + Mathf.Min(Time.unscaledDeltaTime, .1f) * (calm ? .45f : 1), 900); _tableM.SetFloat("_T", _matT); _tableM.SetFloat("_Power", calm ? .55f : 1);
+  }
   MeshRenderer _outer; Material _tableM;
 
   /// <summary>選んでいるスキンを、出ている物ぜんぶに反映する</summary>
   void ApplySkin()
   {
    var mat = NaakoreSkin.Now(NaakoreSkin.Kind.Mat); string tb = NaakoreSkin.Table; var edge = tb == mat.Tex ? mat.Edge : NaakoreArt.Hex("142C59");
+   int mv = System.Array.IndexOf(Moving, tb) + 1; if (_tableS == null) { _tableS = _tableM.shader; _matS = Resources.Load<Shader>("Naakore/Art3D/NaakoreMat"); }
+   var want = mv > 0 && _matS != null ? _matS : _tableS; if (_tableM.shader != want) _tableM.shader = want; _matMove = mv; if (mv > 0) _tableM.SetFloat("_Kind", mv);
    _tableM.SetTexture("_MainTex", NaakoreModels.Tex(tb));
    if (_outer.sharedMaterial != null) Destroy(_outer.sharedMaterial);
    _outer.sharedMaterial = NaakoreArt3D.UnlitColor(edge); _cam.backgroundColor = edge;
@@ -1011,7 +1021,7 @@ namespace RCJ.Games.Naakore
 
   void Update()
   {
-   TalkStep();
+   MoveMat(); TalkStep();
    if (_phase != Phase.Choose || _m == null || _timerFill == null) return;
    if (_m.P[Me].Pick == null)
    {

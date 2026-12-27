@@ -87,7 +87,9 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 - 中身は全73種：カード20・場16・手2・キャラ5・演出11・ホーム曲8・バトル曲11。増やすときは `NaakoreSkin.cs` の表の**いちばん後ろ**に1行足す。
 - 流れ：夜空から流れ星が降り（10回なら10個）、割れて中身が出る。星の色がレア度（白・青・金・虹）。虹色はウルトラレア以上が確定。
 - 演出だけ見たいとき：ページのアドレスに `?demo=c` `r` `sr` `ur` `sec` を付けてガチャを引く（コインも持ち物も変わらない）。
-- 「演出：ひかえめ」にすると、光とゆれを弱くする。
+- 「演出：ひかえめ」にすると、光とゆれを弱くする（動く場も、ゆっくり・ひかえめになる）。
+- **スーパーレア以上の場は動く**：ネオン街・溶岩・宇宙・金びょうぶ・ジャズバー・カジノ・ナイトクラブ・虹の銀河。動きは `Resources/Naakore/Art3D/NaakoreMat.shader`、対応表は `NaakoreTable.cs` の `Moving`。
+- 着せかえの見た目だけ確かめたいとき：アドレスに `?try=種類.番号`（例 `?try=1.13,3.2`＝場13番・キャラ2番）。保存はされない。
 
 ### Data~ フォルダ
 きせかえのカード・場の絵と、BGM（mp3）。最初のダウンロードを軽くするため、ゲーム本体には入れず、使うときだけ読みこむ。**ブラウザ版を置くときは、中身を `index.html` と同じ場所の `data/` にコピーする**（Unity のエディタでは、このフォルダから直接読む）。
@@ -96,18 +98,17 @@ namespace は RCJ.Games.Naakore で、asmdef は RCJ.Naakore.Rules（ルール�
 ボサノバ＝SpringySpringo「Bossa Shop Theme」／温泉の町＝Kistol「Hot Springs Town」／ローファイ＝HoliznaCC0「Puppy Love」／お琴＝Tozan「Lapsy Koto」／宇宙戦＝MintoDog「Space Battle」／ジャズ＝MintoDog「Jazzy Battle Theme」／スウィング＝G_P「Electro Swing type」／はげしい戦い＝MintoDog「Hard Battle 1」／ロック＝HydroGene「JRPG Epic Rock Battle Theme #1」／ボス琴＝G_P「Boss_Koto」／夜のバー＝iamoneabe「Mister Blues」／ジャズの街＝Jolt Eagle「Jolt Eagle Soundtracks」の jazz-city1／カフェバー＝OatCog「Coffee House Bump」／ナイトクラブ＝tricksntraps「Night Club Chill」／メロディックEDM＝Fupi「Espelhar」／ヘビーEDM＝LowSociety「Heavy edm」／ツイストEDM＝LowSociety「Twisted edm」／エレクトロスウィング＝G_P「Electon't swing」／ファンキーハウス＝Of Far Different Nature「Funky House」／ガチャ画面＝MintoDog「Sky Trance」。NCS の曲は、動画・配信では無料でも、ゲームに入れるには別の契約が要るので使っていない（https://ncs.io/usage-policy）。長い曲は約90秒でくり返すように短くし、音量をそろえた。
 「いつもの」2曲と効果音は、このゲーム用に作ったもの。
 
-## 立体キャラ
+## うごくイラストのキャラ（Live2D 風）
 
-カードがめくられると、2人の立体キャラが出てきて、出したカードのとおりに動きます（溜める・バリアの構え・攻撃・よける・くらう・勝ち・負け・待ち）。
-タイトルの「キャラをえらぶ」で、自分と相手のキャラを選べます（ルリ・アカネ・ワカバ・スミレ・ミズキ・コハク。相手は「おまかせ」もできる。自分を「なし」にすると立体キャラは出ません）。
+カードがめくられると、2人のキャラが出てきて、出したカードのとおりに動きます（溜める・バリアの構え・攻撃・よける・くらう・勝ち・負け・待ち）。まばたき・息・髪のなびき・首のかたむき・しゃべる口つき。
+「キャラをえらぶ」で、自分と相手を選べます（ルリ・アカネ・ワカバ・スミレ・ミズキ・コハク。相手は「おまかせ」もできる。自分を「なし」にするとキャラは出ません）。
 
-- `Runtime/NaakoreActor.cs`：キャラ1人（骨・動き・表情・髪とスカートのゆれ）
-- `Runtime/NaakoreStage.cs`：2人を立たせる舞台（専用カメラ・突っ込み・光）
-- `Resources/Naakore/Chr`：体（`chr_名前.bytes`）・全員共通の動き（`chr_anim.bytes`）・塗り（シェーダー2つ）
-- `Blender~/naakore_characters.blend`：4人の体・骨・8つの動き（アクション）。Blender 5 で開けます
-- `Blender~/chara/`：作ったスクリプト（体 `vb.py`、動き `anim.py`、Unity用の書き出し `export.py`、.blend `toblend.py`）。ゲームのデータは `export.py` で作っているので、.blend を直しただけではゲームは変わりません
+1枚のイラストを「後ろ髪・体・顔・目・上まつげ・口・前髪」に切り分け、かくれていた所を描き足して、細かいあみ目で曲げて動かしています（Live2D のソフトやライブラリは使っていません）。まばたきは、絵の本物のまつげが下りてきて瞳をかくす方式です。
 
-体の素材は VRoid のサンプルモデル（モデルの中のライセンス表記が CC0 のもの：Darkness_Shibu・Sendagaya_Shino・Sendagaya_Shibu・Victoria_Rubin・Vita）を、体型・服・髪・色を作り変えて使っています。
+- `Runtime/NaakoreActor.cs`：キャラ1人（姿勢・まばたき・髪のばね・口）　- `Runtime/NaakoreStage.cs`：2人を立たせる舞台
+- `Data~/live_名前.bytes`：絵と設定（使うときだけ読む）　- `Resources/Naakore/Chr`：シェーダー2つ
+- `Blender~/l2d/`：作ったスクリプト。順番は 拡大 `up.py` → 背景ぬき `matte.py` → 切り分け `seg.py` → 描き足し `build.py` → まとめ `pack.py`。目の形は `eyes.py`
+- ミズキはルリの絵、コハクはアカネの絵を、左右反転して色を変えたもの。自分の絵ができたら差しかえる
 
 ### セリフと声
 

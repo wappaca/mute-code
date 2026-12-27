@@ -95,7 +95,7 @@ namespace RCJ.Games.Naakore
   void Draw(int n)
   {
    if (_got != null) return; var g = NaakoreBox.Pull(n, Demo); if (g == null) { _sfx.Play("deny"); Toast("コインが たりないよ。対戦で ためよう！"); return; }
-   _got = g; foreach (var x in g) { if (x.Kind == Kind.Card) NaakoreModels.Ready(x.Item.Tex.Replace("cards", "fan")); if (x.Kind == Kind.Mat) NaakoreModels.Ready(x.Item.Tex); } // 絵を先に読みはじめる
+   _got = g; foreach (var x in g) { if (x.Kind == Kind.Card) NaakoreModels.Ready(x.Item.Tex.Replace("cards", "fan")); if (x.Kind == Kind.Mat) NaakoreModels.Ready(x.Item.Tex); if (x.Kind == Kind.Actor) NaakoreData.Get("live_" + x.Item.Tex); } // 絵を先に読みはじめる
    StopAllCoroutines(); StartCoroutine(DrawCo());
   }
 
