@@ -14,7 +14,7 @@
 <script>
 // 大きなファイルは縮めて分けて置いてあるので、読みながらつなげて元に戻す
 {
-const base=window.fetch.bind(window),parts={"data": ["Build/data0.bin", "Build/data1.bin", "Build/data2.bin"], "wasm": ["Build/wasm0.bin"], "dataraw": 52075002, "wasmraw": 23763588};
+const base=window.fetch.bind(window),parts={"data": ["Build/data0.bin", "Build/data1.bin", "Build/data2.bin"], "wasm": ["Build/wasm0.bin"], "dataraw": 52077430, "wasmraw": 23776627};
 window.fetch=(u,o)=>{
 const s=String(u&&u.url||u),k=s.endsWith('Build_Web.data')?'data':s.endsWith('Build_Web.wasm')?'wasm':'';
 if(!k)return base(u,o);
@@ -85,15 +85,21 @@ close(){this.run=null;clearInterval(this.tick);this.role='';this.queue=[];const 
 </script>
 <script>
 // カードやマットの変更は、ページを新しくしても消えないよう、ページの外（claude の保存場所）にも置く
-window.HS={json:'',ok:false,db:null,as:null,known:{},busy:false,next:null,told:false,
+window.HS={json:'',ok:false,db:null,as:null,known:{},busy:false,next:null,told:false,pre:{},pics:null,
 async load(){
  if(!window.claude||!claude.use)return;
  const db=await claude.use('db');if(!db)return;
  const s=await db.doc('save/main').get(),f=await db.collection('files').limit(1000).get();
  if(s.metadata.fromCache||f.metadata.fromCache)return;
  f.docs.forEach(d=>{this.known[d.id]=d.data()});this.db=db;this.json=s.exists?s.data().json||'':'';this.ok=true;this.sent=this.json;
+ // 絵は先に、まとめて読む（終わるまで元の絵が見えてしまうのを防ぐ）
+ this.pics=Promise.all([...new Set([...this.json.matchAll(/"file:([^"]+\.(?:png|jpe?g))"/g)].map(x=>x[1]))].map(n=>(this.pre[n]=this.grab(n).catch(()=>null))));
 },
-async get(n){
+async open(){for(let i=0;i<3&&!this.ok;i++){if(i)await new Promise(k=>setTimeout(k,1500));try{await this.load()}catch(e){console.warn('load',e)}if(!window.claude)return}await this.pics},
+// 開いた時につながらなかった場合は、つながるまで試して、つながったら合わせる
+async later(){while(window.claude&&!this.ok){await new Promise(k=>setTimeout(k,8000));if(this.ok||this.pressing)continue;try{await this.load()}catch(e){}if(this.ok&&this.json){await this.pics;window.unity.SendMessage('App','OnWebCloud',this.json)}}},
+async get(n){const p=this.pre[n];delete this.pre[n];return(p&&await p)||this.grab(n)},
+async grab(n){
  const k=this.known[n];if(!k||!this.db)return null;
  if(k.asset){const r=await fetch('/_blob/'+k.asset);if(!r.ok)throw Error('HTTP '+r.status);return new Uint8Array(await r.arrayBuffer())}
  const out=new Uint8Array(k.size);let at=0;
@@ -136,6 +142,6 @@ c.addEventListener('contextmenu',e=>e.preventDefault());
 const cfg={dataUrl:'Build/Build_Web.data',frameworkUrl:'Build/framework.js',codeUrl:'Build/Build_Web.wasm',streamingAssetsUrl:'StreamingAssets',companyName:'Right Click Jumpers',productName:'変身カードゲーム',productVersion:'1.0',autoSyncPersistentDataPath:true,
 showBanner(m,k){if(k==='error')t.textContent=m}};
 if(/iPhone|iPad|Android/i.test(navigator.userAgent))cfg.devicePixelRatio=Math.min(2,devicePixelRatio);
-Promise.race([HS.load().catch(e=>console.warn('load',e)),new Promise(k=>setTimeout(k,12000))]).then(()=>createUnityInstance(c,cfg,p=>{document.getElementById('f').style.width=p*100+'%'}).then(u=>{window.unity=u;document.getElementById('l').remove()})).catch(e=>{t.textContent='読み込めませんでした：'+e});
+Promise.race([HS.open(),new Promise(k=>setTimeout(k,30000))]).then(()=>createUnityInstance(c,cfg,p=>{document.getElementById('f').style.width=p*100+'%'}).then(u=>{window.unity=u;HS.later();document.getElementById('l').remove()})).catch(e=>{t.textContent='読み込めませんでした：'+e});
 }
 </script></body></html>
