@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>変身カードゲーム</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;background:#03060e;overflow:hidden;color:#fff;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;-webkit-user-select:none;user-select:none}
+#l{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 45%,#0d2348,#03060e 70%)}
+#l b{font-size:min(9vw,56px);letter-spacing:.08em;color:#f0c465;text-shadow:0 0 30px #2a8bd8}
+#b{width:min(70vw,460px);height:8px;border:1px solid #d8a748;transform:skewX(-24deg)}#f{height:100%;width:0;background:#6fe0ff;box-shadow:0 0 14px #6fe0ff}
+#r{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#03060e;font-size:18px;text-align:center;line-height:1.9;z-index:9}
+@media(orientation:portrait) and (max-width:700px){#r{display:flex}}</style></head><body>
+<canvas id="c" tabindex="-1"></canvas>
+<div id="l"><div id="b"><div id="f"></div></div><div id="t">読み込み中</div></div>
+<div id="r">スマホを横向きにしてください</div>
+<script>
+// 大きなファイルは縮めて分けて置いてあるので、読みながらつなげて元に戻す
+{
+const base=window.fetch.bind(window),parts={"data": ["Build/data0.bin", "Build/data1.bin", "Build/data2.bin"], "wasm": ["Build/wasm0.bin"], "dataraw": 52075002, "wasmraw": 23763588};
+window.fetch=(u,o)=>{
+const s=String(u&&u.url||u),k=s.endsWith('Build_Web.data')?'data':s.endsWith('Build_Web.wasm')?'wasm':'';
+if(!k)return base(u,o);
+const list=parts[k];
+const joined=new ReadableStream({async start(c){try{for(const p of list){const r=await base(p);if(!r.ok)throw Error('HTTP '+r.status);const d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;c.enqueue(value)}}c.close()}catch(e){c.error(e)}}});
+return Promise.resolve(new Response(joined.pipeThrough(new DecompressionStream('gzip')),{status:200,headers:{'Content-Type':k==='wasm'?'application/wasm':'application/octet-stream','Content-Length':String(parts[k+'raw'])}}));
+};
+}
+</script>
+<script src="Build/loader.js"></script>
+<script>
+// 持ち運び用のファイル（中身をそのまま入れたzip）
+window.HZ={
+crc(b){if(!this.t){this.t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?c>>>1^0xEDB88320:c>>>1;this.t[i]=c}}let c=-1;for(let i=0;i<b.length;i++)c=this.t[(c^b[i])&255]^c>>>8;return(c^-1)>>>0},
+zip(l){const o=[],dir=[];let at=0;const h=(a)=>{const v=new DataView(new ArrayBuffer(a.reduce((s,x)=>s+x[0],0)));let p=0;for(const[n,x]of a){n===4?v.setUint32(p,x,true):v.setUint16(p,x,true);p+=n}return new Uint8Array(v.buffer)};
+ for(const[n,b]of l){const e=new TextEncoder().encode(n),c=this.crc(b),m=[[2,20],[2,0x800],[2,0],[2,0],[2,33],[4,c],[4,b.length],[4,b.length],[2,e.length],[2,0]];o.push(h([[4,0x04034b50],...m]),e,b);dir.push(h([[4,0x02014b50],[2,20],...m,[2,0],[2,0],[2,0],[4,0],[4,at]]),e);at+=30+e.length+b.length}
+ const s=dir.reduce((a,x)=>a+x.length,0);return new Blob([...o,...dir,h([[4,0x06054b50],[2,0],[2,0],[2,l.length],[2,l.length],[4,s],[4,at],[2,0]])],{type:'application/zip'})},
+unzip(b){const v=new DataView(b.buffer,b.byteOffset),r={};let p=0;while(p+30<=b.length&&v.getUint32(p,true)===0x04034b50){if(v.getUint16(p+8,true)!==0)throw Error('compressed');const z=v.getUint32(p+18,true),n=v.getUint16(p+26,true),x=v.getUint16(p+28,true),q=p+30+n+x;r[new TextDecoder().decode(b.subarray(p+30,p+30+n))]=b.slice(q,q+z);p=q+z}return r},
+async save(blob,note){const filename='henshin-cards.zip';
+ if(window.claude){try{const d=await claude.use('downloads');if(!d)throw{code:'unavailable'};await d.save({filename,data:blob});note('書き出しました')}catch(e){if(e&&e.code==='declined')return;note(e&&e.code==='host_unavailable'?'このアプリでは書き出せません。ブラウザでこのページを開いてください':'書き出せませんでした')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);note('書き出しました')}};
+// フレンドとの通信（PeerJS）。切れても、つなぎ直して届いていない分から送り直す
+window.HN={role:'',
+lib(){return this.lp=this.lp||new Promise((ok,ng)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=()=>{this.lp=null;ng({type:'lib'})};document.head.appendChild(s)})},
+opt(){const o={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]},debug:0};return window.HN_TEST?{...o,...HN_TEST}:o},
+peer1(id){return new Promise((ok,ng)=>{const p=id?new Peer(id,this.opt()):new Peer(this.opt());let done=false;const t=setTimeout(()=>{if(!done){done=true;p.destroy();ng({type:'timeout'})}},15000);p.on('open',()=>{if(!done){done=true;clearTimeout(t);ok(p)}});p.on('error',e=>{if(!done){done=true;clearTimeout(t);p.destroy();ng(e)}})})},
+async open(role,code,ev,read,write){
+ this.close();const me=this.run={};Object.assign(this,{role,code,ev,read,write,out:[],sent:0,got:0,first:true,conn:null,need:new Set(),queue:[],part:null,lostAt:0,seen:Date.now(),gid:Math.random().toString(36).slice(2)+Date.now().toString(36),pal:''});
+ const msg={lib:'通信の部品を読み込めませんでした。ページを開き直してください',timeout:'通信サーバーにつながりませんでした。少し待ってからもう一度',network:'ネットワークにつながっていません','peer-unavailable':'その部屋が見つかりません。コードを確かめてください'};
+ try{
+  await this.lib();if(this.run!==me)return;
+  if(role==='host'){
+   const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let p=null;
+   for(let i=0;i<5&&!p;i++){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>A[x%A.length]).join('');try{p=await this.peer1('henshin-v1-'+code)}catch(e){if(e.type!=='unavailable-id')throw e}}
+   if(!p)throw{type:'timeout'};if(this.run!==me){p.destroy();return}
+   this.peer=p;this.code=code;ev('room',code);
+   p.on('connection',c=>{const g=c.metadata&&c.metadata.gid||'';if(this.pal&&this.pal!==g){c.on('open',()=>{c.send({full:1});setTimeout(()=>c.close(),800)});return}this.bind(c,me,g)});
+  }else{this.peer=await this.peer1();if(this.run!==me){this.peer.destroy();return}this.dial(me)}
+  this.peer.on('disconnected',()=>{if(this.run===me&&!this.peer.destroyed)setTimeout(()=>{try{this.peer.reconnect()}catch(e){}},1500)});
+  this.peer.on('error',e=>{if(this.run!==me)return;if(e.type==='peer-unavailable'&&this.first)this.dead(msg[e.type])});
+  this.tick=setInterval(()=>this.beat(me),3000);
+ }catch(e){console.warn('net',e);if(this.run===me)this.dead(msg[e&&e.type]||'つながりませんでした（'+(e&&e.type||e)+'）')}
+},
+dial(me){if(this.run!==me)return;this.dialAt=Date.now();try{const c=this.peer.connect('henshin-v1-'+this.code,{reliable:true,metadata:{gid:this.gid}});if(c)this.bind(c,me,'')}catch(e){console.warn('dial',e)}},
+bind(c,me,g){
+ c.on('open',()=>{if(this.run!==me)return;if(this.conn&&this.conn!==c){const o=this.conn;this.conn=null;try{o.close()}catch(e){}}this.conn=c;this.seen=Date.now();this.lostAt=0;if(g)this.pal=g;c.send({h:1,got:this.got});if(this.first){this.first=false;this.ev('open')}else this.ev('back');if(this.need.size)c.send({need:[...this.need]})});
+ c.on('data',d=>{if(this.run!==me||!d)return;this.seen=Date.now();if(d.full){this.dead('この部屋は、もう2人そろっています');return}if(this.conn!==c)return;
+  if(d.h){for(const m of this.out)if(m.n>d.got)c.send(m)}
+  else if(d.n){if(d.n===this.got+1){this.got=d.n;this.ev('m',d.m);if(this.got%20===0&&this.conn)this.conn.send({ack:this.got})}}
+  else if(d.ack)this.out=this.out.filter(m=>m.n>d.ack);
+  else if(d.need){this.queue=d.need.filter(n=>/^u\d+\.[a-z0-9]+$/.test(n)&&n!==this.now);this.pump(me)}
+  else if(d.f)this.piece(d)});
+ c.on('close',()=>{if(this.run===me&&this.conn===c)this.lose()});c.on('error',e=>console.warn('conn',e));
+},
+lose(){this.conn=null;this.part=null;if(!this.lostAt){this.lostAt=Date.now();this.ev('lost')}},
+beat(me){if(this.run!==me)return;const t=Date.now();if(t-(this.beatAt||t)>9000)this.seen=t;this.beatAt=t;
+ if(this.conn){if(t-this.seen>16000){const c=this.conn;this.lose();try{c.close()}catch(e){}}else try{this.conn.send({p:1})}catch(e){}}
+ if(!this.conn&&!this.first){if(this.role==='guest'&&t-(this.dialAt||0)>7000){if(this.peer.destroyed)this.peer1().then(p=>{this.peer=p;this.dial(me)}).catch(()=>{});else this.dial(me)}if(this.lostAt&&t-this.lostAt>120000)this.dead('通信が切れたままになったので、対戦を終わりました')}
+ if(this.first&&this.role==='guest'&&this.dialAt&&t-this.dialAt>25000)this.dead('つながりませんでした。Wi-Fiとモバイル通信を切り替えて、もう一度試してください')},
+send(m){if(!this.role)return;const x={n:++this.sent,m};this.out.push(x);if(this.conn)try{this.conn.send(x)}catch(e){}},
+want(l){this.need=new Set(l.filter(Boolean));if(this.conn)this.conn.send({need:[...this.need]})},
+async pump(me){if(this.now)return;while(this.queue.length&&this.conn&&this.run===me){const n=this.now=this.queue.shift(),c=this.conn;try{let b=this.read(n);if(b){if(/\.(png|jpe?g)$/.test(n))b=await this.small(b);const z=48000,k=Math.ceil(b.length/z);for(let i=0;i<k;i++){while(this.conn===c&&c.dataChannel&&c.dataChannel.bufferedAmount>1000000)await new Promise(r=>setTimeout(r,30));if(this.conn!==c||this.run!==me)break;c.send({f:n,i,k,b:b.slice(i*z,i*z+z)})}}}catch(e){console.warn('send',n,e)}}this.now=null},
+// 絵はカードに十分な大きさまで縮めて、早く届くようにする
+async small(b){const q=await createImageBitmap(new Blob([b])),k=Math.min(1,1200/Math.max(q.width,q.height));if(k===1&&b.length<500000)return b;const c=document.createElement('canvas');c.width=Math.round(q.width*k);c.height=Math.round(q.height*k);const x=c.getContext('2d');x.fillStyle='#0a1020';x.fillRect(0,0,c.width,c.height);x.drawImage(q,0,0,c.width,c.height);return new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',.86))).arrayBuffer())},
+piece(d){if(!this.need.has(d.f))return;if(d.i===0)this.part={f:d.f,l:[]};const p=this.part;if(!p||p.f!==d.f||p.l.length!==d.i)return;p.l.push(new Uint8Array(d.b));if(d.i===d.k-1){const o=new Uint8Array(p.l.reduce((a,x)=>a+x.length,0));let at=0;for(const x of p.l){o.set(x,at);at+=x.length}this.part=null;this.need.delete(d.f);this.write(d.f,o);this.ev('file',d.f)}},
+dead(t){const e=this.ev;this.close();e&&e('dead',t)},
+close(){this.run=null;clearInterval(this.tick);this.role='';this.queue=[];const p=this.peer;this.conn=null;this.peer=null;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},500)}};
+</script>
+<script>
+// カードやマットの変更は、ページを新しくしても消えないよう、ページの外（claude の保存場所）にも置く
+window.HS={json:'',ok:false,db:null,as:null,known:{},busy:false,next:null,told:false,
+async load(){
+ if(!window.claude||!claude.use)return;
+ const db=await claude.use('db');if(!db)return;
+ const s=await db.doc('save/main').get(),f=await db.collection('files').limit(1000).get();
+ if(s.metadata.fromCache||f.metadata.fromCache)return;
+ f.docs.forEach(d=>{this.known[d.id]=d.data()});this.db=db;this.json=s.exists?s.data().json||'':'';this.ok=true;this.sent=this.json;
+},
+async get(n){
+ const k=this.known[n];if(!k||!this.db)return null;
+ if(k.asset){const r=await fetch('/_blob/'+k.asset);if(!r.ok)throw Error('HTTP '+r.status);return new Uint8Array(await r.arrayBuffer())}
+ const out=new Uint8Array(k.size);let at=0;
+ for(let i=0;i<k.parts;i++){const s=await this.db.doc('files/'+n+'/parts/p'+i).get();if(!s.exists)return null;const b=atob(s.data().b);for(let j=0;j<b.length;j++)out[at++]=b.charCodeAt(j)}
+ return at===k.size?out:null;
+},
+save(json,read,note){this.next={json,read,note};clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),700)},
+async run(){
+ if(this.busy||!this.next)return;const{json,read,note}=this.next;this.next=null;if(json===this.sent)return;
+ if(!this.ok){if(!this.told&&window.claude){this.told=true;note('今はこの端末にだけ保存しました。次に開いた時に合わせます')}return}
+ this.busy=true;
+ try{
+  for(const n of new Set([...json.matchAll(/"file:([^"]+)"/g)].map(x=>x[1]))){if(this.known[n])continue;const b=read(n);if(b)await this.put(n,b)}
+  await this.db.doc('save/main').set({json});this.sent=json;this.told=false;
+ }catch(e){console.warn('save',e);if(!this.told){this.told=true;note(e&&e.code==='quota_exceeded'?'保存場所がいっぱいです。この端末にだけ保存しました':'保存がうまくいきませんでした。この端末には残っています')}
+  if(!this.next){this.next={json,read,note};this.busy=false;setTimeout(()=>this.run(),20000);return}}
+ this.busy=false;if(this.next)this.run();
+},
+async press(json,read,note,merge){
+ if(this.pressing)return;this.pressing=true;const lim=p=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(Error('time')),30000))]);let again='';
+ if(!window.claude){note('保存しました');this.pressing=false;return}
+ try{
+  if(!this.ok){note('保存中…');await lim(this.load());if(!this.ok)throw Error('offline');if(this.json)again=this.json}
+  if(!again){this.save(json,read,()=>{});clearTimeout(this.timer);
+   await lim((async()=>{while(this.sent!==json){if(!this.busy){if(!this.next)this.next={json,read,note:()=>{}};if(this.next.json!==json)break;await this.run();if(this.sent!==json&&!this.busy)throw Error('save')}else await new Promise(k=>setTimeout(k,200))}})());
+   note('保存しました')}
+ }catch(e){console.warn('press',e);note('この端末にだけ保存しました。通信を確かめて、もう一度押してください')}
+ this.pressing=false;if(again)merge(again);
+},
+async put(n,b){
+ let k;if(/\.(png|jpg|jpeg)$/.test(n)){this.as=this.as||await claude.use('assets');if(!this.as)throw Error('assets');k={asset:(await this.as.upload(new Blob([b],{type:b[0]===137?'image/png':'image/jpeg'}))).id}}
+ else{const z=180000;k={size:b.length,parts:Math.ceil(b.length/z)};for(let i=0;i<k.parts;i++){let s='';for(const x of b.subarray(i*z,i*z+z))s+=String.fromCharCode(x);await this.db.doc('files/'+n+'/parts/p'+i).set({b:btoa(s)})}}
+ await this.db.doc('files/'+n).set(k);this.known[n]=k;
+}};
+</script>
+<script>
+{
+const c=document.getElementById('c'),t=document.getElementById('t');
+c.addEventListener('contextmenu',e=>e.preventDefault());
+const cfg={dataUrl:'Build/Build_Web.data',frameworkUrl:'Build/framework.js',codeUrl:'Build/Build_Web.wasm',streamingAssetsUrl:'StreamingAssets',companyName:'Right Click Jumpers',productName:'変身カードゲーム',productVersion:'1.0',autoSyncPersistentDataPath:true,
+showBanner(m,k){if(k==='error')t.textContent=m}};
+if(/iPhone|iPad|Android/i.test(navigator.userAgent))cfg.devicePixelRatio=Math.min(2,devicePixelRatio);
+Promise.race([HS.load().catch(e=>console.warn('load',e)),new Promise(k=>setTimeout(k,12000))]).then(()=>createUnityInstance(c,cfg,p=>{document.getElementById('f').style.width=p*100+'%'}).then(u=>{window.unity=u;document.getElementById('l').remove()})).catch(e=>{t.textContent='読み込めませんでした：'+e});
+}
+</script></body></html>
