@@ -14,7 +14,7 @@
 <script>
 // 大きなファイルは縮めて分けて置いてあるので、読みながらつなげて元に戻す
 {
-const base=window.fetch.bind(window),parts={"data": ["Build/data0.bin", "Build/data1.bin", "Build/data2.bin", "Build/data3.bin"], "wasm": ["Build/wasm0.bin"], "dataraw": 70083062, "wasmraw": 24045107};
+const base=window.fetch.bind(window),parts={"data": ["Build/data0.bin", "Build/data1.bin", "Build/data2.bin", "Build/data3.bin"], "wasm": ["Build/wasm0.bin"], "dataraw": 70083062, "wasmraw": 24045148};
 window.fetch=(u,o)=>{
 const s=String(u&&u.url||u),k=s.endsWith('Build_Web.data')?'data':s.endsWith('Build_Web.wasm')?'wasm':'';
 if(!k)return base(u,o);
